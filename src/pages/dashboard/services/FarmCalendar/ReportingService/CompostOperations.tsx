@@ -1,4 +1,3 @@
-import ParcelSelectionModule from "@components/dashboard/ParcelSelectionModule/ParcelSelectionModule";
 import ContentGuard from "@components/shared/ContentGuard/ContentGuard";
 import GenericDialog from "@components/shared/GenericDialog/GenericDialog";
 import GenericSnackbar from "@components/shared/GenericSnackbar/GenericSnackbar";
@@ -9,7 +8,9 @@ import useDialog from "@hooks/useDialog";
 import useFetch from "@hooks/useFetch";
 import useSnackbar from "@hooks/useSnackbar";
 import { CompostOperationModel } from "@models/CompostOperation";
-import { Box, Button, Typography } from "@mui/material";
+import { Alert, Box, Button, Typography } from "@mui/material";
+import { dateRangeProblem } from "@components/shared/DateRangeSelect/dateRangeValidation";
+import { DateRangeIncomplete } from "@components/shared/DateRangeSelect/DateRangeSelect.types";
 import { useEffect, useMemo, useState } from "react";
 import InsertDriveFileIcon from '@mui/icons-material/InsertDriveFile';
 import DateRangeSelect from "@components/shared/DateRangeSelect/DateRangeSelect";
@@ -35,6 +36,7 @@ const CompostOperationsReportPage = () => {
 
     const [fromDate, setFromDate] = useState<Dayjs | null>(null);
     const [toDate, setToDate] = useState<Dayjs | null>(null);
+    const [dateIncomplete, setDateIncomplete] = useState<DateRangeIncomplete>({ from: false, to: false });
 
     const [activeEventInfo, setActiveEventInfo] = useState<EventClickArg | null>(null);
 
@@ -55,7 +57,7 @@ const CompostOperationsReportPage = () => {
         }
     );
 
-    const { fetchData: fetchDataReport, response: responseReport, error: errorReport } = useFetch<any[]>(
+    const { fetchData: fetchDataReport, response: responseReport, error: errorReport } = useFetch<unknown>(
         `proxy/reporting/api/v1/openagri-report/${reportUUID}/`,
         {
             method: 'GET',
@@ -154,6 +156,8 @@ const CompostOperationsReportPage = () => {
     }, [responseCompostActivities]);
 
     const handleGenerateReport = (reportHelper: ReportHelper) => {
+        // The dates only narrow the operation's observations and materials; they are optional but must make sense.
+        if (dateRangeProblem(fromDate, toDate, {}, dateIncomplete)) return;
         setReportHelper(reportHelper);
     };
 
@@ -166,9 +170,12 @@ const CompostOperationsReportPage = () => {
 
     return (
         <>
-            <ParcelSelectionModule></ParcelSelectionModule>
             <ContentGuard condition={session?.farm_parcel}>
                 <Box display={'flex'} flexDirection={'column'} gap={2}>
+                    <Typography>Click a compost operation in the calendar to make its report.</Typography>
+                    {Array.isArray(responseCompostActivities) && responseCompostActivities.length === 0 && (
+                        <Alert severity="info">No compost operations are recorded for this parcel, so there is nothing to report yet.</Alert>
+                    )}
                     <StyledFullCalendar
                         events={calendarEvents}
                         eventClick={
@@ -193,13 +200,14 @@ const CompostOperationsReportPage = () => {
                     <>
                         <Box display={'flex'} flexDirection={'column'} gap={2}>
                             <Typography variant="body1">
-                                Freely fine tune date range
+                                Optionally narrow the observations and materials in the report to these dates.
                             </Typography>
                             <DateRangeSelect
                                 fromDate={fromDate}
                                 setFromDate={setFromDate}
                                 toDate={toDate}
-                                setToDate={setToDate}>
+                                setToDate={setToDate}
+                                onIncompleteChange={setDateIncomplete}>
                             </DateRangeSelect>
                             <Button
                                 variant="contained"
@@ -213,6 +221,7 @@ const CompostOperationsReportPage = () => {
                                             toDate: toDate?.format('YYYY-MM-DD')
                                         })
                                 }
+                                disabled={Boolean(dateRangeProblem(fromDate, toDate, {}, dateIncomplete))}
                                 loading={loadingReport}
                             >
                                 Generate report

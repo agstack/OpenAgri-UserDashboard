@@ -1,6 +1,8 @@
-import ParcelSelectionModule from "@components/dashboard/ParcelSelectionModule/ParcelSelectionModule";
 import ContentGuard from "@components/shared/ContentGuard/ContentGuard";
+import LoadError from "@components/shared/LoadError/LoadError";
 import DateRangeSelect from "@components/shared/DateRangeSelect/DateRangeSelect";
+import { dateRangeProblem } from "@components/shared/DateRangeSelect/dateRangeValidation";
+import { DateRangeIncomplete } from "@components/shared/DateRangeSelect/DateRangeSelect.types";
 import GenericSelect from "@components/shared/GenericSelect/GenericSelect";
 import { useSession } from "@contexts/SessionContext";
 import useFetch from "@hooks/useFetch";
@@ -24,12 +26,16 @@ interface ProcessedGDDModel {
     stages: FormattedGDDStage[];
 }
 
+/** Latest date the page accepts (two days ago), as before; now also checked when typed. */
+const GDD_MAX_DATE = dayjs().subtract(2, 'days');
+
 const GrowingDegreeDaysPage = () => {
 
     const { session } = useSession()
 
     const [fromDate, setFromDate] = useState<Dayjs | null>(dayjs().subtract(16, 'days'));
     const [toDate, setToDate] = useState<Dayjs | null>(dayjs().subtract(2, 'days'));
+    const [dateIncomplete, setDateIncomplete] = useState<DateRangeIncomplete>({ from: false, to: false });
     const [selectedPest, setSelectedPest] = useState<string>('');
 
     const [loadingFormat, setLoadingFormat] = useState<boolean>(false);
@@ -91,7 +97,6 @@ const GrowingDegreeDaysPage = () => {
 
     return (
         <>
-            <ParcelSelectionModule></ParcelSelectionModule>
             <ContentGuard condition={session?.farm_parcel}>
                 <Box display={'flex'} flexDirection={'column'} gap={2}>
                     <GenericSelect<PestModel, PestsResponseModel>
@@ -108,16 +113,20 @@ const GrowingDegreeDaysPage = () => {
                         setFromDate={setFromDate}
                         toDate={toDate}
                         setToDate={setToDate}
-                        maxDate={dayjs().subtract(2, 'days')}>
+                        onIncompleteChange={setDateIncomplete}
+                        maxDate={GDD_MAX_DATE}
+                        required
+                        showErrors>
                     </DateRangeSelect>
                     <Box><Button
                         onClick={() => handleDisplayGDD()}
                         variant="contained"
-                        disabled={!session?.farm_parcel || !selectedPest || !fromDate || !toDate}
+                        disabled={!session?.farm_parcel || !selectedPest || Boolean(dateRangeProblem(fromDate, toDate, { required: true, maxDate: GDD_MAX_DATE }, dateIncomplete))}
                     >
                         Display GDD
                     </Button></Box>
                     {(loading || loadingFormat) && <Skeleton variant="rectangular" height={48} />}
+                    {!loading && error && <LoadError what="growing degree days" error={error} onRetry={handleDisplayGDD} />}
                     <Box display={'flex'} flexDirection={'column'} gap={2} >
                         {formattedData && !error && formattedData.map(model => {
                             return <Card key={`id-${model.name}-${model.description}`}>

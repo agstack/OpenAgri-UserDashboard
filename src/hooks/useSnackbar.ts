@@ -1,37 +1,24 @@
-import { useState } from 'react';
-
-type SnackbarType = 'success' | 'error' | 'info' | 'warning';
+import { NotificationType, useNotify } from '@contexts/NotificationContext';
 
 interface SnackbarState {
-    type: SnackbarType;
+    type: NotificationType;
     message: string;
     open: boolean;
 }
 
+// Kept for the pages that still render their own <GenericSnackbar>: it stays closed,
+// because messages are now shown once, app-wide, by NotificationProvider.
+const CLOSED: SnackbarState = { open: false, type: 'info', message: '' };
+const noop = () => { };
+
 const useSnackbar = () => {
-    const [snackbarState, setSnackbarState] = useState<SnackbarState>({
-        open: false,
-        type: 'info',
-        message: '',
-    });
+    const notify = useNotify();
 
-    const showSnackbar = (type: SnackbarType, message: string) => {
-        if (type === 'error' && !navigator.onLine) {
-            setSnackbarState({
-                open: true,
-                type: 'warning',
-                message: 'Failed to fetch — no internet connection. Showing cached data where available.',
-            });
-            return;
-        }
-        setSnackbarState({ open: true, type, message });
+    const showSnackbar = (type: NotificationType, message: string) => {
+        notify(type, message);
     };
 
-    const closeSnackbar = () => {
-        setSnackbarState((prev) => ({ ...prev, open: false }));
-    };
-
-    return { snackbarState, showSnackbar, closeSnackbar };
+    return { snackbarState: CLOSED, showSnackbar, closeSnackbar: noop };
 };
 
 export default useSnackbar;

@@ -23,7 +23,7 @@ export default defineConfig({
       name: 'OpenAgri-UserDashboard',
       short_name: 'OAUserDash',
       description: 'Dashboard for all OpenAgri services',
-      theme_color: '#558bc9',
+      theme_color: '#1F4C82',
       background_color: '#ffffff',
       display: 'standalone',
       orientation: 'portrait',
@@ -52,7 +52,9 @@ export default defineConfig({
       cleanupOutdatedCaches: true,
       clientsClaim: true,
       // also make sure it's not pre-cached
-      globIgnores: ['**/env-config.js'],
+      // Offline copy: keep only the Inter alphabets used by the consortium languages
+      // (Latin, Latin Extended, Greek); the others still load online if ever needed.
+      globIgnores: ['**/env-config.js', '**/inter-cyrillic*', '**/inter-greek-ext*', '**/inter-vietnamese*'],
       navigateFallbackDenylist: [/^\/examples\//, /\.pdf$/],
       // NEVER cache the runtime env file
       runtimeCaching: [

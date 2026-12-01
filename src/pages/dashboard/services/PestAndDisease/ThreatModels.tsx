@@ -1,20 +1,24 @@
+import { ChangeEvent, useEffect, useMemo, useState } from "react";
+import FileChooseButton from "@components/shared/FileChooseButton/FileChooseButton";
+import { useOutletContext } from "react-router-dom";
+import { Alert, Box, Button, Divider, Skeleton, Typography } from "@mui/material";
+import PublishIcon from '@mui/icons-material/Publish';
+import ThreatModelCRUDActions from "@components/dashboard/services/ThreatModelCRUDActions/ThreatModelCRUDActions";
+import GenericDialog from "@components/shared/GenericDialog/GenericDialog";
 import GenericSortableTable from "@components/shared/GenericSortableTable/GenericSortableTable";
 import { HeadCell } from "@components/shared/GenericSortableTable/GenericSortableTable.types";
-import useFetch from "@hooks/useFetch";
-import { Accordion, AccordionDetails, AccordionSummary, Alert, Box, Button, Skeleton, Typography } from "@mui/material";
-import { ChangeEvent, useEffect, useMemo, useState } from "react";
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
-import { ThreatModel } from "@models/ThreatModel";
-import { Crop } from "@models/Crop";
-import FileUploadIcon from '@mui/icons-material/FileUpload';
-import PublishIcon from '@mui/icons-material/Publish';
-import useSnackbar from "@hooks/useSnackbar";
-import GenericSnackbar from "@components/shared/GenericSnackbar/GenericSnackbar";
-import { ServiceContextType } from "@layouts/services/PestAndDiseaseLayout";
-import { useOutletContext } from "react-router-dom";
+import LoadError from "@components/shared/LoadError/LoadError";
+import { AddPanel, ListCount, ListToolbar, matchesSearch } from "@components/shared/ListPage/ListPage";
 import useDialog from "@hooks/useDialog";
-import GenericDialog from "@components/shared/GenericDialog/GenericDialog";
-import ThreatModelCRUDActions from "@components/dashboard/services/ThreatModelCRUDActions/ThreatModelCRUDActions";
+import useFetch from "@hooks/useFetch";
+import useSnackbar from "@hooks/useSnackbar";
+import { ServiceContextType } from "@layouts/services/PestAndDiseaseLayout";
+import { Crop } from "@models/Crop";
+import { ThreatModel } from "@models/ThreatModel";
+import { MAX_UPLOAD_MB, failureMessage, fileSizeProblem, fileTypeProblem } from "@utils/formValidation";
+
+/** Upload limit, shared with GateKeeper (see MAX_UPLOAD_MB). */
+const MAX_EXCEL_MB = MAX_UPLOAD_MB;
 
 interface ThreatModelRow {
     id: string;
@@ -30,14 +34,17 @@ const ThreatModelsPage = () => {
     const canEdit = actions.includes('edit');
     const canDelete = actions.includes('delete');
 
-    const [threatModels, setThreatModels] = useState<ThreatModel[]>([]);
+    /** The last list loaded; null until the first load finishes, so a reload keeps the table on screen. */
+    const [threatModels, setThreatModels] = useState<ThreatModel[] | null>(null);
     const [crops, setCrops] = useState<Crop[]>([]);
     const [selectedThreatModel, setSelectedThreatModel] = useState<ThreatModel | undefined>(undefined);
+    const [query, setQuery] = useState('');
+    const [adding, setAdding] = useState(false);
 
     const [selectedFile, setSelectedFile] = useState<File | null>(null);
-    const [expanded, setExpanded] = useState<boolean>(false);
+    const [fileProblem, setFileProblem] = useState<string | null>(null);
 
-    const { snackbarState, showSnackbar, closeSnackbar } = useSnackbar();
+    const { showSnackbar } = useSnackbar();
     const { dialogProps, showDialog } = useDialog();
 
     const { fetchData: getFetchData, response: getResponse, error: getError, loading: getLoading } = useFetch<ThreatModel[]>(
@@ -50,7 +57,7 @@ const ThreatModelsPage = () => {
         { method: 'GET' }
     );
 
-    const { fetchData: uploadFetchData, response: uploadResponse, error: uploadError, loading: uploadLoading } = useFetch<any>(
+    const { fetchData: uploadFetchData, response: uploadResponse, error: uploadError, loading: uploadLoading } = useFetch<unknown>(
         `proxy/pdm/api/v1/threat-model/import-excel/`,
         { method: 'POST' }
     );
@@ -71,15 +78,15 @@ const ThreatModelsPage = () => {
     useEffect(() => {
         if (uploadResponse) {
             getFetchData();
-            showSnackbar('success', 'Threat models imported successfully!');
-            setExpanded(false);
+            showSnackbar('success', 'Risk models imported.');
+            setAdding(false);
             setSelectedFile(null);
         }
     }, [uploadResponse]);
 
     useEffect(() => {
         if (uploadError) {
-            showSnackbar('error', uploadError?.message?.toString() ?? 'Error uploading file');
+            showSnackbar('error', failureMessage("Couldn't import the risk models.", uploadError));
         }
     }, [uploadError]);
 
@@ -89,13 +96,15 @@ const ThreatModelsPage = () => {
         return map;
     }, [crops]);
 
-    const rows: ThreatModelRow[] = useMemo(() => threatModels.map(tm => ({
-        id: tm.id,
-        commonName: tm.common_name,
-        scientificName: tm.scientific_name,
-        crop: cropNameById.get(tm.crop_id) ?? '—',
-        label: tm.label ?? '',
-    })), [threatModels, cropNameById]);
+    const rows: ThreatModelRow[] = useMemo(() => (threatModels ?? [])
+        .map(tm => ({
+            id: tm.id,
+            commonName: tm.common_name,
+            scientificName: tm.scientific_name,
+            crop: cropNameById.get(tm.crop_id) ?? '',
+            label: tm.label ?? '',
+        }))
+        .filter(r => matchesSearch(query, r.commonName, r.scientificName, r.crop, r.label)), [threatModels, cropNameById, query]);
 
     const headCells: readonly HeadCell<ThreatModelRow>[] = [
         { id: 'commonName', numeric: false, label: 'Common name' },
@@ -105,7 +114,7 @@ const ThreatModelsPage = () => {
     ];
 
     const handleRowClick = (row: ThreatModelRow) => {
-        const tm = threatModels.find(t => t.id === row.id);
+        const tm = threatModels?.find(t => t.id === row.id);
         if (!tm) return;
         setSelectedThreatModel(tm);
         showDialog({
@@ -120,16 +129,23 @@ const ThreatModelsPage = () => {
         setSelectedThreatModel(undefined);
     };
 
-    const handleAccordionChange = () => setExpanded(prev => !prev);
-
     const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
-        if (event.target.files && event.target.files.length > 0) {
-            setSelectedFile(event.target.files[0]);
-        }
+        const file = event.target.files?.[0];
+        event.target.value = ''; // so choosing the same file again (after fixing it) is noticed
+        if (!file) return;
+        const problem = fileTypeProblem(file, ['.xlsx'])
+            ?? fileSizeProblem(file, MAX_EXCEL_MB)
+            ?? (file.size === 0 ? 'The file is empty.' : undefined);
+        setFileProblem(problem ? `${file.name}: ${problem}` : null);
+        setSelectedFile(problem ? null : file);
     };
 
     const handleSubmit = async () => {
-        if (!selectedFile) return;
+        if (uploadLoading) return;
+        if (!selectedFile) {
+            showSnackbar('error', fileProblem ?? 'Choose an .xlsx file first.');
+            return;
+        }
         const formData = new FormData();
         formData.append('file', selectedFile);
         await uploadFetchData({ body: formData });
@@ -142,74 +158,69 @@ const ThreatModelsPage = () => {
 
     return (
         <>
-            <Box display={'flex'} flexDirection={'column'} gap={2}>
-                <Accordion disabled={!canAdd} expanded={expanded} onChange={handleAccordionChange}>
-                    <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-                        <Typography component="span">Add new threat model</Typography>
-                    </AccordionSummary>
-                    <AccordionDetails sx={{ maxHeight: 640, overflowY: 'auto' }}>
-                        <Box display={'flex'} flexDirection={'column'} gap={3}>
-                            <Box>
-                                <Typography variant="h6" gutterBottom>Bulk import from Excel</Typography>
-                                <Typography variant="body1">
-                                    Upload an Excel file containing threat model definitions.
-                                </Typography>
-                                <Typography variant="body1" gutterBottom>
-                                    The file needs to have <b>.xlsx</b> as its extension.
-                                </Typography>
-                                <Alert severity={selectedFile ? 'success' : 'info'} sx={{ my: 1 }}>
-                                    {selectedFile ? 'File selected, please submit.' : 'Please select a file to import.'}
-                                </Alert>
-                                <Box display={'flex'} flexDirection={{ xs: 'column', md: 'row' }} gap={1}>
-                                    <Box>
-                                        <Button
-                                            component="label"
-                                            role={undefined}
-                                            variant="contained"
-                                            tabIndex={-1}
-                                            startIcon={<FileUploadIcon />}
-                                        >
-                                            Upload file
-                                            <input
-                                                type="file"
-                                                accept=".xlsx"
-                                                hidden
-                                                onChange={handleFileChange}
-                                            />
-                                        </Button>
-                                    </Box>
-                                    <Box>
-                                        <Button
-                                            onClick={handleSubmit}
-                                            startIcon={<PublishIcon />}
-                                            loading={uploadLoading}
-                                            loadingPosition="start"
-                                            disabled={!selectedFile}
-                                            variant="contained"
-                                        >
-                                            Submit
-                                        </Button>
-                                    </Box>
+            <Box display="flex" flexDirection="column" gap={2}>
+                <ListToolbar
+                    search={{ value: query, onChange: setQuery, placeholder: 'Search by name, crop or label', label: 'Search risk models' }}
+                    add={canAdd ? { label: 'Add risk model', open: adding, onToggle: () => setAdding((v) => !v) } : undefined}
+                />
+                <AddPanel open={adding} title="Add risk model">
+                    <Box display="flex" flexDirection="column" gap={3}>
+                        <Box>
+                            <Typography variant="subtitle1" component="h3" sx={{ fontWeight: 600 }} gutterBottom>Bulk import from Excel</Typography>
+                            <Typography variant="body1">
+                                Upload an Excel file containing risk model definitions.
+                            </Typography>
+                            <Typography variant="body1" gutterBottom>
+                                The file needs to have <b>.xlsx</b> as its extension and be at most {MAX_EXCEL_MB} MB.
+                            </Typography>
+                            <Alert severity={fileProblem ? 'error' : selectedFile ? 'success' : 'info'} sx={{ my: 1 }}>
+                                {fileProblem ?? (selectedFile ? `${selectedFile.name} selected. Press Submit to import it.` : 'Choose a file to import.')}
+                            </Alert>
+                            <Box display="flex" flexDirection={{ xs: 'column', md: 'row' }} gap={1}>
+                                <Box>
+                                    <FileChooseButton accept=".xlsx" onChange={handleFileChange} />
+                                </Box>
+                                <Box>
+                                    <Button
+                                        onClick={handleSubmit}
+                                        startIcon={<PublishIcon />}
+                                        loading={uploadLoading}
+                                        loadingPosition="start"
+                                        variant="contained"
+                                    >
+                                        Submit
+                                    </Button>
                                 </Box>
                             </Box>
-                            <Box>
-                                <Typography variant="h6" gutterBottom>Create a single threat model</Typography>
-                                <ThreatModelCRUDActions
-                                    crops={crops}
-                                    onAction={() => {
-                                        getFetchData();
-                                        setExpanded(false);
-                                    }}
-                                    canEdit={canAdd}
-                                    canDelete={canDelete}
-                                />
-                            </Box>
                         </Box>
-                    </AccordionDetails>
-                </Accordion>
-                {getLoading && <Skeleton variant="rectangular" height={48} />}
-                {!getLoading && !getError && (
-                    <GenericSortableTable data={rows} headCells={headCells} onRowClick={handleRowClick} />
+                        <Divider />
+                        <Box>
+                            <Typography variant="subtitle1" component="h3" sx={{ fontWeight: 600 }} gutterBottom>Create a single risk model</Typography>
+                            <ThreatModelCRUDActions
+                                crops={crops}
+                                onAction={() => {
+                                    setAdding(false);
+                                    getFetchData();
+                                }}
+                                canEdit={canAdd}
+                                canDelete={canDelete}
+                            />
+                        </Box>
+                    </Box>
+                </AddPanel>
+
+                {getError && <LoadError what="the risk models" error={getError} onRetry={() => getFetchData()} />}
+                {!getError && !threatModels && <Skeleton variant="rectangular" height={240} />}
+                {!getError && threatModels && (
+                    <Box>
+                        <ListCount count={rows.length} singular="risk model" plural="risk models" where={query ? `matching "${query}"` : undefined} loading={getLoading} />
+                        <GenericSortableTable
+                            data={rows}
+                            headCells={headCells}
+                            onRowClick={handleRowClick}
+                            emptyMessage={query ? 'No risk models match your search.' : `No risk models yet.${canAdd ? ' Add the first one with "Add risk model".' : ''}`}
+                        />
+                    </Box>
                 )}
             </Box>
             <GenericDialog {...dialogProps} onClose={handleCloseDialog}>
@@ -221,12 +232,6 @@ const ThreatModelsPage = () => {
                     canDelete={canDelete}
                 />
             </GenericDialog>
-            <GenericSnackbar
-                type={snackbarState.type}
-                message={snackbarState.message}
-                open={snackbarState.open}
-                onClose={closeSnackbar}
-            />
         </>
     );
 };

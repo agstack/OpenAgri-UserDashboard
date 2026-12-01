@@ -121,7 +121,7 @@ const getEmptyCropProtectionOperation = (id: string): CropProtectionOperationMod
         "@id": "",
         "@type": "",
         unit: "",
-        numericValue: 0
+        numericValue: NaN // empty until filled in, so a forgotten amount is not saved as 0
     },
     usesPesticide: {
         "@id": "",
@@ -198,7 +198,7 @@ const getEmptyFertilizationOperation = (id: string): FertilizationOperationModel
         "@id": "",
         "@type": "",
         unit: "",
-        numericValue: 0
+        numericValue: NaN // empty until filled in, so a forgotten amount is not saved as 0
     },
     hasApplicationMethod: "",
     usesFertilizer: {
@@ -276,7 +276,7 @@ const getEmptyIrrigationOperation = (id: string): IrrigationOperationModel => ({
         "@id": "",
         "@type": "",
         unit: "",
-        numericValue: 0
+        numericValue: NaN // empty until filled in, so a forgotten amount is not saved as 0
     },
     usesIrrigationSystem: "",
     operatedOn: {

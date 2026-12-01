@@ -6,7 +6,9 @@ import useSnackbar from "@hooks/useSnackbar";
 import GenericSnackbar from "@components/shared/GenericSnackbar/GenericSnackbar";
 import GenericSelect from "@components/shared/GenericSelect/GenericSelect";
 import { FarmParcelModel } from "@models/FarmParcel";
-import { AddFarmCropProps } from "./AddFarmCrop.types";
+import { FarmCropModel } from "@models/FarmCrop";
+import { failureMessage } from "@utils/formValidation";
+import { AddFarmCropProps, CropField, CropFormValues, EMPTY_CROP_FORM, cropBody, cropProblems } from "./AddFarmCrop.types";
 import { useSession } from "@contexts/SessionContext";
 
 interface CropChoice { value: number; display_name: string }
@@ -14,39 +16,16 @@ interface CropOptionsResponse {
     actions?: { POST?: { status?: { choices?: CropChoice[] } } };
 }
 
-const KC_MIN = 0;
-const KC_MAX = 2;
-const inKcRange = (v: number) => !Number.isNaN(v) && v > KC_MIN && v < KC_MAX;
-
-interface CropCreate {
-    name: string;
-    variety: string;
-    description: string;
-    growth_stage: string;
-    kc_init: number;
-    kc_mid: number;
-    kc_end: number;
-}
-
-const emptyForm: CropCreate = {
-    name: '',
-    variety: '',
-    description: '',
-    growth_stage: '',
-    kc_init: NaN,
-    kc_mid: NaN,
-    kc_end: NaN,
-};
-
 const AddFarmCrop: React.FC<AddFarmCropProps> = ({ onAction }) => {
     const { session } = useSession();
     const preselectedParcelId = session?.farm_parcel?.["@id"].split(':').pop() ?? '';
 
-    const [formData, setFormData] = useState<CropCreate>({ ...emptyForm });
+    const [formData, setFormData] = useState<CropFormValues>({ ...EMPTY_CROP_FORM });
     const [selectedParcel, setSelectedParcel] = useState<string>(preselectedParcelId);
     const [statusStr, setStatusStr] = useState<string>('1');
+    const [showErrors, setShowErrors] = useState(false);
 
-    const { fetchData, response, error, loading } = useFetch<any>(
+    const { fetchData, response, error, loading } = useFetch<FarmCropModel>(
         'proxy/farmcalendar/api/v1/FarmCrops/',
         { method: 'POST' }
     );
@@ -55,49 +34,36 @@ const AddFarmCrop: React.FC<AddFarmCropProps> = ({ onAction }) => {
 
     useEffect(() => {
         if (response) {
-            showSnackbar('success', 'Crop added successfully');
-            setFormData({ ...emptyForm });
+            showSnackbar('success', 'Crop added.');
+            setFormData({ ...EMPTY_CROP_FORM });
             setSelectedParcel(preselectedParcelId);
             setStatusStr('1');
-            onAction && onAction();
+            setShowErrors(false);
+            onAction?.();
         }
     }, [response]);
 
     useEffect(() => {
-        if (error) showSnackbar('error', 'Error adding crop');
+        if (error) showSnackbar('error', failureMessage("Couldn't add the crop.", error));
     }, [error]);
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
         const { name, value } = e.target;
-        const isKc = name === 'kc_init' || name === 'kc_mid' || name === 'kc_end';
-        setFormData(prev => ({
-            ...prev,
-            [name]: isKc ? (value === '' ? NaN : parseFloat(value)) : value,
-        }));
+        setFormData(prev => ({ ...prev, [name]: value }));
     };
 
-    const nameEmpty = !formData.name.trim();
-    const varietyEmpty = !formData.variety.trim();
-    const parcelEmpty = !selectedParcel;
-    const kcInitInvalid = !inKcRange(formData.kc_init);
-    const kcMidInvalid = !inKcRange(formData.kc_mid);
-    const kcEndInvalid = !inKcRange(formData.kc_end);
-    const isFormInvalid = nameEmpty || varietyEmpty || parcelEmpty || kcInitInvalid || kcMidInvalid || kcEndInvalid;
+    const { missing, invalid, ok } = cropProblems(formData, selectedParcel);
+    // "Required." waits for the first save attempt; wrong values show as soon as they are typed.
+    const problemFor = (k: CropField) => invalid[k] ?? (showErrors ? missing[k] : undefined);
+    const fieldProps = (k: CropField) => ({ error: Boolean(problemFor(k)), helperText: problemFor(k) });
 
     const handlePost = () => {
-        fetchData({
-            body: {
-                name: formData.name.trim(),
-                description: formData.description.trim(),
-                growth_stage: formData.growth_stage.trim(),
-                status: parseInt(statusStr, 10),
-                cropSpecies: { name: formData.name.trim(), variety: formData.variety.trim() },
-                hasAgriParcel: { '@id': `urn:farmcalendar:Parcel:${selectedParcel}`, '@type': 'Parcel' },
-                kc_init: String(formData.kc_init),
-                kc_mid: String(formData.kc_mid),
-                kc_end: String(formData.kc_end),
-            }
-        });
+        setShowErrors(true);
+        if (!ok) {
+            showSnackbar('error', 'Check the highlighted fields.');
+            return;
+        }
+        fetchData({ body: cropBody(formData, { parcel: selectedParcel, status: statusStr }) });
     };
 
     return (
@@ -107,12 +73,12 @@ const AddFarmCrop: React.FC<AddFarmCropProps> = ({ onAction }) => {
                     <TextField
                         fullWidth margin="normal" label="Crop name" name="name" required
                         value={formData.name} onChange={handleChange}
-                        error={nameEmpty}
+                        {...fieldProps('name')}
                     />
                     <TextField
                         fullWidth margin="normal" label="Variety" name="variety" required
                         value={formData.variety} onChange={handleChange}
-                        error={varietyEmpty}
+                        {...fieldProps('variety')}
                     />
                 </Stack>
                 <GenericSelect<FarmParcelModel>
@@ -123,34 +89,32 @@ const AddFarmCrop: React.FC<AddFarmCropProps> = ({ onAction }) => {
                     getOptionLabel={item => `${item.identifier} (${item.category})`}
                     getOptionValue={item => item["@id"].split(':')[3]}
                     required
-                    error={parcelEmpty}
+                    {...fieldProps('parcel')}
                 />
                 <TextField
                     fullWidth margin="normal" label="Growth stage" name="growth_stage"
                     value={formData.growth_stage} onChange={handleChange}
-                    helperText="e.g. BBCH 90"
+                    error={Boolean(problemFor('growth_stage'))}
+                    helperText={problemFor('growth_stage') ?? 'e.g. BBCH 90'}
                 />
-                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems="center">
+                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems="flex-start">
                     <TextField
-                        fullWidth margin="normal" label="Kc init (0 < x < 2)" name="kc_init" type="number" required
-                        slotProps={{ htmlInput: { step: 0.01, min: 0, max: 2 } }}
-                        value={Number.isNaN(formData.kc_init) ? '' : formData.kc_init}
-                        onChange={handleChange}
-                        error={kcInitInvalid}
+                        fullWidth margin="normal" label="Kc init (0 < x < 2)" name="kc_init" required
+                        slotProps={{ htmlInput: { inputMode: 'decimal' } }}
+                        value={formData.kc_init} onChange={handleChange}
+                        {...fieldProps('kc_init')}
                     />
                     <TextField
-                        fullWidth margin="normal" label="Kc mid (0 < x < 2)" name="kc_mid" type="number" required
-                        slotProps={{ htmlInput: { step: 0.01, min: 0, max: 2 } }}
-                        value={Number.isNaN(formData.kc_mid) ? '' : formData.kc_mid}
-                        onChange={handleChange}
-                        error={kcMidInvalid}
+                        fullWidth margin="normal" label="Kc mid (0 < x < 2)" name="kc_mid" required
+                        slotProps={{ htmlInput: { inputMode: 'decimal' } }}
+                        value={formData.kc_mid} onChange={handleChange}
+                        {...fieldProps('kc_mid')}
                     />
                     <TextField
-                        fullWidth margin="normal" label="Kc end (0 < x < 2)" name="kc_end" type="number" required
-                        slotProps={{ htmlInput: { step: 0.01, min: 0, max: 2 } }}
-                        value={Number.isNaN(formData.kc_end) ? '' : formData.kc_end}
-                        onChange={handleChange}
-                        error={kcEndInvalid}
+                        fullWidth margin="normal" label="Kc end (0 < x < 2)" name="kc_end" required
+                        slotProps={{ htmlInput: { inputMode: 'decimal' } }}
+                        value={formData.kc_end} onChange={handleChange}
+                        {...fieldProps('kc_end')}
                     />
                 </Stack>
                 <GenericSelect<CropChoice, CropOptionsResponse>
@@ -175,7 +139,6 @@ const AddFarmCrop: React.FC<AddFarmCropProps> = ({ onAction }) => {
                     startIcon={<AddIcon />}
                     loading={loading}
                     loadingPosition="start"
-                    disabled={isFormInvalid}
                     onClick={handlePost}
                 >
                     Add crop

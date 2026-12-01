@@ -63,8 +63,19 @@ const EditCalendarActivityPage = () => {
     const navigate = useNavigate();
 
     const state = location.state as LocationState;
-    const api = state?.api;
-    const activityTypes = state?.activityTypes;
+    const [api, setApi] = useState<string | undefined>(state?.api);
+    const [activityTypes, setActivityTypes] = useState<FarmCalendarActivityTypeModel[] | undefined>(state?.activityTypes);
+
+    // Opened from a link or after a reload, the page state is empty: look up the
+    // activity's type to find where it is stored (this used to fail with "API path not specified").
+    const { fetchData: fetchGeneric, response: genericResponse, error: genericError } = useFetch<{ activityType?: { "@id": string } }>(
+        `proxy/farmcalendar/api/v1/FarmCalendarActivities/${id}/?format=json`,
+        { method: 'GET' }
+    );
+    const { fetchData: fetchTypes, response: typesResponse, error: typesError } = useFetch<FarmCalendarActivityTypeModel[]>(
+        'proxy/farmcalendar/api/v1/FarmCalendarActivityTypes/?format=json',
+        { method: 'GET' }
+    );
 
     const { fetchData, loading, response, error } = useFetch<any>(
         api ? `proxy/farmcalendar${api}${id}/?format=json` : '',
@@ -83,17 +94,38 @@ const EditCalendarActivityPage = () => {
     const isMutating = editLoading || deleteLoading;
 
     useEffect(() => {
-        if (api) fetchData();
-        else {
-            showSnackbar('error', 'API path not specified.');
+        if (!state?.api) {
+            fetchGeneric();
+            fetchTypes();
+        }
+    }, []);
+
+    useEffect(() => {
+        if (api || !genericResponse || !Array.isArray(typesResponse)) return;
+        const typeId = genericResponse.activityType?.['@id']?.split(':')[3];
+        const type = typesResponse.find((t) => t['@id'].split(':')[3] === typeId);
+        setActivityTypes(typesResponse);
+        if (type?.activity_endpoint) {
+            setApi(type.activity_endpoint);
+        } else {
+            showSnackbar('error', "Couldn't open this activity: its type is unknown.");
             navigate('/farm-calendar');
         }
+    }, [genericResponse, typesResponse]);
+
+    useEffect(() => {
+        const failed = genericError ?? typesError;
+        if (failed) showSnackbar('error', `Couldn't open this activity. ${failed.message}`);
+    }, [genericError, typesError]);
+
+    useEffect(() => {
+        if (api) fetchData();
     }, [api]);
 
     useEffect(() => {
-        if (error) showSnackbar('error', 'Error loading activity');
-        if (editError) showSnackbar('error', 'Error editing activity');
-        if (deleteError) showSnackbar('error', 'Error deleting activity');
+        if (error) showSnackbar('error', `Couldn't load the activity. ${error.message}`);
+        if (editError) showSnackbar('error', `Couldn't save the activity. ${editError.message}`);
+        if (deleteError) showSnackbar('error', `Couldn't delete the activity. ${deleteError.message}`);
     }, [error, editError, deleteError]);
 
     useEffect(() => {
@@ -105,11 +137,11 @@ const EditCalendarActivityPage = () => {
 
     useEffect(() => {
         if (editResponse) {
-            showSnackbar('success', 'Activity updated successfully.');
+            showSnackbar('success', 'Activity saved.');
             navigate("/farm-calendar");
         }
         if (deleteResponse) {
-            showSnackbar('success', 'Activity deleted successfully.');
+            showSnackbar('success', 'Activity deleted.');
             navigate("/farm-calendar");
         }
     }, [editResponse, deleteResponse]);

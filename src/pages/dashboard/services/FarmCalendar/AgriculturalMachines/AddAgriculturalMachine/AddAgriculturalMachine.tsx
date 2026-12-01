@@ -8,7 +8,11 @@ import useSnackbar from "@hooks/useSnackbar";
 import GenericSnackbar from "@components/shared/GenericSnackbar/GenericSnackbar";
 import GenericSelect from "@components/shared/GenericSelect/GenericSelect";
 import { FarmParcelModel } from "@models/FarmParcel";
-import { AddAgriculturalMachineProps } from "./AddAgriculturalMachine.types";
+import { AgriculturalMachine } from "@models/AgriculturalMachine";
+import { failureMessage } from "@utils/formValidation";
+import {
+    AddAgriculturalMachineProps, EMPTY_MACHINE_TEXT, MachineField, MachineTextValues, machineBody, machineProblems,
+} from "./AddAgriculturalMachine.types";
 import { useSession } from "@contexts/SessionContext";
 
 interface MachineChoice { value: number; display_name: string }
@@ -16,32 +20,17 @@ interface MachineOptionsResponse {
     actions?: { POST?: { status?: { choices?: MachineChoice[] } } };
 }
 
-interface MachineCreate {
-    name: string;
-    description: string;
-    manufacturer: string;
-    model: string;
-    seria_number: string;
-}
-
-const emptyForm: MachineCreate = {
-    name: '',
-    description: '',
-    manufacturer: '',
-    model: '',
-    seria_number: '',
-};
-
 const AddAgriculturalMachine: React.FC<AddAgriculturalMachineProps> = ({ onAction }) => {
     const { session } = useSession();
     const preselectedParcelId = session?.farm_parcel?.["@id"].split(':').pop() ?? '';
 
-    const [formData, setFormData] = useState<MachineCreate>({ ...emptyForm });
+    const [formData, setFormData] = useState<MachineTextValues>({ ...EMPTY_MACHINE_TEXT });
     const [purchaseDate, setPurchaseDate] = useState<Dayjs | null>(dayjs());
     const [selectedParcel, setSelectedParcel] = useState<string>(preselectedParcelId);
     const [statusStr, setStatusStr] = useState<string>('1');
+    const [showErrors, setShowErrors] = useState(false);
 
-    const { fetchData, response, error, loading } = useFetch<any>(
+    const { fetchData, response, error, loading } = useFetch<AgriculturalMachine>(
         'proxy/farmcalendar/api/v1/AgriculturalMachines/',
         { method: 'POST' }
     );
@@ -50,17 +39,18 @@ const AddAgriculturalMachine: React.FC<AddAgriculturalMachineProps> = ({ onActio
 
     useEffect(() => {
         if (response) {
-            showSnackbar('success', 'Machine added successfully');
-            setFormData({ ...emptyForm });
+            showSnackbar('success', 'Machine added.');
+            setFormData({ ...EMPTY_MACHINE_TEXT });
             setPurchaseDate(dayjs());
             setSelectedParcel(preselectedParcelId);
             setStatusStr('1');
-            onAction && onAction();
+            setShowErrors(false);
+            onAction?.();
         }
     }, [response]);
 
     useEffect(() => {
-        if (error) showSnackbar('error', 'Error adding machine');
+        if (error) showSnackbar('error', failureMessage("Couldn't add the machine.", error));
     }, [error]);
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -68,27 +58,18 @@ const AddAgriculturalMachine: React.FC<AddAgriculturalMachineProps> = ({ onActio
         setFormData(prev => ({ ...prev, [name]: value }));
     };
 
-    const nameEmpty = !formData.name.trim();
-    const parcelEmpty = !selectedParcel;
-    const dateInvalid = !purchaseDate || !purchaseDate.isValid();
-    const manufacturerEmpty = !formData.manufacturer.trim();
-    const modelEmpty = !formData.model.trim();
-    const serialEmpty = !formData.seria_number.trim();
-    const isFormInvalid = nameEmpty || parcelEmpty || dateInvalid || manufacturerEmpty || modelEmpty || serialEmpty;
+    const { missing, invalid, ok } = machineProblems(formData, purchaseDate, selectedParcel);
+    // "Required." waits for the first save attempt; wrong values show as soon as they are typed.
+    const problemFor = (k: MachineField) => invalid[k] ?? (showErrors ? missing[k] : undefined);
+    const fieldProps = (k: MachineField) => ({ error: Boolean(problemFor(k)), helperText: problemFor(k) });
 
     const handlePost = () => {
-        fetchData({
-            body: {
-                name: formData.name.trim(),
-                description: formData.description.trim(),
-                manufacturer: formData.manufacturer.trim(),
-                model: formData.model.trim(),
-                seria_number: formData.seria_number.trim(),
-                status: parseInt(statusStr, 10),
-                purchase_date: purchaseDate!.format('YYYY-MM-DD'),
-                hasAgriParcel: { '@id': `urn:farmcalendar:Parcel:${selectedParcel}`, '@type': 'Parcel' },
-            }
-        });
+        setShowErrors(true);
+        if (!ok || !purchaseDate) {
+            showSnackbar('error', 'Check the highlighted fields.');
+            return;
+        }
+        fetchData({ body: machineBody(formData, { purchaseDate, parcel: selectedParcel, status: statusStr }) });
     };
 
     return (
@@ -97,31 +78,32 @@ const AddAgriculturalMachine: React.FC<AddAgriculturalMachineProps> = ({ onActio
                 <TextField
                     fullWidth margin="normal" label="Name" name="name" required
                     value={formData.name} onChange={handleChange}
-                    error={nameEmpty}
+                    {...fieldProps('name')}
                 />
                 <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
                     <TextField
                         fullWidth margin="normal" label="Manufacturer" name="manufacturer" required
                         value={formData.manufacturer} onChange={handleChange}
-                        error={manufacturerEmpty}
+                        {...fieldProps('manufacturer')}
                     />
                     <TextField
                         fullWidth margin="normal" label="Model" name="model" required
                         value={formData.model} onChange={handleChange}
-                        error={modelEmpty}
+                        {...fieldProps('model')}
                     />
                 </Stack>
                 <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
                     <TextField
                         fullWidth margin="normal" label="Serial number" name="seria_number" required
                         value={formData.seria_number} onChange={handleChange}
-                        error={serialEmpty}
+                        {...fieldProps('seria_number')}
                     />
                     <DatePicker
                         label="Purchase date"
                         value={purchaseDate}
                         onChange={setPurchaseDate}
-                        slotProps={{ textField: { fullWidth: true, required: true, error: dateInvalid, margin: 'normal' } }}
+                        disableFuture
+                        slotProps={{ textField: { fullWidth: true, required: true, margin: 'normal', ...fieldProps('purchaseDate') } }}
                     />
                 </Stack>
                 <GenericSelect<FarmParcelModel>
@@ -132,7 +114,7 @@ const AddAgriculturalMachine: React.FC<AddAgriculturalMachineProps> = ({ onActio
                     getOptionLabel={item => `${item.identifier} (${item.category})`}
                     getOptionValue={item => item["@id"].split(':')[3]}
                     required
-                    error={parcelEmpty}
+                    {...fieldProps('parcel')}
                 />
                 <GenericSelect<MachineChoice, MachineOptionsResponse>
                     endpoint='proxy/farmcalendar/api/v1/AgriculturalMachines/?format=json'
@@ -156,7 +138,6 @@ const AddAgriculturalMachine: React.FC<AddAgriculturalMachineProps> = ({ onActio
                     startIcon={<AddIcon />}
                     loading={loading}
                     loadingPosition="start"
-                    disabled={isFormInvalid}
                     onClick={handlePost}
                 >
                     Add machine

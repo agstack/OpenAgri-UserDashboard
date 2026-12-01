@@ -23,6 +23,9 @@ import { FarmCalendarActivityModel } from "@models/FarmCalendarActivity";
 import useFetch from "@hooks/useFetch";
 import { useNavigate } from "react-router-dom";
 import { useSession } from "@contexts/SessionContext";
+import { useNotify } from "@contexts/NotificationContext";
+import SearchableSelect from "@components/shared/SearchableSelect/SearchableSelect";
+import UnitField from "@components/shared/UnitField/UnitField";
 
 const REQUIRED_KEYS_BY_TYPE: Record<string, Set<string>> = {
     AddRawMaterialOperation: new Set([
@@ -105,6 +108,9 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
     const [formData, setFormData] = useState<T>(activity);
     const requiredKeys = REQUIRED_KEYS_BY_TYPE[formData['@type']] ?? new Set<string>();
     const isReq = (key: string) => requiredKeys.has(key);
+    // Fields turn red only after a first save attempt, not while someone is still filling the form in.
+    const [showErrors, setShowErrors] = useState(false);
+    const notify = useNotify();
     const [selectedParcel, setSelectedParcel] = useState<string>(preselectedParcelId);
     const [selectedAgriCrop, setSelectedAgriCrop] = useState<string>('');
     const [selectedAgriMachines, setSelectedAgriMachines] = useState<string[]>([]);
@@ -145,6 +151,10 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
             setAllObservations(responseAllObservations);
         }
     }, [responseAllObservations])
+    useEffect(() => {
+        if (!('isPartOfActivity' in formData) || !selectedParcel) return;
+        fetchDataAllActivities({ url: `proxy/farmcalendar/api/v1/FarmCalendarActivities/?format=json&parcel=${selectedParcel}` });
+    }, [selectedParcel]);
     /** All calendar activities section end */
 
     /** Parcel-scoped machines section start */
@@ -219,7 +229,6 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
     /** Parcel-scoped animals section end */
 
     useEffect(() => {
-        fetchDataAllActivities();
         if ('relatedObservation' in formData) {
             fetchDataAllObservations();
         }
@@ -351,7 +360,7 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                 }
                 const finalKey = keys[keys.length - 1];
                 const isNumeric = typeof currentLevel[finalKey] === 'number';
-                currentLevel[finalKey] = isNumeric ? parseFloat(value) || 0 : value;
+                currentLevel[finalKey] = isNumeric ? (value === '' ? NaN : Number(value)) : value;
 
             } catch (error) {
                 console.error(`Error setting nested property "${name}":`, error);
@@ -426,7 +435,7 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                     const finalKey = keys[keys.length - 1];
 
                     const isNumeric = typeof currentLevel[finalKey] === 'number';
-                    currentLevel[finalKey] = isNumeric ? parseFloat(value) || 0 : value;
+                    currentLevel[finalKey] = isNumeric ? (value === '' ? NaN : Number(value)) : value;
 
                 } catch (error) {
                     console.error(`Error setting nested property "${name}" on item ${itemId}:`, error);
@@ -449,13 +458,13 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                 {'hasStartDatetime' in formData && (
                     <DateTimePicker
                         readOnly={!canEdit}
-                        label="Start datetime"
+                        label="Start"
                         value={dayjs(formData.hasStartDatetime as string | Date | null)}
                         onChange={(val) => handleDateChange(val, 'hasStartDatetime')}
                         slotProps={{
                             textField: {
                                 required: isReq('hasStartDatetime'),
-                                error: isReq('hasStartDatetime') && isDateInvalid(formData.hasStartDatetime),
+                                error: showErrors && (isReq('hasStartDatetime') && isDateInvalid(formData.hasStartDatetime)),
                             },
                         }}
                     />
@@ -463,13 +472,13 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                 {'phenomenonTime' in formData && (
                     <DateTimePicker
                         readOnly={!canEdit}
-                        label="Start datetime"
+                        label="Observed at"
                         value={dayjs(formData.phenomenonTime as string | Date | null)}
                         onChange={(val) => handleDateChange(val, 'phenomenonTime')}
                         slotProps={{
                             textField: {
                                 required: isReq('phenomenonTime'),
-                                error: isReq('phenomenonTime') && isDateInvalid(formData.phenomenonTime),
+                                error: showErrors && (isReq('phenomenonTime') && isDateInvalid(formData.phenomenonTime)),
                             },
                         }}
                     />
@@ -483,7 +492,7 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                         slotProps={{
                             textField: {
                                 required: isReq('validFrom'),
-                                error: isReq('validFrom') && isDateInvalid(formData.validFrom),
+                                error: showErrors && (isReq('validFrom') && isDateInvalid(formData.validFrom)),
                             },
                         }}
                     />
@@ -491,7 +500,7 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                 {'hasEndDatetime' in formData && (
                     <DateTimePicker
                         readOnly={!canEdit}
-                        label="End datetime"
+                        label="End"
                         value={dayjs(formData.hasEndDatetime as string | Date | null)}
                         onChange={(val) => handleDateChange(val, 'hasEndDatetime')}
                     />
@@ -505,7 +514,7 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                         slotProps={{
                             textField: {
                                 required: isReq('validTo'),
-                                error: isReq('validTo') && isDateInvalid(formData.validTo),
+                                error: showErrors && (isReq('validTo') && isDateInvalid(formData.validTo)),
                             },
                         }}
                     />
@@ -520,12 +529,12 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                 {'responsibleAgent' in formData && (
                     <TextField
                         slotProps={{ input: { readOnly: !canEdit } }}
-                        fullWidth margin="normal" label="Responsible agent"
+                        fullWidth margin="normal" label="Done by"
                         name="responsibleAgent"
                         required={isReq('responsibleAgent')}
                         value={formData.responsibleAgent ?? ''}
                         onChange={handleChange}
-                        error={isReq('responsibleAgent') && !(formData.responsibleAgent ? formData.responsibleAgent as string : '').trim()} />
+                        error={showErrors && (isReq('responsibleAgent') && !(formData.responsibleAgent ? formData.responsibleAgent as string : '').trim())} />
                 )}
                 {'usesAgriculturalMachinery' in formData && (
                     <GenericSelect<AgriculturalMachine>
@@ -533,7 +542,7 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                         multiple={true}
                         endpoint=''
                         data={parcelMachines}
-                        label={selectedParcel ? 'Agricultural machines' : 'Agricultural machines (select a parcel first)'}
+                        label={selectedParcel ? 'Machinery used' : 'Machinery used (choose a parcel first)'}
                         getOptionLabel={item => `${item.name} (${item.model})`}
                         getOptionValue={item => item["@id"].split(':')[3]}
                         setSelectedValue={setSelectedAgriMachines}
@@ -553,42 +562,42 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                 {'madeBySensor' in formData && (
                     <TextField
                         slotProps={{ input: { readOnly: !canEdit } }}
-                        fullWidth margin="normal" label="Made by sensor"
+                        fullWidth margin="normal" label="Measured by"
                         name="madeBySensor.name"
                         required={isReq('madeBySensor.name')}
                         value={(formData.madeBySensor as SensorShape).name ?? ''}
                         onChange={handleChange}
-                        error={isReq('madeBySensor.name') && !(formData.madeBySensor as SensorShape).name?.trim()} />
+                        error={showErrors && (isReq('madeBySensor.name') && !(formData.madeBySensor as SensorShape).name?.trim())} />
                 )}
                 {'hasResult' in formData && (
                     <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
                         <TextField
                             slotProps={{ input: { readOnly: !canEdit } }}
-                            fullWidth margin="normal" label="Value"
+                            fullWidth margin="normal" label="Result"
                             name="hasResult.hasValue"
                             required={isReq('hasResult.hasValue')}
                             value={(formData.hasResult as ResultShape).hasValue ?? ''}
                             onChange={handleChange}
-                            error={isReq('hasResult.hasValue') && !(formData.hasResult as ResultShape).hasValue?.trim()} />
-                        <TextField
-                            slotProps={{ input: { readOnly: !canEdit } }}
-                            fullWidth margin="normal" label="Value unit"
+                            error={showErrors && (isReq('hasResult.hasValue') && !(formData.hasResult as ResultShape).hasValue?.trim())} />
+                        <UnitField
+                            margin="none"
+                            readOnly={!canEdit}
                             name="hasResult.unit"
                             required={isReq('hasResult.unit')}
                             value={(formData.hasResult as ResultShape).unit ?? ''}
                             onChange={handleChange}
-                            error={isReq('hasResult.unit') && !(formData.hasResult as ResultShape).unit?.trim()} />
+                            error={showErrors && (isReq('hasResult.unit') && !(formData.hasResult as ResultShape).unit?.trim())} />
                     </Stack>
                 )}
                 {'observedProperty' in formData && (
                     <TextField
                         slotProps={{ input: { readOnly: !canEdit } }}
-                        fullWidth margin="normal" label="Observed property"
+                        fullWidth margin="normal" label="What was observed"
                         name="observedProperty"
                         required={isReq('observedProperty')}
                         value={formData.observedProperty ?? ''}
                         onChange={handleChange}
-                        error={isReq('observedProperty') && !(formData.observedProperty as string).trim()} />
+                        error={showErrors && (isReq('observedProperty') && !(formData.observedProperty as string).trim())} />
                 )}
             </>
         )
@@ -609,7 +618,7 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                         getOptionLabel={item => item.display_name}
                         getOptionValue={item => item.value}
                         required={isReq('severity')}
-                        error={isReq('severity') && !severity}
+                        error={showErrors && (isReq('severity') && !severity)}
                     />
                 )}
             </>
@@ -631,7 +640,7 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                         getOptionLabel={item => item.display_name}
                         getOptionValue={item => item.value}
                         required={isReq('usesIrrigationSystem')}
-                        error={isReq('usesIrrigationSystem') && !usesIrrigationSystem}
+                        error={showErrors && (isReq('usesIrrigationSystem') && !usesIrrigationSystem)}
                     />
                 )}
             </>
@@ -652,7 +661,7 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                         getOptionLabel={item => `${item.name} - ${item.cropSpecies.name} - ${item.growth_stage}`}
                         getOptionValue={item => item["@id"].split(':')[3]}
                         required={isReq('hasAgriCrop')}
-                        error={isReq('hasAgriCrop') && !selectedAgriCrop}
+                        error={showErrors && (isReq('hasAgriCrop') && !selectedAgriCrop)}
                     />
                 )}
             </>
@@ -667,13 +676,13 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                         canEdit={canEdit && !!selectedParcel}
                         endpoint=''
                         data={parcelAnimals}
-                        label={selectedParcel ? 'Animal' : 'Animal (select a parcel first)'}
+                        label={selectedParcel ? 'Animal' : 'Animal (choose a parcel first)'}
                         selectedValue={selectedAnimal}
                         setSelectedValue={setSelectedAnimal}
                         getOptionLabel={item => `${item.name || item.nationalID} - ${item.species} ${item.breed ? '(' + item.breed + ')' : ''}`}
                         getOptionValue={item => item["@id"].split(':')[3]}
                         required={isReq('hasAnimal')}
-                        error={isReq('hasAnimal') && !selectedAnimal}
+                        error={showErrors && (isReq('hasAnimal') && !selectedAnimal)}
                     />
                 )}
             </>
@@ -701,7 +710,7 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                         required={isReq('hasDaysInMilk')}
                         value={(formData as any).hasDaysInMilk ?? ''}
                         onChange={handleChange}
-                        error={isReq('hasDaysInMilk') && !((formData as any).hasDaysInMilk ?? '').toString().trim()}
+                        error={showErrors && (isReq('hasDaysInMilk') && !((formData as any).hasDaysInMilk ?? '').toString().trim())}
                     />
                     <TextField
                         slotProps={{ input: { readOnly: !canEdit } }}
@@ -710,7 +719,7 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                         required={isReq('hasLactationNumber')}
                         value={(formData as any).hasLactationNumber ?? ''}
                         onChange={handleChange}
-                        error={isReq('hasLactationNumber') && !((formData as any).hasLactationNumber ?? '').toString().trim()}
+                        error={showErrors && (isReq('hasLactationNumber') && !((formData as any).hasLactationNumber ?? '').toString().trim())}
                     />
                     <TextField
                         slotProps={{ input: { readOnly: !canEdit } }}
@@ -719,7 +728,7 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                         required={isReq('hasControl')}
                         value={(formData as any).hasControl ?? ''}
                         onChange={handleChange}
-                        error={isReq('hasControl') && !((formData as any).hasControl ?? '').toString().trim()}
+                        error={showErrors && (isReq('hasControl') && !((formData as any).hasControl ?? '').toString().trim())}
                     />
                 </Stack>
                 {measurements.map(m => (
@@ -731,7 +740,7 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                             required={isReq(`${m.key}.hasValue`)}
                             value={(formData as any)[m.key]?.hasValue ?? ''}
                             onChange={handleChange}
-                            error={isReq(`${m.key}.hasValue`) && !((formData as any)[m.key]?.hasValue ?? '').toString().trim()}
+                            error={showErrors && (isReq(`${m.key}.hasValue`) && !((formData as any)[m.key]?.hasValue ?? '').toString().trim())}
                         />
                         <TextField
                             slotProps={{ input: { readOnly: !canEdit } }}
@@ -740,7 +749,7 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                             required={isReq(`${m.key}.unit`)}
                             value={(formData as any)[m.key]?.unit ?? ''}
                             onChange={handleChange}
-                            error={isReq(`${m.key}.unit`) && !((formData as any)[m.key]?.unit ?? '').toString().trim()}
+                            error={showErrors && (isReq(`${m.key}.unit`) && !((formData as any)[m.key]?.unit ?? '').toString().trim())}
                         />
                     </Stack>
                 ))}
@@ -755,13 +764,13 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                     <TextField
                         slotProps={{ input: { readOnly: !canEdit } }}
                         fullWidth
-                        label="Has area"
+                        label="Area"
                         name="hasArea"
                         type="number"
                         required={isReq('hasArea')}
                         value={isNaN(formData.hasArea as number) ? '' : formData.hasArea}
                         onChange={handleChange}
-                        error={isReq('hasArea') && isNaN(formData.hasArea as number)} />
+                        error={showErrors && (isReq('hasArea') && isNaN(formData.hasArea as number))} />
                 )}
             </>
         )
@@ -773,12 +782,12 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                 {'isOperatedOn' in formData && (
                     <TextField
                         slotProps={{ input: { readOnly: !canEdit } }}
-                        fullWidth margin="normal" label="Operated on compost pile"
+                        fullWidth margin="normal" label="Compost pile"
                         name="isOperatedOn.@id"
                         required={isReq('isOperatedOn')}
                         value={operatedOnCompostPile}
                         onChange={handleOperatedOnCompostPile}
-                        error={isReq('isOperatedOn') && !operatedOnCompostPile.trim()} />
+                        error={showErrors && (isReq('isOperatedOn') && !operatedOnCompostPile.trim())} />
                 )}
             </>
         )
@@ -795,7 +804,7 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                         required={isReq('hasApplicationMethod')}
                         value={formData.hasApplicationMethod}
                         onChange={handleChange}
-                        error={isReq('hasApplicationMethod') && !(formData.hasApplicationMethod as string).trim()} />
+                        error={showErrors && (isReq('hasApplicationMethod') && !(formData.hasApplicationMethod as string).trim())} />
                 )}
             </>
         )
@@ -810,38 +819,38 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                     <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
                         <TextField
                             slotProps={{ input: { readOnly: !canEdit } }}
-                            fullWidth label="Applied amount"
+                            fullWidth label="Amount"
                             name="hasAppliedAmount.numericValue"
                             type="number"
                             required={isReq('hasAppliedAmount.numericValue')}
                             value={isNaN((formData.hasAppliedAmount as AppliedAmountShape)['numericValue']) ?
                                 '' : (formData.hasAppliedAmount as AppliedAmountShape)["numericValue"]}
                             onChange={handleChange}
-                            error={isReq('hasAppliedAmount.numericValue') && isNaN((formData.hasAppliedAmount as AppliedAmountShape)['numericValue'])} />
+                            error={showErrors && (isReq('hasAppliedAmount.numericValue') && isNaN((formData.hasAppliedAmount as AppliedAmountShape)['numericValue']))} />
                         {formData['@type'] === 'IrrigationOperation' ? (
                             // FE-only convention: irrigation applied-amount unit is restricted to
                             // a fixed set (not enforced by BE). Labels use superscript m³.
                             <TextField
                                 select
                                 slotProps={{ input: { readOnly: !canEdit } }}
-                                fullWidth margin="normal" label="Applied amount unit"
+                                fullWidth margin="normal" label="Unit"
                                 name="hasAppliedAmount.unit"
                                 required={isReq('hasAppliedAmount.unit')}
                                 value={(formData.hasAppliedAmount as AppliedAmountShape).unit ?? ''}
                                 onChange={handleChange}
-                                error={isReq('hasAppliedAmount.unit') && !(formData.hasAppliedAmount as AppliedAmountShape).unit?.trim()}>
+                                error={showErrors && (isReq('hasAppliedAmount.unit') && !(formData.hasAppliedAmount as AppliedAmountShape).unit?.trim())}>
                                 <MenuItem value="m3">m³</MenuItem>
                                 <MenuItem value="m3/hectare">m³/hectare</MenuItem>
                             </TextField>
                         ) : (
-                            <TextField
-                                slotProps={{ input: { readOnly: !canEdit } }}
-                                fullWidth margin="normal" label="Applied amount unit"
+                            <UnitField
+                            margin="none"
+                                readOnly={!canEdit}
                                 name="hasAppliedAmount.unit"
                                 required={isReq('hasAppliedAmount.unit')}
                                 value={(formData.hasAppliedAmount as AppliedAmountShape).unit ?? ''}
                                 onChange={handleChange}
-                                error={isReq('hasAppliedAmount.unit') && !(formData.hasAppliedAmount as AppliedAmountShape).unit?.trim()} />
+                                error={showErrors && (isReq('hasAppliedAmount.unit') && !(formData.hasAppliedAmount as AppliedAmountShape).unit?.trim())} />
                         )}
                     </Stack>
                 )}
@@ -853,16 +862,17 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
         return (
             <>
                 {'usesPesticide' in formData && (
-                    <GenericSelect<PesticideModel>
-                        canEdit={canEdit && !!selectedParcel}
+                    <SearchableSelect<PesticideModel>
+                        canEdit={canEdit}
                         endpoint='proxy/farmcalendar/api/v1/Pesticides/?format=json'
-                        label={selectedParcel ? 'Pesticide' : 'Pesticide (select a parcel first)'}
+                        itemEndpoint={(id) => `proxy/farmcalendar/api/v1/Pesticides/${id}/?format=json`}
+                        label='Pesticide'
                         selectedValue={selectedPesticide}
                         setSelectedValue={setSelectedPesticide}
                         getOptionLabel={item => `${item.hasCommercialName} - ${item.hasActiveSubstance} - ${item.hasPreharvestInterval}`}
                         getOptionValue={item => item["@id"].split(':')[3]}
                         required={isReq('usesPesticide')}
-                        error={isReq('usesPesticide') && !selectedPesticide}
+                        error={showErrors && (isReq('usesPesticide') && !selectedPesticide)}
                     />
                 )}
             </>
@@ -873,16 +883,17 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
         return (
             <>
                 {'usesFertilizer' in formData && (
-                    <GenericSelect<FertilizerModel>
-                        canEdit={canEdit && !!selectedParcel}
+                    <SearchableSelect<FertilizerModel>
+                        canEdit={canEdit}
                         endpoint='proxy/farmcalendar/api/v1/Fertilizers/?format=json'
-                        label={selectedParcel ? 'Fertilizer' : 'Fertilizer (select a parcel first)'}
+                        itemEndpoint={(id) => `proxy/farmcalendar/api/v1/Fertilizers/${id}/?format=json`}
+                        label='Fertiliser'
                         selectedValue={selectedFertilizer}
                         setSelectedValue={setSelectedFertilizer}
                         getOptionLabel={item => `${item.hasCommercialName} - ${item.hasActiveSubstance} - ${item.hasNutrientConcentration}`}
                         getOptionValue={item => item["@id"].split(':')[3]}
                         required={isReq('usesFertilizer')}
-                        error={isReq('usesFertilizer') && !selectedFertilizer}
+                        error={showErrors && (isReq('usesFertilizer') && !selectedFertilizer)}
                     />
                 )}
             </>
@@ -906,14 +917,14 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                                                     name="typeName"
                                                     value={compMat.typeName ?? ''}
                                                     onChange={handleCompostMaterialChange(compMat["@id"])}
-                                                    error={!compMat.typeName?.trim()} />
+                                                    error={showErrors && (!compMat.typeName?.trim())} />
                                                 <TextField fullWidth label="Quantity"
                                                     slotProps={{ input: { readOnly: !canEdit } }}
                                                     name="quantityValue.numericValue"
                                                     type="number"
                                                     value={isNaN(compMat.quantityValue.numericValue) ? '' : compMat.quantityValue.numericValue}
                                                     onChange={handleCompostMaterialChange(compMat["@id"])}
-                                                    error={isNaN(compMat.quantityValue.numericValue)} />
+                                                    error={showErrors && (isNaN(compMat.quantityValue.numericValue))} />
                                             </Box>
                                             <Box display={'flex'} gap={2} flex={1} minWidth={200}>
                                                 <TextField fullWidth label="Unit"
@@ -921,7 +932,7 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                                                     name="quantityValue.unit"
                                                     value={compMat.quantityValue.unit ?? ''}
                                                     onChange={handleCompostMaterialChange(compMat["@id"])}
-                                                    error={!compMat.quantityValue.unit?.trim()} />
+                                                    error={showErrors && (!compMat.quantityValue.unit?.trim())} />
                                                 <IconButton aria-label="remove"
                                                     disabled={!canEdit}
                                                     onClick={handleRemoveCompostMaterial(compMat["@id"])}>
@@ -1128,16 +1139,23 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
         return body;
     }
 
+    /** Shows what is missing instead of a disabled button with no explanation. */
+    const readyToSave = () => {
+        if (!isFormInvalid) return true;
+        setShowErrors(true);
+        notify('error', 'Some required fields are empty. Fill in the fields marked in red.');
+        setTimeout(() => document.querySelector('.Mui-error')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
+        return false;
+    };
+
     const handlePost = () => {
+        if (!readyToSave()) return;
         onAdd && onAdd(prepPostAndPatch());
     };
 
     const handlePatch = () => {
-        const body = prepPostAndPatch();
-
-        console.log(body);
-
-        onSave && onSave(body);
+        if (!readyToSave()) return;
+        onSave && onSave(prepPostAndPatch());
     }
 
     const handleDelete = () => {
@@ -1155,7 +1173,7 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                             fullWidth margin="normal" label="Title" name="title"
                             required={isReq('title')}
                             value={formData.title ?? ''} onChange={handleChange}
-                            error={isReq('title') && !formData.title?.trim()}
+                            error={showErrors && (isReq('title') && !formData.title?.trim())}
                         />
                         {renderDateFields()}
                         <TextField
@@ -1173,14 +1191,14 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                             getOptionLabel={item => `${item.identifier} (${item.category})`}
                             getOptionValue={item => item["@id"].split(':')[3]}
                             required
-                            error={!selectedParcel}
+                            error={showErrors && (!selectedParcel)}
                         />
                         {/* NTH: string filtering of the displayed activities */}
                         <GenericSelect<FarmCalendarActivityModel>
                             canEdit={canEdit}
                             endpoint=''
                             data={'relatedObservation' in formData ? allObservations : allActivities}
-                            label={'relatedObservation' in formData ? 'Related observation' : 'Part of activity'}
+                            label={'relatedObservation' in formData ? 'Related observation' : 'Part of another activity (optional)'}
                             // Filtering out the current activity to avoid recursive links
                             transformResponse={resp => {
                                 return resp.filter(fa => {
@@ -1196,7 +1214,7 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                             }}
                             getOptionValue={item => item["@id"].split(':')[3]}
                             required={isReq('relatedObservation')}
-                            error={isReq('relatedObservation') && !parentActivity}
+                            error={showErrors && (isReq('relatedObservation') && !parentActivity)}
                         />
                         {renderSeverity()}
                         {renderSensorResultAndObservedProperty()}
@@ -1222,23 +1240,23 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                     startIcon={<AddIcon />}
                     loading={loading}
                     loadingPosition="start"
-                    disabled={!canEdit || isFormInvalid}
+                    disabled={!canEdit}
                     onClick={handlePost}
                 >
-                    Add
+                    Save activity
                 </Button>}
-                {onDelete && <Button
+                {onSave && <Button
                     variant="contained"
                     color="primary"
                     startIcon={<SaveIcon />}
                     loading={loading}
                     loadingPosition="start"
-                    disabled={!canEdit || isFormInvalid}
+                    disabled={!canEdit}
                     onClick={handlePatch}
                 >
-                    Save Changes
+                    Save changes
                 </Button>}
-                {onSave && <Button
+                {onDelete && <Button
                     variant="contained"
                     color="error"
                     startIcon={<DeleteIcon />}
@@ -1248,7 +1266,7 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                     disabled={!canDelete}
                     onClick={() => {
                         showDialog({
-                            title: `Are you sure you want to delete this activity?`,
+                            title: `Delete "${formData.title || 'this activity'}"?`,
                             variant: 'yes-no',
                             children: <></>
                         });

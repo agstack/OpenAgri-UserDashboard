@@ -8,7 +8,9 @@ import useSnackbar from "@hooks/useSnackbar";
 import GenericSnackbar from "@components/shared/GenericSnackbar/GenericSnackbar";
 import GenericSelect from "@components/shared/GenericSelect/GenericSelect";
 import { FarmParcelModel } from "@models/FarmParcel";
-import { AddFarmAnimalProps } from "./AddFarmAnimal.types";
+import { FarmAnimalModel } from "@models/FarmAnimalModel";
+import { failureMessage } from "@utils/formValidation";
+import { AddFarmAnimalProps, AnimalField, AnimalTextValues, EMPTY_ANIMAL_TEXT, farmAnimalBody, farmAnimalProblems } from "./AddFarmAnimal.types";
 import { useSession } from "@contexts/SessionContext";
 
 interface AnimalChoice { value: number; display_name: string }
@@ -16,41 +18,19 @@ interface AnimalOptionsResponse {
     actions?: { POST?: { sex?: { choices?: AnimalChoice[] }; status?: { choices?: AnimalChoice[] } } };
 }
 
-interface AnimalCreate {
-    nationalID: string;
-    name: string;
-    description: string;
-    species: string;
-    breed: string;
-    sex: number;
-    isCastrated: boolean;
-    status: number;
-    animalGroupName: string;
-}
-
-const emptyForm: AnimalCreate = {
-    nationalID: '',
-    name: '',
-    description: '',
-    species: '',
-    breed: '',
-    sex: 0,
-    isCastrated: false,
-    status: 1,
-    animalGroupName: '',
-};
-
 const AddFarmAnimal: React.FC<AddFarmAnimalProps> = ({ onAction }) => {
     const { session } = useSession();
     const preselectedParcelId = session?.farm_parcel?.["@id"].split(':').pop() ?? '';
 
-    const [formData, setFormData] = useState<AnimalCreate>({ ...emptyForm });
+    const [formData, setFormData] = useState<AnimalTextValues>({ ...EMPTY_ANIMAL_TEXT });
+    const [isCastrated, setIsCastrated] = useState(false);
     const [birthdate, setBirthdate] = useState<Dayjs | null>(dayjs());
     const [selectedParcel, setSelectedParcel] = useState<string>(preselectedParcelId);
     const [sexStr, setSexStr] = useState<string>('0');
     const [statusStr, setStatusStr] = useState<string>('1');
+    const [showErrors, setShowErrors] = useState(false);
 
-    const { fetchData, response, error, loading } = useFetch<any>(
+    const { fetchData, response, error, loading } = useFetch<FarmAnimalModel>(
         'proxy/farmcalendar/api/v1/FarmAnimals/',
         { method: 'POST' }
     );
@@ -59,18 +39,20 @@ const AddFarmAnimal: React.FC<AddFarmAnimalProps> = ({ onAction }) => {
 
     useEffect(() => {
         if (response) {
-            showSnackbar('success', 'Animal added successfully');
-            setFormData({ ...emptyForm });
+            showSnackbar('success', 'Animal added.');
+            setFormData({ ...EMPTY_ANIMAL_TEXT });
+            setIsCastrated(false);
             setBirthdate(dayjs());
             setSelectedParcel(preselectedParcelId);
             setSexStr('0');
             setStatusStr('1');
-            onAction && onAction();
+            setShowErrors(false);
+            onAction?.();
         }
     }, [response]);
 
     useEffect(() => {
-        if (error) showSnackbar('error', 'Error adding animal');
+        if (error) showSnackbar('error', failureMessage("Couldn't add the animal.", error));
     }, [error]);
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -78,49 +60,42 @@ const AddFarmAnimal: React.FC<AddFarmAnimalProps> = ({ onAction }) => {
         setFormData(prev => ({ ...prev, [name]: value }));
     };
 
-    const speciesEmpty = !formData.species.trim();
-    const parcelEmpty = !selectedParcel;
-    const birthdateInvalid = !birthdate || !birthdate.isValid();
-    const isFormInvalid = speciesEmpty || parcelEmpty || birthdateInvalid;
+    const { missing, invalid, ok } = farmAnimalProblems(formData, birthdate, selectedParcel);
+    // "Required." waits for the first save attempt; wrong values show as soon as they are typed.
+    const problemFor = (k: AnimalField) => invalid[k] ?? (showErrors ? missing[k] : undefined);
+    const fieldProps = (k: AnimalField) => ({ error: Boolean(problemFor(k)), helperText: problemFor(k) });
 
     const handlePost = () => {
-        const body: any = {
-            nationalID: formData.nationalID.trim(),
-            name: formData.name.trim(),
-            description: formData.description.trim(),
-            species: formData.species.trim(),
-            breed: formData.breed.trim(),
-            sex: parseInt(sexStr, 10),
-            isCastrated: formData.isCastrated,
-            status: parseInt(statusStr, 10),
-            birthdate: birthdate!.toISOString(),
-            hasAgriParcel: { '@id': `urn:farmcalendar:Parcel:${selectedParcel}`, '@type': 'Parcel' },
-        };
-        if (formData.animalGroupName.trim()) {
-            body.isMemberOfAnimalGroup = { '@type': 'AnimalGroup', hasName: formData.animalGroupName.trim() };
+        setShowErrors(true);
+        if (!ok || !birthdate) {
+            showSnackbar('error', 'Check the highlighted fields.');
+            return;
         }
-        fetchData({ body });
+        fetchData({
+            body: farmAnimalBody(formData, { birthdate, parcel: selectedParcel, sex: sexStr, status: statusStr, isCastrated }),
+        });
     };
 
     return (
         <Box display={'flex'} flexDirection={'column'} gap={2}>
             <Stack direction={'column'} spacing={2}>
                 <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-                    <TextField fullWidth margin="normal" label="Name" name="name" value={formData.name} onChange={handleChange} />
-                    <TextField fullWidth margin="normal" label="National ID" name="nationalID" value={formData.nationalID} onChange={handleChange} />
+                    <TextField fullWidth margin="normal" label="Name" name="name" value={formData.name} onChange={handleChange} {...fieldProps('name')} />
+                    <TextField fullWidth margin="normal" label="National ID" name="nationalID" value={formData.nationalID} onChange={handleChange} {...fieldProps('nationalID')} />
                 </Stack>
                 <TextField
                     fullWidth margin="normal" label="Species" name="species" required
                     value={formData.species} onChange={handleChange}
-                    error={speciesEmpty}
+                    {...fieldProps('species')}
                 />
                 <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-                    <TextField fullWidth margin="normal" label="Breed" name="breed" value={formData.breed} onChange={handleChange} />
+                    <TextField fullWidth margin="normal" label="Breed" name="breed" value={formData.breed} onChange={handleChange} {...fieldProps('breed')} />
                     <DateTimePicker
                         label="Birthdate"
                         value={birthdate}
                         onChange={setBirthdate}
-                        slotProps={{ textField: { fullWidth: true, required: true, error: birthdateInvalid, margin: 'normal' } }}
+                        disableFuture
+                        slotProps={{ textField: { fullWidth: true, required: true, margin: 'normal', ...fieldProps('birthdate') } }}
                     />
                 </Stack>
                 <GenericSelect<FarmParcelModel>
@@ -131,7 +106,7 @@ const AddFarmAnimal: React.FC<AddFarmAnimalProps> = ({ onAction }) => {
                     getOptionLabel={item => `${item.identifier} (${item.category})`}
                     getOptionValue={item => item["@id"].split(':')[3]}
                     required
-                    error={parcelEmpty}
+                    {...fieldProps('parcel')}
                 />
                 <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
                     <GenericSelect<AnimalChoice, AnimalOptionsResponse>
@@ -158,13 +133,13 @@ const AddFarmAnimal: React.FC<AddFarmAnimalProps> = ({ onAction }) => {
                 <FormControlLabel
                     control={
                         <Switch
-                            checked={formData.isCastrated}
-                            onChange={(e) => setFormData(prev => ({ ...prev, isCastrated: e.target.checked }))}
+                            checked={isCastrated}
+                            onChange={(e) => setIsCastrated(e.target.checked)}
                         />
                     }
                     label="Castrated"
                 />
-                <TextField fullWidth margin="normal" label="Animal group name" name="animalGroupName" value={formData.animalGroupName} onChange={handleChange} />
+                <TextField fullWidth margin="normal" label="Animal group name" name="animalGroupName" value={formData.animalGroupName} onChange={handleChange} {...fieldProps('animalGroupName')} />
                 <TextField
                     fullWidth margin="normal" multiline rows={3}
                     label="Description" name="description"
@@ -177,7 +152,6 @@ const AddFarmAnimal: React.FC<AddFarmAnimalProps> = ({ onAction }) => {
                     startIcon={<AddIcon />}
                     loading={loading}
                     loadingPosition="start"
-                    disabled={isFormInvalid}
                     onClick={handlePost}
                 >
                     Add animal

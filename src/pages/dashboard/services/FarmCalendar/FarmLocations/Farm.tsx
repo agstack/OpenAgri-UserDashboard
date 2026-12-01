@@ -8,12 +8,74 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useOutletContext, useParams } from "react-router-dom";
 
 import SaveIcon from '@mui/icons-material/Save';
-import DeleteIcon from '@mui/icons-material/Delete';
 import PolylineIcon from '@mui/icons-material/Polyline';
 import useDialog from "@hooks/useDialog";
 import GenericDialog from "@components/shared/GenericDialog/GenericDialog";
 import { ServiceContextType } from "@layouts/services/FarmCalendarLayout";
 import ParcelThumbnail from "@components/shared/ParcelThumbnail/ParcelThumbnail";
+import { DetailHeader, SaveBar } from "@components/shared/DetailPage/DetailPage";
+import { failureMessage, maxLengthProblem, problemsOf, requiredProblem } from "@utils/formValidation";
+
+type FarmFieldKey =
+    | 'name' | 'description' | 'administrator'
+    | 'contactPerson.firstname' | 'contactPerson.lastname'
+    | 'telephone' | 'vatID'
+    | 'address.adminUnitL1' | 'address.adminUnitL2' | 'address.addressArea'
+    | 'address.municipality' | 'address.community' | 'address.locatorName';
+
+// The Farm Calendar API requires every field (apis/serializers/farm_parcels.py, FarmSerializer).
+const REQUIRED_KEYS = new Set<FarmFieldKey>([
+    'name', 'description', 'administrator',
+    'contactPerson.firstname', 'contactPerson.lastname',
+    'telephone', 'vatID',
+    'address.adminUnitL1', 'address.adminUnitL2', 'address.addressArea',
+    'address.municipality', 'address.community', 'address.locatorName',
+]);
+
+const isReq = (key: FarmFieldKey) => REQUIRED_KEYS.has(key);
+
+// Column sizes of the Farm model; longer text makes the server fail. The description has no limit.
+const MAX_LENGTH: Partial<Record<FarmFieldKey, number>> = {
+    name: 255, administrator: 255,
+    'contactPerson.firstname': 255, 'contactPerson.lastname': 255,
+    telephone: 20, vatID: 50,
+    'address.adminUnitL1': 255, 'address.adminUnitL2': 255, 'address.addressArea': 255,
+    'address.municipality': 255, 'address.community': 255, 'address.locatorName': 255,
+};
+
+const valueAt = (farm: FarmModel | undefined, key: FarmFieldKey): string => {
+    let current: unknown = farm;
+    for (const part of key.split('.')) current = (current as Record<string, unknown> | undefined)?.[part];
+    return typeof current === 'string' ? current : '';
+};
+
+/** Digits, spaces, + ( ) - and dots, with 6 to 15 digits (the most a phone number can have). */
+const telephoneProblem = (value: string): string | undefined => {
+    const text = value.trim();
+    if (!text) return undefined;
+    if (!/^\+?[0-9 ().-]+$/.test(text)) return 'Use only digits, spaces, brackets, dashes or dots, with an optional + at the start.';
+    const digits = text.replace(/\D/g, '').length;
+    if (digits < 6 || digits > 15) return 'Enter a phone number with 6 to 15 digits.';
+    return undefined;
+};
+
+/** Letters and digits, with spaces, dots or dashes between them (e.g. "EL 123456789"). */
+const vatIdProblem = (value: string): string | undefined => {
+    const text = value.trim();
+    return text && !/^[A-Za-z0-9 .-]+$/.test(text) ? 'Use only letters, digits, spaces, dots and dashes.' : undefined;
+};
+
+/** The format rules apply to new or changed values only, so a farm saved earlier can still be edited. */
+const formatProblems = (farm: FarmModel | undefined, saved?: FarmModel) => problemsOf<FarmFieldKey>({
+    ...Object.fromEntries(Array.from(REQUIRED_KEYS).map(key => {
+        const max = MAX_LENGTH[key];
+        return [key, max ? maxLengthProblem(valueAt(farm, key), max) : undefined];
+    })),
+    telephone: maxLengthProblem(valueAt(farm, 'telephone'), 20)
+        ?? (valueAt(farm, 'telephone').trim() === valueAt(saved, 'telephone').trim() ? undefined : telephoneProblem(valueAt(farm, 'telephone'))),
+    vatID: maxLengthProblem(valueAt(farm, 'vatID'), 50)
+        ?? (valueAt(farm, 'vatID').trim() === valueAt(saved, 'vatID').trim() ? undefined : vatIdProblem(valueAt(farm, 'vatID'))),
+});
 
 const FarmPage = () => {
     const { actions } = useOutletContext<ServiceContextType>();
@@ -22,6 +84,8 @@ const FarmPage = () => {
 
     const [farm, setFarm] = useState<FarmModel>();
     const [title, setTitle] = useState<string>('');
+    // "Required." shows only after the first save attempt; length and format problems show while typing.
+    const [showErrors, setShowErrors] = useState(false);
 
     const { id } = useParams();
     const { fetchData, loading, response, error } = useFetch<FarmModel>(
@@ -31,14 +95,14 @@ const FarmPage = () => {
         }
     );
 
-    const { fetchData: editFetchData, response: editResponse, error: editError } = useFetch<any>(
+    const { fetchData: editFetchData, response: editResponse, error: editError, loading: editLoading } = useFetch<FarmModel>(
         `proxy/farmcalendar/api/v1/Farm/${id}/?format=json`,
         {
             method: 'PATCH',
         }
     );
 
-    const { fetchData: deleteFetchData, error: deleteError } = useFetch<any>(
+    const { fetchData: deleteFetchData, response: deleteResponse, error: deleteError, loading: deleteLoading } = useFetch<boolean>(
         `proxy/farmcalendar/api/v1/Farm/${id}/?format=json`,
         {
             method: 'DELETE',
@@ -76,19 +140,19 @@ const FarmPage = () => {
 
     useEffect(() => {
         if (error) {
-            showSnackbar('error', 'Error loading farm');
+            showSnackbar('error', failureMessage("Couldn't load the farm.", error));
         }
     }, [error])
 
     useEffect(() => {
         if (editError) {
-            showSnackbar('error', 'Error editing farm');
+            showSnackbar('error', failureMessage("Couldn't save the farm.", editError));
         }
     }, [editError])
 
     useEffect(() => {
         if (deleteError) {
-            showSnackbar('error', 'Error deleting farm');
+            showSnackbar('error', failureMessage("Couldn't delete the farm.", deleteError));
         }
     }, [deleteError])
 
@@ -106,16 +170,15 @@ const FarmPage = () => {
         }
     }, [editResponse])
 
-    const handleDelete = async () => {
-        await deleteFetchData();
-        navigate("/farm-locations/farms");
+    // Leave the page only once the server confirms the delete; on failure the error message shows.
+    useEffect(() => {
+        if (deleteResponse) navigate("/farm-locations/farms");
+    }, [deleteResponse]);
+
+    const handleDelete = () => {
+        deleteFetchData();
     };
 
-    const handleEdit = () => {
-        editFetchData({
-            body: farm
-        });
-    };
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
         const { name, value } = e.target;
@@ -125,9 +188,11 @@ const FarmPage = () => {
             if (!prev) return undefined;
 
             const newState = JSON.parse(JSON.stringify(prev)) as FarmModel;
-            let currentLevel: any = newState;
+            let currentLevel = newState as unknown as Record<string, unknown>;
             for (let i = 0; i < keys.length - 1; i++) {
-                currentLevel = currentLevel[keys[i]];
+                // A farm saved without a contact person comes back with an empty object, or none at all.
+                currentLevel[keys[i]] ??= {};
+                currentLevel = currentLevel[keys[i]] as Record<string, unknown>;
             }
             currentLevel[keys[keys.length - 1]] = value;
 
@@ -136,20 +201,33 @@ const FarmPage = () => {
     };
 
 
-    const isFormInvalid =
-        !farm?.name?.trim() ||
-        !farm.administrator?.trim() ||
-        !farm.description?.trim() ||
-        !farm.contactPerson?.firstname?.trim() ||
-        !farm.contactPerson?.lastname?.trim() ||
-        !farm.telephone?.trim() ||
-        !farm.vatID?.trim() ||
-        !farm.address?.adminUnitL1?.trim() ||
-        !farm.address?.adminUnitL2?.trim() ||
-        !farm.address?.addressArea?.trim() ||
-        !farm.address?.municipality?.trim() ||
-        !farm.address?.community?.trim() ||
-        !farm.address?.locatorName?.trim();
+    const problems = formatProblems(farm, response ?? undefined);
+    const missing = (key: FarmFieldKey) => isReq(key) && Boolean(requiredProblem(valueAt(farm, key)));
+    const hasProblems = Array.from(REQUIRED_KEYS).some(missing) || Object.keys(problems).length > 0;
+
+    const fieldProps = (key: FarmFieldKey) => {
+        const problem = (showErrors && missing(key) ? 'Required.' : undefined) ?? problems[key];
+        return {
+            slotProps: { input: { readOnly: !canEdit } },
+            name: key,
+            value: valueAt(farm, key),
+            onChange: handleChange,
+            required: isReq(key),
+            error: Boolean(problem),
+            helperText: problem,
+        };
+    };
+
+    const handleEdit = () => {
+        if (!farm) return;
+        setShowErrors(true);
+        if (hasProblems) {
+            showSnackbar('error', 'Check the highlighted fields.');
+            setTimeout(() => document.querySelector('.Mui-error')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
+            return;
+        }
+        editFetchData({ body: farm });
+    };
 
     return (
         <>
@@ -157,64 +235,53 @@ const FarmPage = () => {
             {
                 !loading && !error &&
                 <Box display={'flex'} flexDirection={'column'} gap={2}>
-                    <Typography variant={'h4'}>Edit {title}</Typography>
+                    <DetailHeader
+                        title={title || 'Farm'}
+                        thing="farm"
+                        canDelete={canDelete}
+                        busy={deleteLoading || editLoading}
+                        onDelete={() => showDialog({ title: `Delete farm "${title}"?`, variant: 'yes-no', children: <></> })}
+                    />
                     <Card>
                         <CardContent>
                             <Stack direction={'column'} spacing={2} >
-                                <TextField slotProps={{ input: { readOnly: !canEdit } }} fullWidth margin="normal" label="Farm name" name="name" value={farm?.name ?? ''} onChange={handleChange} error={!farm?.name?.trim()} />
-                                <TextField slotProps={{ input: { readOnly: !canEdit } }} fullWidth margin="normal" label="administrator" name="administrator" value={farm?.administrator ?? ''} onChange={handleChange} error={!farm?.administrator?.trim()} />
-                                <TextField slotProps={{ input: { readOnly: !canEdit } }} fullWidth margin="normal" multiline rows={3} label="Farm description" name="description" value={farm?.description ?? ''} onChange={handleChange} error={!farm?.description?.trim()} />
-                                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems="center">
-                                    <TextField slotProps={{ input: { readOnly: !canEdit } }} fullWidth margin="normal" label="Contact person first name" name="contactPerson.firstname" value={farm?.contactPerson.firstname ?? ''} onChange={handleChange} error={!farm?.contactPerson.firstname?.trim()} />
-                                    <TextField slotProps={{ input: { readOnly: !canEdit } }} fullWidth margin="normal" label="Contact person last name" name="contactPerson.lastname" value={farm?.contactPerson.lastname ?? ''} onChange={handleChange} error={!farm?.contactPerson.lastname?.trim()} />
+                                <TextField fullWidth margin="normal" label="Farm name" {...fieldProps('name')} />
+                                <TextField fullWidth margin="normal" label="Farm administrator" {...fieldProps('administrator')} />
+                                <TextField fullWidth margin="normal" multiline rows={3} label="Farm description" {...fieldProps('description')} />
+                                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems="flex-start">
+                                    <TextField fullWidth margin="normal" label="Contact person first name" {...fieldProps('contactPerson.firstname')} />
+                                    <TextField fullWidth margin="normal" label="Contact person last name" {...fieldProps('contactPerson.lastname')} />
                                 </Stack>
-                                <TextField slotProps={{ input: { readOnly: !canEdit } }} fullWidth margin="normal" label="Contact telephone" name="telephone" value={farm?.telephone ?? ''} onChange={handleChange} error={!farm?.telephone?.trim()} />
-                                <TextField slotProps={{ input: { readOnly: !canEdit } }} fullWidth margin="normal" label="VAT ID" name="vatID" value={farm?.vatID ?? ''} onChange={handleChange} error={!farm?.vatID?.trim()} />
-                                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems="center">
-                                    <TextField slotProps={{ input: { readOnly: !canEdit } }} fullWidth margin="normal" label="Region" name="address.adminUnitL1" value={farm?.address.adminUnitL1 ?? ''} onChange={handleChange} error={!farm?.address.adminUnitL1?.trim()} />
-                                    <TextField slotProps={{ input: { readOnly: !canEdit } }} fullWidth margin="normal" label="Subregion" name="address.adminUnitL2" value={farm?.address.adminUnitL2 ?? ''} onChange={handleChange} error={!farm?.address.adminUnitL2?.trim()} />
+                                <TextField fullWidth margin="normal" type="tel" label="Contact telephone" {...fieldProps('telephone')} />
+                                <TextField fullWidth margin="normal" label="VAT ID" {...fieldProps('vatID')} />
+                                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems="flex-start">
+                                    <TextField fullWidth margin="normal" label="Region" {...fieldProps('address.adminUnitL1')} />
+                                    <TextField fullWidth margin="normal" label="Subregion" {...fieldProps('address.adminUnitL2')} />
                                 </Stack>
-                                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems="center">
-                                    <TextField slotProps={{ input: { readOnly: !canEdit } }} fullWidth margin="normal" label="Address area" name="address.addressArea" value={farm?.address.addressArea ?? ''} onChange={handleChange} error={!farm?.address.addressArea?.trim()} />
-                                    <TextField slotProps={{ input: { readOnly: !canEdit } }} fullWidth margin="normal" label="Municipality" name="address.municipality" value={farm?.address.municipality ?? ''} onChange={handleChange} error={!farm?.address.municipality?.trim()} />
+                                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems="flex-start">
+                                    <TextField fullWidth margin="normal" label="Address area" {...fieldProps('address.addressArea')} />
+                                    <TextField fullWidth margin="normal" label="Municipality" {...fieldProps('address.municipality')} />
                                 </Stack>
-                                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems="center">
-                                    <TextField slotProps={{ input: { readOnly: !canEdit } }} fullWidth margin="normal" label="Community" name="address.community" value={farm?.address.community ?? ''} onChange={handleChange} error={!farm?.address.community?.trim()} />
-                                    <TextField slotProps={{ input: { readOnly: !canEdit } }} fullWidth margin="normal" label="Locator name" name="address.locatorName" value={farm?.address.locatorName ?? ''} onChange={handleChange} error={!farm?.address.locatorName?.trim()} />
+                                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems="flex-start">
+                                    <TextField fullWidth margin="normal" label="Community" {...fieldProps('address.community')} />
+                                    <TextField fullWidth margin="normal" label="Locator name" {...fieldProps('address.locatorName')} />
                                 </Stack>
                             </Stack>
                         </CardContent>
                     </Card>
-                    <Box sx={{ display: 'flex', gap: 2 }}>
+                    <SaveBar>
                         <Button
                             variant="contained"
                             color="primary"
                             startIcon={<SaveIcon />}
-                            loading={loading}
+                            loading={editLoading}
                             loadingPosition="start"
-                            disabled={isFormInvalid || !canEdit}
+                            disabled={!canEdit || deleteLoading}
                             onClick={handleEdit}
                         >
-                            Save Changes
+                            Save changes
                         </Button>
-                        <Button
-                            variant="contained"
-                            color="error"
-                            startIcon={<DeleteIcon />}
-                            loading={loading}
-                            loadingPosition="start"
-                            disabled={!canDelete}
-                            onClick={() => {
-                                showDialog({
-                                    title: `Are you sure you want to delete this farm?`,
-                                    variant: 'yes-no',
-                                    children: <></>
-                                });
-                            }}
-                        >
-                            Delete
-                        </Button>
-                    </Box>
+                    </SaveBar>
                     <Box sx={{ mt: 2 }}>
                         <Typography variant="h5" gutterBottom>
                             Parcels ({farmParcels.length})

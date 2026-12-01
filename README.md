@@ -43,10 +43,24 @@ docker build -t openagri-dashboard .
 Run
 
 ```
-docker run --rm -it -p 80:80 openagri-dashboard
+docker run --rm -it -p 80:80 -e SERVICE_PORT=80 -e VITE_API_URL=https://your-gatekeeper/api/ openagri-dashboard
 ```
 
 You can now visit the page [http://127.0.0.1](http://127.0.0.1) to access the WEB Dashboard
+
+## Settings
+Set these when the container starts (they are read at runtime, so one image works everywhere):
+
+| Variable | Required | Meaning |
+|---|---|---|
+| `SERVICE_PORT` | yes | Port nginx listens on inside the container. |
+| `VITE_API_URL` | yes | GateKeeper's API address, e.g. `https://gk.example.org/api/`. |
+| `VITE_MAPBOX_TOKEN` | no | A Mapbox **public** token (`pk.…`) to offer satellite photos on the parcel maps. Without it, the maps show OpenStreetMap only. |
+
+About `VITE_MAPBOX_TOKEN`:
+- It is sent to every browser, so use a **public** token (`pk.…`), never a secret one (`sk.…`; the dashboard ignores those). In your Mapbox account, restrict the token to your dashboard's address so others can't use your allowance.
+- The maps request Mapbox's satellite style through its Static Tiles API (512-pixel tiles, a few requests per map view). Mapbox's free allowance for that API is counted per month; see Mapbox's pricing page. If tiles stop loading (no network, wrong token, allowance used up), the map switches back to the street map and says so.
+- Mapbox requires its logo and attribution on the map, which the dashboard shows while satellite photos are on. Check Mapbox's terms for tracing boundaries from its imagery for your use.
 
 # Using as a PWA
 The dashboard is a Progressive Web App, so it can be installed and run like a native app on desktop and mobile, with offline support for the app shell.

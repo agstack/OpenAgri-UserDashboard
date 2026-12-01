@@ -7,9 +7,15 @@ import { useSession } from '@contexts/SessionContext';
 import Redirect from '@components/shared/Redirect/Redirect';
 import { jwtDecode } from 'jwt-decode';
 import Footer from '@components/shared/Footer';
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useMemo } from 'react';
+import { Box } from '@mui/material';
+import { ParcelPickerProvider } from '@components/dashboard/ParcelPicker/ParcelPicker';
+import { GuidedTourProvider } from '@components/dashboard/GuidedTour/GuidedTour';
+import MobileBottomNav from '@components/dashboard/MobileBottomNav/MobileBottomNav';
+import { pageMetaFor } from '../navigation';
 import useFetch from '@hooks/useFetch';
 import { clearUserCaches } from '@utils/pwaCache';
+import { HttpError } from '@utils/httpError';
 
 export type DashboardContextType = {
   setPageTitle: (title: string | undefined) => void;
@@ -43,7 +49,14 @@ export default function DashLayout() {
         if (prevSession) {
           return {
             ...prevSession,
-            services: response.services
+            services: response.services,
+            // Who is signed in, for the account menu (only display fields are kept).
+            profile: response.user ? {
+              username: response.user.username,
+              first_name: response.user.first_name,
+              last_name: response.user.last_name,
+              is_read_only: response.user.is_read_only,
+            } : prevSession.profile,
           };
         }
         return null;
@@ -53,7 +66,10 @@ export default function DashLayout() {
 
   useEffect(() => {
     if (error) {
-      if (!navigator.onLine) return;
+      // Sign out only when the server rejects the session. A server error or a dropped
+      // connection must not throw the user out (and clear their offline data).
+      const status = error instanceof HttpError ? error.status : undefined;
+      if (status !== 401 && status !== 403) return;
       clearUserCaches().finally(() => {
         setSession(null);
         navigate("/");
@@ -70,6 +86,9 @@ export default function DashLayout() {
     },
     [],
   );
+
+  // Titles and breadcrumbs come from our menu, which knows groups such as "My farm".
+  const pageMeta = useMemo(() => pageMetaFor(location.pathname), [location.pathname]);
 
   const callbackURL =
     `?callbackURL=${encodeURIComponent(location.pathname)}`;
@@ -93,16 +112,26 @@ export default function DashLayout() {
   }
 
   return (
-    <DashboardLayout
-      renderPageItem={renderPageItem}
-      slots={{
-        toolbarActions: ToolbarActions
-      }}
-    >
-      <PageContainer title={pageTitle} breadcrumbs={breadcrumbs}>
-        <Outlet context={{ setPageTitle, setBreadcrumbs }} />
-      </PageContainer>
-      <Footer />
-    </DashboardLayout>
+    // The provider wraps the whole layout: the header button and the pages both open the same picker.
+    <ParcelPickerProvider>
+      {/* Inside the picker: the tour's last step can open it. */}
+      <GuidedTourProvider>
+        <DashboardLayout
+          renderPageItem={renderPageItem}
+          slots={{
+            toolbarActions: ToolbarActions
+          }}
+        >
+          {/* Extra space at the bottom on phones so the bottom bar never covers content. */}
+          <Box sx={{ display: 'flex', flexDirection: 'column', flex: 1, pb: { xs: 9, md: 0 } }}>
+            <PageContainer title={pageTitle ?? pageMeta.title} breadcrumbs={breadcrumbs ?? pageMeta.breadcrumbs}>
+              <Outlet context={{ setPageTitle, setBreadcrumbs }} />
+            </PageContainer>
+            <Footer compact />
+          </Box>
+          <MobileBottomNav />
+        </DashboardLayout>
+      </GuidedTourProvider>
+    </ParcelPickerProvider>
   );
 }

@@ -8,6 +8,13 @@ export interface Session {
         refresh_token?: string;
     };
     farm_parcel?: FarmParcelModel;
+    /** From /api/me, for the account menu. Older GateKeeper versions may not send it. */
+    profile?: {
+        username?: string;
+        first_name?: string;
+        last_name?: string;
+        is_read_only?: boolean;
+    };
     services?: {
         code: string;
         actions: ServiceActions[];

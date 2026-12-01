@@ -5,26 +5,20 @@ import useFetch from "@hooks/useFetch";
 import useSnackbar from "@hooks/useSnackbar";
 import GenericSnackbar from "@components/shared/GenericSnackbar/GenericSnackbar";
 import { SoilTypeModel } from "@models/SoilType";
-import { AddSoilTypeProps } from "./AddSoilType.types";
+import { failureMessage } from "@utils/formValidation";
+import { AddSoilTypeProps, SoilTypeForm, soilTypeProblems } from "./AddSoilType.types";
 
-const REQUIRED_KEYS = new Set<string>(['soil_type', 'field_capacity', 'wilting_point']);
-const isReq = (k: string) => REQUIRED_KEYS.has(k);
-
-const inUnitRange = (v: number | null) =>
-    v != null && !Number.isNaN(v) && v > 0 && v < 1;
-
-type SoilCreate = Omit<SoilTypeModel, 'id'>;
-
-const emptyForm: SoilCreate = {
+const emptyForm: SoilTypeForm = {
     soil_type: '',
     field_capacity: NaN,
     wilting_point: NaN,
 };
 
 const AddSoilType: React.FC<AddSoilTypeProps> = ({ onAction, existingNames = [] }) => {
-    const [formData, setFormData] = useState<SoilCreate>({ ...emptyForm });
+    const [formData, setFormData] = useState<SoilTypeForm>({ ...emptyForm });
+    const [showErrors, setShowErrors] = useState(false);
 
-    const { fetchData, response, error, loading } = useFetch<any>(
+    const { fetchData, response, error, loading } = useFetch<SoilTypeModel>(
         'proxy/irrigation/api/v1/dataset/soil-types/',
         { method: 'POST' }
     );
@@ -33,14 +27,15 @@ const AddSoilType: React.FC<AddSoilTypeProps> = ({ onAction, existingNames = [] 
 
     useEffect(() => {
         if (response) {
-            showSnackbar('success', 'Soil type added successfully');
+            showSnackbar('success', 'Soil type added.');
             setFormData({ ...emptyForm });
-            onAction && onAction();
+            setShowErrors(false);
+            onAction?.();
         }
     }, [response]);
 
     useEffect(() => {
-        if (error) showSnackbar('error', 'An error occurred');
+        if (error) showSnackbar('error', failureMessage("Couldn't add the soil type.", error));
     }, [error]);
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -51,20 +46,15 @@ const AddSoilType: React.FC<AddSoilTypeProps> = ({ onAction, existingNames = [] 
         }));
     };
 
-    const isDuplicate = existingNames.includes(formData.soil_type.trim());
-
-    const fieldEmpty = (key: string) => {
-        switch (key) {
-            case 'soil_type': return !formData.soil_type.trim();
-            case 'field_capacity': return !inUnitRange(formData.field_capacity);
-            case 'wilting_point': return !inUnitRange(formData.wilting_point);
-            default: return false;
-        }
-    };
-
-    const isFormInvalid = Array.from(REQUIRED_KEYS).some(k => fieldEmpty(k)) || isDuplicate;
+    const problems = soilTypeProblems(formData, existingNames, showErrors);
 
     const handlePost = () => {
+        if (loading) return;
+        if (Object.keys(soilTypeProblems(formData, existingNames, true)).length) {
+            setShowErrors(true);
+            showSnackbar('error', 'Check the highlighted fields.');
+            return;
+        }
         fetchData({ body: { ...formData, soil_type: formData.soil_type.trim() } });
     };
 
@@ -74,26 +64,28 @@ const AddSoilType: React.FC<AddSoilTypeProps> = ({ onAction, existingNames = [] 
                 <TextField
                     fullWidth margin="normal" label="Soil type" name="soil_type"
                     value={formData.soil_type} onChange={handleChange}
-                    required={isReq('soil_type')}
-                    error={(isReq('soil_type') && fieldEmpty('soil_type')) || isDuplicate}
-                    helperText={isDuplicate ? 'Soil type already exists' : ''}
+                    required
+                    error={!!problems.soil_type}
+                    helperText={problems.soil_type}
                 />
-                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems="center">
+                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems="flex-start">
                     <TextField
                         fullWidth margin="normal" label="Field capacity (0 < x < 1)" name="field_capacity" type="number"
                         slotProps={{ htmlInput: { step: 0.01, min: 0, max: 1 } }}
                         value={Number.isNaN(formData.field_capacity) ? '' : formData.field_capacity}
                         onChange={handleChange}
-                        required={isReq('field_capacity')}
-                        error={isReq('field_capacity') && fieldEmpty('field_capacity')}
+                        required
+                        error={!!problems.field_capacity}
+                        helperText={problems.field_capacity}
                     />
                     <TextField
                         fullWidth margin="normal" label="Wilting point (0 < x < 1)" name="wilting_point" type="number"
                         slotProps={{ htmlInput: { step: 0.01, min: 0, max: 1 } }}
                         value={Number.isNaN(formData.wilting_point) ? '' : formData.wilting_point}
                         onChange={handleChange}
-                        required={isReq('wilting_point')}
-                        error={isReq('wilting_point') && fieldEmpty('wilting_point')}
+                        required
+                        error={!!problems.wilting_point}
+                        helperText={problems.wilting_point}
                     />
                 </Stack>
             </Stack>
@@ -103,7 +95,6 @@ const AddSoilType: React.FC<AddSoilTypeProps> = ({ onAction, existingNames = [] 
                     startIcon={<AddIcon />}
                     loading={loading}
                     loadingPosition="start"
-                    disabled={isFormInvalid}
                     onClick={handlePost}
                 >
                     Add soil type

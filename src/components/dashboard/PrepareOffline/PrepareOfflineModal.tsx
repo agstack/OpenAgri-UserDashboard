@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { refreshSession } from "@utils/tokenRefresh";
 import {
     Alert,
     Box,
@@ -91,17 +92,14 @@ const PrepareOfflineModal: React.FC<PrepareOfflineModalProps> = ({ open, onClose
     const selectAll = () => setSelectedParcels(new Set(parcels.map(p => p["@id"].split(':').pop() ?? '')));
     const deselectAll = () => setSelectedParcels(new Set());
 
-    const refreshAccessToken = async (refresh: string): Promise<string | null> => {
-        const apiUrl = (window as any).env?.VITE_API_URL ?? import.meta.env.VITE_API_URL;
+    const refreshAccessToken = async (access: string, refresh: string): Promise<string | null> => {
+        const apiUrl = window.env?.VITE_API_URL ?? import.meta.env.VITE_API_URL;
         try {
-            const res = await fetch(apiUrl + 'token/refresh/', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ refresh }),
-            });
-            if (!res.ok) return null;
-            const data = await res.json() as { access: string };
-            return data.access;
+            // The shared refresh: one at a time across tabs, and a rotated refresh token is kept.
+            const tokens = await refreshSession(apiUrl, { access, refresh });
+            if (!tokens) return null;
+            setSession(prev => prev ? { ...prev, user: { ...prev.user, token: tokens.access, refresh_token: tokens.refresh } } : null);
+            return tokens.access;
         } catch {
             return null;
         }
@@ -126,7 +124,7 @@ const PrepareOfflineModal: React.FC<PrepareOfflineModalProps> = ({ open, onClose
 
         if (needsRefresh) {
             const refresh = session.user.refresh_token;
-            const newToken = refresh ? await refreshAccessToken(refresh) : null;
+            const newToken = refresh ? await refreshAccessToken(token, refresh) : null;
             if (!newToken) {
                 setRunning(false);
                 setFailures([{ url: 'token/refresh/', status: 0 }]);
@@ -134,7 +132,6 @@ const PrepareOfflineModal: React.FC<PrepareOfflineModalProps> = ({ open, onClose
                 return;
             }
             token = newToken;
-            setSession(prev => prev ? { ...prev, user: { ...prev.user, token: newToken } } : null);
         }
 
         const selectedParcelObjects = parcels

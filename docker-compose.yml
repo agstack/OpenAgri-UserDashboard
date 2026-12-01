@@ -9,3 +9,5 @@ services:
       - "${SERVICE_PORT}:${SERVICE_PORT}"
     environment:
       SERVICE_PORT: ${SERVICE_PORT}
+      VITE_API_URL: ${VITE_API_URL}
+      VITE_MAPBOX_TOKEN: ${VITE_MAPBOX_TOKEN:-}

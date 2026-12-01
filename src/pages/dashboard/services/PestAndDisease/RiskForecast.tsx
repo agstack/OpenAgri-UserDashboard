@@ -1,9 +1,11 @@
-import ParcelSelectionModule from "@components/dashboard/ParcelSelectionModule/ParcelSelectionModule";
 import ContentGuard from "@components/shared/ContentGuard/ContentGuard";
 import GenericSelect from "@components/shared/GenericSelect/GenericSelect";
 import { useSession } from "@contexts/SessionContext";
 import useFetch from "@hooks/useFetch";
-import { Box, Button, Card, CardContent, FormControlLabel, Skeleton, Switch, TextField, Typography } from "@mui/material";
+import { Box, Button, Card, CardContent, FormControlLabel, Skeleton, Stack, Switch, TextField, Typography } from "@mui/material";
+import dayjs from "dayjs";
+import RiskByDayTable from "@components/charts/RiskByDayTable";
+import LoadError from "@components/shared/LoadError/LoadError";
 import { useEffect, useState } from "react";
 import { ThreatModel } from "@models/ThreatModel";
 import { FuzzyRiskForecastResponse } from "@models/FuzzyRiskForecast";
@@ -16,8 +18,14 @@ const DEFAULT_DAYS_AHEAD = 7;
 interface ThreatSeries {
     threatModelId: string;
     label: string;
+    scientific: string;
+    /** Rated Moderate or High by the service on at least one day. */
+    notable: boolean;
     data: (number | null)[];
 }
+
+/** Ten distinct colours, so lines do not repeat a colour until the tenth risk. */
+const SERIES_COLORS = ['#4E79A7', '#F28E2B', '#E15759', '#76B7B2', '#59A14F', '#EDC948', '#B07AA1', '#FF9DA7', '#9C755F', '#79706E'];
 
 interface ChartData {
     dates: string[];
@@ -31,6 +39,7 @@ const RiskForecastPage = () => {
     const [selectedThreatModelIds, setSelectedThreatModelIds] = useState<string[]>([]);
     const [daysAhead, setDaysAhead] = useState<number>(DEFAULT_DAYS_AHEAD);
     const [scaleToMax, setScaleToMax] = useState<boolean>(false);
+    const [showScores, setShowScores] = useState<boolean>(false);
 
     const [threatModels, setThreatModels] = useState<ThreatModel[]>([]);
     const [chartData, setChartData] = useState<ChartData | null>(null);
@@ -74,6 +83,8 @@ const RiskForecastPage = () => {
         const dateSet = new Set<string>();
         const byThreatId = new Map<string, Map<string, number>>();
         const labelById = new Map<string, string>();
+        const scientificById = new Map<string, string>();
+        const notableIds = new Set<string>();
 
         forecastResponse.forEach(row => {
             dateSet.add(row.date);
@@ -84,6 +95,8 @@ const RiskForecastPage = () => {
             const key = matchingModel?.id ?? `${row.scientific_name}::${row.common_name}`;
             const label = row.common_name || row.scientific_name;
             labelById.set(key, label);
+            scientificById.set(key, row.scientific_name);
+            if (row.risk_class === 'High' || row.risk_class === 'Moderate') notableIds.add(key);
             if (!byThreatId.has(key)) byThreatId.set(key, new Map());
             byThreatId.get(key)!.set(row.date, row.risk_score);
         });
@@ -92,6 +105,8 @@ const RiskForecastPage = () => {
         const series: ThreatSeries[] = Array.from(byThreatId.entries()).map(([id, dateMap]) => ({
             threatModelId: id,
             label: labelById.get(id) ?? id,
+            scientific: scientificById.get(id) ?? '',
+            notable: notableIds.has(id),
             data: dates.map(d => dateMap.has(d) ? dateMap.get(d)! : null),
         }));
 
@@ -110,13 +125,12 @@ const RiskForecastPage = () => {
 
     return (
         <>
-            <ParcelSelectionModule></ParcelSelectionModule>
             <ContentGuard condition={session?.farm_parcel}>
                 <Box display={'flex'} flexDirection={'column'} gap={2}>
                     <GenericSelect<ThreatModel>
                         endpoint='proxy/pdm/api/v1/threat-model/'
                         data={threatModels}
-                        label='Threat models'
+                        label='Risks to include (leave empty for all)'
                         selectedValue={selectedThreatModelIds}
                         setSelectedValue={setSelectedThreatModelIds}
                         getOptionLabel={item => item.common_name || item.scientific_name}
@@ -137,12 +151,39 @@ const RiskForecastPage = () => {
                             variant="contained"
                             disabled={!session?.farm_parcel || forecastLoading}
                         >
-                            Display risk forecast
+                            Show risk forecast
                         </Button>
                     </Box>
                     {forecastLoading && <Skeleton variant="rectangular" height={300} />}
-                    {!forecastLoading && !forecastError && chartData && chartData.series.length > 0 && (() => {
-                        const dataMax = chartData.series.reduce((max, s) => {
+                    {!forecastLoading && !forecastError && Array.isArray(forecastResponse) && forecastResponse.length > 0 && (
+                        <Card>
+                            <CardContent>
+                                <Stack spacing={1.5}>
+                                    <div>
+                                        <Typography variant="h6" component="h2">Risk by day</Typography>
+                                        <Typography variant="body2" color="text.secondary">
+                                            Levels as calculated by the pest and disease service for the chosen parcel. Most serious first.
+                                        </Typography>
+                                    </div>
+                                    <RiskByDayTable rows={forecastResponse} />
+                                    <Box>
+                                        <Button size="small" onClick={() => setShowScores((v) => !v)}>
+                                            {showScores ? 'Hide risk scores' : 'Show risk scores (0–100)'}
+                                        </Button>
+                                    </Box>
+                                </Stack>
+                            </CardContent>
+                        </Card>
+                    )}
+                    {showScores && !forecastLoading && !forecastError && chartData && chartData.series.length > 0 && (() => {
+                        // Only the risks the service rates Moderate or High on at least one day; a chart of every
+                        // risk (often 50 or more) cannot be read. The table above lists them all.
+                        const shown = chartData.series.filter((s) => s.notable);
+                        // Two different threats can share a common name; add the scientific name to tell them apart.
+                        const labelCount = new Map<string, number>();
+                        shown.forEach((s) => labelCount.set(s.label, (labelCount.get(s.label) ?? 0) + 1));
+                        const labelOf = (s: ThreatSeries) => ((labelCount.get(s.label) ?? 0) > 1 && s.scientific ? `${s.label} (${s.scientific})` : s.label);
+                        const dataMax = shown.reduce((max, s) => {
                             const seriesMax = s.data.reduce<number>((m, v) => v !== null && v > m ? v : m, 0);
                             return seriesMax > max ? seriesMax : max;
                         }, 0);
@@ -151,7 +192,7 @@ const RiskForecastPage = () => {
                             <Card>
                                 <CardContent>
                                     <Box display={'flex'} alignItems={'center'} justifyContent={'space-between'} gap={2} flexWrap={'wrap'}>
-                                        <Typography gutterBottom variant="h4">Risk forecast</Typography>
+                                        <Typography variant="h6" component="h2">Risk scores</Typography>
                                         <FormControlLabel
                                             control={
                                                 <Switch
@@ -162,36 +203,48 @@ const RiskForecastPage = () => {
                                             label="Scale to max value"
                                         />
                                     </Box>
-                                    <Box display={'flex'} flexDirection={'column'} gap={2} overflow={'auto'}>
+                                    <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+                                        {shown.length
+                                            ? `Showing the ${shown.length} risk${shown.length === 1 ? '' : 's'} rated Moderate or High on at least one day. ${chartData.series.length - shown.length} others stay Low or out of season and are left out.`
+                                            : 'No risk is rated Moderate or High in this period, so there is nothing to chart.'}
+                                    </Typography>
+                                    {shown.length > 0 && <Box display={'flex'} flexDirection={'column'} gap={2} overflow={'auto'}>
                                         <LineChart
-                                            series={chartData.series.map(s => ({
+                                            margin={{ right: 24 }}
+                                            grid={{ horizontal: true }}
+                                            colors={SERIES_COLORS}
+                                            series={shown.map(s => ({
                                                 data: s.data,
-                                                label: s.label,
+                                                label: labelOf(s),
                                                 connectNulls: true,
-                                                valueFormatter: (value) => value === null ? 'N/A' : `${value.toFixed(1)}`,
+                                                showMark: false,
+                                                curve: 'linear',
+                                                valueFormatter: (value) => value === null ? 'no data' : `${value.toFixed(0)}`,
                                             }))}
                                             xAxis={[{
                                                 scaleType: 'point',
-                                                label: 'Date',
                                                 data: chartData.dates,
+                                                valueFormatter: (value: string, context) => context.location === 'tooltip'
+                                                    ? dayjs(value).format('dddd D MMMM YYYY')
+                                                    : dayjs(value).format('D MMM'),
                                             }]}
                                             yAxis={[{
                                                 min: 0,
                                                 max: yMax,
-                                                label: 'Risk score',
+                                                label: 'Risk score (0–100)',
                                             }]}
-                                            height={400}
+                                            height={360}
                                         />
-                                    </Box>
+                                    </Box>}
                                 </CardContent>
                             </Card>
                         );
                     })()}
                     {!forecastLoading && !forecastError && chartData && chartData.series.length === 0 && (
-                        <Typography variant="body1">No risk forecast data returned for the selected parameters.</Typography>
+                        <Typography color="text.secondary">No risk forecast is available for these choices. Try other risks or more days.</Typography>
                     )}
                     {!forecastLoading && forecastError && (
-                        <Typography variant="body1" color="error">{forecastError.message}</Typography>
+                        <LoadError what="the risk forecast" error={forecastError} onRetry={handleDisplayForecast} />
                     )}
                 </Box>
             </ContentGuard>

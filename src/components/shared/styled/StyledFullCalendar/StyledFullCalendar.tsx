@@ -1,13 +1,15 @@
+import enGbLocale from '@fullcalendar/core/locales/en-gb';
 import FullCalendar from "@fullcalendar/react";
 import dayGridPlugin from '@fullcalendar/daygrid';
 import timeGridPlugin from '@fullcalendar/timegrid';
 import interactionPlugin from '@fullcalendar/interaction';
+import listPlugin from '@fullcalendar/list';
 import { StyledFullCalendarProps } from "./StyledFullCalendar.types";
-import { alpha, Box, GlobalStyles, CircularProgress } from "@mui/material";
+import { alpha, Box, GlobalStyles, CircularProgress, useMediaQuery, useTheme } from "@mui/material";
 import { useCallback, useState } from "react";
 import { DatesSetArg } from "@fullcalendar/core/index.js";
 
-const calendarPlugins = [dayGridPlugin, timeGridPlugin, interactionPlugin];
+const calendarPlugins = [dayGridPlugin, timeGridPlugin, listPlugin, interactionPlugin];
 const headerToolbarConfig = {
     left: '',
     center: 'title',
@@ -15,8 +17,14 @@ const headerToolbarConfig = {
 };
 const footerToolbarConfig = {
     left: 'prev,next',
-    right: 'dayGridMonth,timeGridWeek,timeGridDay'
+    right: 'dayGridMonth,timeGridWeek,timeGridDay,listMonth'
 };
+// On phones a month grid is cramped: start with a readable list, with the month grid one tap away.
+const phoneFooterToolbarConfig = {
+    left: 'prev,next',
+    right: 'listMonth,dayGridMonth'
+};
+const BUTTON_TEXT = { month: 'Month', week: 'Week', day: 'Day', list: 'List', today: 'Today' };
 
 const CalendarStyles = () => {
     return (
@@ -25,10 +33,12 @@ const CalendarStyles = () => {
                 // Border
                 '.fc-card-container': {
                     padding: theme.spacing(3),
-                    borderRadius: theme.shape.borderRadius,
-                    boxShadow: theme.shadows[3],
+                    borderRadius: 12,
+                    border: `1px solid ${theme.palette.divider}`,
                     backgroundColor: theme.palette.background.paper,
                     minHeight: 720,
+                    // Phones show the list view, which needs no fixed tall grid.
+                    [theme.breakpoints.down('sm')]: { minHeight: 360, padding: theme.spacing(1.5) },
                     flex: 1,
                     position: 'relative',
                 },
@@ -80,6 +90,8 @@ const StyledFullCalendar: React.FC<StyledFullCalendarProps> = (
     }
 ) => {
     const [dateRange, setDateRange] = useState<{ start: string | null, end: string | null }>({ start: null, end: null });
+    const theme = useTheme();
+    const isPhone = useMediaQuery(theme.breakpoints.down('sm'));
 
     const handleDatesSet = useCallback((dates: DatesSetArg) => {
         const newStart = dates.startStr;
@@ -118,10 +130,16 @@ const StyledFullCalendar: React.FC<StyledFullCalendarProps> = (
 
                 <FullCalendar
                     height={'100%'}
-                    initialView="dayGridMonth"
+                    locale={enGbLocale}
+                    firstDay={1}
+                    eventTimeFormat={{ hour: '2-digit', minute: '2-digit', hour12: false }}
+                    slotLabelFormat={{ hour: '2-digit', minute: '2-digit', hour12: false }}
+                    initialView={isPhone ? 'listMonth' : 'dayGridMonth'}
                     plugins={calendarPlugins}
                     headerToolbar={headerToolbarConfig}
-                    footerToolbar={footerToolbarConfig}
+                    footerToolbar={isPhone ? phoneFooterToolbarConfig : footerToolbarConfig}
+                    buttonText={BUTTON_TEXT}
+                    noEventsContent="Nothing planned in this period."
                     datesSet={handleDatesSet}
                     events={events}
                     eventClick={loading ? undefined : eventClick}

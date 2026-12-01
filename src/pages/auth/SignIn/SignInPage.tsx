@@ -1,4 +1,5 @@
 import { Box, Button, IconButton, InputAdornment, Link, TextField, Typography } from "@mui/material";
+import { safeRedirectPath } from "@utils/safeRedirect";
 import { useEffect, useState } from "react";
 
 import LoginIcon from '@mui/icons-material/Login';
@@ -12,6 +13,7 @@ import useFetch from "@hooks/useFetch";
 import useSnackbar from "@hooks/useSnackbar";
 import { useSession } from "@contexts/SessionContext";
 import GenericSnackbar from "@components/shared/GenericSnackbar/GenericSnackbar";
+import { requiredProblem } from "@utils/formValidation";
 
 
 import { Accordion, AccordionDetails, AccordionSummary } from "@mui/material";
@@ -25,6 +27,12 @@ const SignInPage = () => {
 
     const [credentials, setCredentials] = useState({ username: "", password: "" });
     const [showPassword, setShowPassword] = useState(false);
+    const [showErrors, setShowErrors] = useState(false);
+
+    // Only checks that both are filled in; whether they are right is up to the server.
+    // A password made only of spaces is still a password, so it isn't trimmed.
+    const usernameProblem = showErrors ? requiredProblem(credentials.username, 'Enter your username.') : undefined;
+    const passwordProblem = showErrors && credentials.password === '' ? 'Enter your password.' : undefined;
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         setCredentials((prev) => ({ ...prev, [e.target.name]: e.target.value }));
@@ -54,6 +62,11 @@ const SignInPage = () => {
     );
 
     const handleSubmit = async () => {
+        if (loading) return;
+        if (!credentials.username.trim() || credentials.password === '') {
+            setShowErrors(true);
+            return;
+        }
         await fetchData();
     }
 
@@ -65,7 +78,7 @@ const SignInPage = () => {
     useEffect(() => {
         if (response) {
             setSession({ user: { token: response.access, refresh_token: response.refresh } })
-            navigate(searchParams.get("callbackURL") ?? '/');
+            navigate(safeRedirectPath(searchParams.get("callbackURL")));
         }
     }, [response])
 
@@ -81,49 +94,65 @@ const SignInPage = () => {
                 <Box alignItems={"center"} justifyContent={"center"} display={"flex"} flex={1} maxWidth={500} flexDirection={"column"} gap={2}>
                     <img className='' src={logo} alt="" width={"200px"} />
                     <Typography variant="h6">Sign In</Typography>
-                    <TextField
-                        fullWidth
-                        label="Username"
-                        name="username"
-                        value={credentials.username}
-                        onChange={handleChange}
-                        variant="outlined"
-                    />
-                    <TextField
-                        fullWidth
-                        label="Password"
-                        name="password"
-                        type={showPassword ? 'text' : 'password'}
-                        value={credentials.password}
-                        onChange={handleChange}
-                        variant="outlined"
-                        slotProps={{
-                            input: {
-                                endAdornment: <InputAdornment position="end">
-                                    <IconButton
-                                        aria-label={
-                                            showPassword ? 'hide the password' : 'display the password'
-                                        }
-                                        onClick={handleClickShowPassword}
-                                        onMouseDown={handleMouseDownPassword}
-                                        onMouseUp={handleMouseUpPassword}
-                                        edge="end"
-                                    >
-                                        {showPassword ? <VisibilityOff /> : <Visibility />}
-                                    </IconButton>
-                                </InputAdornment>
-                            }
-                        }}
-                    />
-                    <Button
-                        fullWidth
-                        startIcon={<LoginIcon />}
-                        loading={loading}
-                        loadingPosition="start"
-                        onClick={handleSubmit}
-                        variant="contained">
-                        Sign In
-                    </Button>
+                    {/* A real form: Enter in any field submits, and password managers recognise it. */}
+                    <Box
+                        component="form"
+                        noValidate
+                        onSubmit={(e: React.FormEvent) => { e.preventDefault(); handleSubmit(); }}
+                        sx={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 2 }}
+                    >
+                        <TextField
+                            fullWidth
+                            label="Username"
+                            name="username"
+                            autoComplete="username"
+                            value={credentials.username}
+                            onChange={handleChange}
+                            variant="outlined"
+                            required
+                            error={!!usernameProblem}
+                            helperText={usernameProblem}
+                        />
+                        <TextField
+                            fullWidth
+                            label="Password"
+                            name="password"
+                            autoComplete="current-password"
+                            type={showPassword ? 'text' : 'password'}
+                            value={credentials.password}
+                            onChange={handleChange}
+                            variant="outlined"
+                            required
+                            error={!!passwordProblem}
+                            helperText={passwordProblem}
+                            slotProps={{
+                                input: {
+                                    endAdornment: <InputAdornment position="end">
+                                        <IconButton
+                                            aria-label={
+                                                showPassword ? 'hide the password' : 'display the password'
+                                            }
+                                            onClick={handleClickShowPassword}
+                                            onMouseDown={handleMouseDownPassword}
+                                            onMouseUp={handleMouseUpPassword}
+                                            edge="end"
+                                        >
+                                            {showPassword ? <VisibilityOff /> : <Visibility />}
+                                        </IconButton>
+                                    </InputAdornment>
+                                }
+                            }}
+                        />
+                        <Button
+                            fullWidth
+                            startIcon={<LoginIcon />}
+                            loading={loading}
+                            loadingPosition="start"
+                            type="submit"
+                            variant="contained">
+                            Sign In
+                        </Button>
+                    </Box>
                     <Box display={"flex"}>
                         <Link textAlign={"center"} href="/sign-up" underline="none">
                             {'Don\'t have an account yet? Register for free'}

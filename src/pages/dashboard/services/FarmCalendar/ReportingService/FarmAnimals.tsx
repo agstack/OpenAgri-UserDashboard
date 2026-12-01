@@ -1,4 +1,3 @@
-import ParcelSelectionModule from "@components/dashboard/ParcelSelectionModule/ParcelSelectionModule";
 import ContentGuard from "@components/shared/ContentGuard/ContentGuard";
 import GenericDialog from "@components/shared/GenericDialog/GenericDialog";
 import GenericSnackbar from "@components/shared/GenericSnackbar/GenericSnackbar";
@@ -6,7 +5,9 @@ import { useSession } from "@contexts/SessionContext";
 import useDialog from "@hooks/useDialog";
 import useFetch from "@hooks/useFetch";
 import useSnackbar from "@hooks/useSnackbar";
-import { Box, Button, Card, CardContent, Typography } from "@mui/material";
+import { Alert, Box, Button, Card, CardContent, Typography } from "@mui/material";
+import { dateRangeProblem } from "@components/shared/DateRangeSelect/dateRangeValidation";
+import { DateRangeIncomplete } from "@components/shared/DateRangeSelect/DateRangeSelect.types";
 import { useEffect, useState } from "react";
 import InsertDriveFileIcon from '@mui/icons-material/InsertDriveFile';
 import { Dayjs } from "dayjs";
@@ -34,6 +35,7 @@ const FarmAnimalsReportPage = () => {
 
     const [fromDate, setFromDate] = useState<Dayjs | null>(null);
     const [toDate, setToDate] = useState<Dayjs | null>(null);
+    const [dateIncomplete, setDateIncomplete] = useState<DateRangeIncomplete>({ from: false, to: false });
 
     const [tries, setTries] = useState<number>(0);
 
@@ -48,15 +50,17 @@ const FarmAnimalsReportPage = () => {
 
     const { fetchData: fetchDataGenerate, response: responseGenerate, error: errorGenerate } = useFetch<{ uuid: string }>(
         `proxy/reporting/api/v1/openagri-report/${reportHelper.reportType}/?`
-        + `${reportHelper.animalID ? 'farm_animal_id=' + reportHelper.animalID : ''}`
-        + `${reportHelper.fromDate ? 'from_date=' + reportHelper.fromDate : ''}`
-        + `${reportHelper.toDate ? '&to_date=' + reportHelper.toDate : ''}`,
+        + [
+            reportHelper.animalID && `farm_animal_id=${reportHelper.animalID}`,
+            reportHelper.fromDate && `from_date=${reportHelper.fromDate}`,
+            reportHelper.toDate && `to_date=${reportHelper.toDate}`,
+        ].filter(Boolean).join('&'),
         {
             method: 'POST',
         }
     );
 
-    const { fetchData: fetchDataReport, response: responseReport, error: errorReport } = useFetch<any[]>(
+    const { fetchData: fetchDataReport, response: responseReport, error: errorReport } = useFetch<unknown>(
         `proxy/reporting/api/v1/openagri-report/${reportUUID}/?parcel_id=${session?.farm_parcel?.["@id"].split(':')[3]}`,
         {
             method: 'GET',
@@ -128,14 +132,15 @@ const FarmAnimalsReportPage = () => {
             const formattedAnimals = responseFarmAnimals.map((a) => {
                 return {
                     id: a["@id"],
-                    parcel: a.hasAgriParcel["@type"],
+                    // The list is already filtered to the selected parcel, so show its name.
+                    parcel: session?.farm_parcel?.identifier ?? a.hasAgriParcel?.["@id"] ?? '—',
                     nationalID: a.nationalID,
                     species: a.species,
                     breed: a.breed,
-                    animalGroup: a.isMemberOfAnimalGroup.hasName,
-                    entryDate: 'None', // TODO: this field is absent in response
-                    leavingDate: 'None', // TODO: this field is absent in response
-                    previousOwner: 'None', // TODO: this field is absent in response
+                    animalGroup: a.isMemberOfAnimalGroup?.hasName ?? '—',
+                    entryDate: '—', // TODO: this field is absent in response
+                    leavingDate: '—', // TODO: this field is absent in response
+                    previousOwner: '—', // TODO: this field is absent in response
                 }
             })
             setAnimals(formattedAnimals);
@@ -157,6 +162,9 @@ const FarmAnimalsReportPage = () => {
         }
     }, [errorGenerate, errorReport])
 
+
+    const [showErrors, setShowErrors] = useState<boolean>(false);
+    const noAnimals = Array.isArray(responseFarmAnimals) && responseFarmAnimals.length === 0;
 
     const handleGenerateReport = (reportHelper: ReportHelper) => {
         setReportHelper(reportHelper);
@@ -194,25 +202,33 @@ const FarmAnimalsReportPage = () => {
 
     return (
         <>
-            <ParcelSelectionModule></ParcelSelectionModule>
             <ContentGuard condition={session?.farm_parcel}>
                 <Box display={'flex'} flexDirection={'column'} gap={2}>
                     <Card variant="outlined">
                         <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                             <Typography variant="body1">
-                                Select a date range and press the button to generate a report or select a specific animal in the table
+                                Choose a date range for a report on all of this parcel's animals, or click an animal in the table for its own report.
                             </Typography>
                             <DateRangeSelect
                                 fromDate={fromDate}
                                 setFromDate={setFromDate}
                                 toDate={toDate}
-                                setToDate={setToDate}>
+                                setToDate={setToDate}
+                                onIncompleteChange={setDateIncomplete}
+                                required
+                                disableFuture
+                                showErrors={showErrors}>
                             </DateRangeSelect>
+                            {noAnimals && showErrors && (
+                                <Alert severity="info">Nothing to report: no animals are recorded for this parcel.</Alert>
+                            )}
                             <Button
                                 loading={loadingReport}
                                 loadingPosition="start"
                                 onClick={
                                     () => {
+                                        setShowErrors(true);
+                                        if (dateRangeProblem(fromDate, toDate, { required: true, disableFuture: true }, dateIncomplete) || noAnimals) return;
                                         setActiveAnimal(null);
                                         showDialog({
                                             title: `Generate animal report for selected date range`,
@@ -221,8 +237,6 @@ const FarmAnimalsReportPage = () => {
                                         });
                                     }
                                 }
-                                // disabled={!selectedLocation || !fromDate || !toDate}
-                                disabled={!fromDate || !toDate}
                                 variant="contained">
                                 Generate report
                             </Button>
@@ -244,7 +258,7 @@ const FarmAnimalsReportPage = () => {
                 <>
                     <Box display={'flex'} flexDirection={'column'} gap={2}>
                         {fromDate && toDate &&
-                            <Typography variant="body1">{fromDate.format('dddd, D/MMM/YYYY')} - {toDate.format('dddd, D/MMM/YYYY')}</Typography>
+                            <Typography variant="body1">{fromDate.format('dddd D MMMM YYYY')} - {toDate.format('dddd D MMMM YYYY')}</Typography>
                         }
                         <Button
                             variant="contained"

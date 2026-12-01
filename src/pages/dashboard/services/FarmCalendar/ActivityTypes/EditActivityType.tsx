@@ -3,6 +3,7 @@ import useFetch from "@hooks/useFetch";
 import useSnackbar from "@hooks/useSnackbar";
 import { ServiceContextType } from "@layouts/services/FarmCalendarLayout";
 import { FarmCalendarActivityTypeModel } from "@models/FarmCalendarActivityType";
+import { failureMessage } from "@utils/formValidation";
 import { Box, Typography } from "@mui/material";
 import { useEffect, useState } from "react";
 import { useNavigate, useOutletContext, useParams } from "react-router-dom";
@@ -31,7 +32,7 @@ const EditActivityTypePage = () => {
         { method: 'GET' }
     );
 
-    const { fetchData: doPatch, response: patchResponse, error: patchError, loading } = useFetch<any>(
+    const { fetchData: doPatch, response: patchResponse, error: patchError, loading } = useFetch<FarmCalendarActivityTypeModel>(
         `proxy/farmcalendar/api/v1/FarmCalendarActivityTypes/${id}/`,
         { method: 'PATCH' }
     );
@@ -54,22 +55,22 @@ const EditActivityTypePage = () => {
     }, [getResponse]);
 
     useEffect(() => {
-        if (getError) showSnackbar('error', 'Error loading activity type');
+        if (getError) showSnackbar('error', failureMessage("Couldn't load the activity type.", getError));
     }, [getError]);
 
-    const handleSubmit = () => {
-        doPatch({ body: values });
+    const handleSubmit = (valid: ActivityTypeFormValues) => {
+        doPatch({ body: valid });
     };
 
     useEffect(() => {
         if (patchResponse) {
-            showSnackbar('success', 'Activity type updated');
+            showSnackbar('success', 'Activity type saved.');
             navigate('/farm-calendar/activity-types');
         }
     }, [patchResponse]);
 
     useEffect(() => {
-        if (patchError) showSnackbar('error', 'Error updating activity type');
+        if (patchError) showSnackbar('error', failureMessage("Couldn't save the activity type.", patchError));
     }, [patchError]);
 
     return (
@@ -83,6 +84,7 @@ const EditActivityTypePage = () => {
                     loading={loading}
                     canEdit={canEdit}
                     submitLabel="Save Changes"
+                    currentId={id}
                 />
             </Box>
             <GenericSnackbar

@@ -1,4 +1,3 @@
-import ParcelSelectionModule from "@components/dashboard/ParcelSelectionModule/ParcelSelectionModule";
 import ContentGuard from "@components/shared/ContentGuard/ContentGuard";
 import GenericDialog from "@components/shared/GenericDialog/GenericDialog";
 import GenericSnackbar from "@components/shared/GenericSnackbar/GenericSnackbar";
@@ -8,7 +7,11 @@ import { EventClickArg, EventInput } from "@fullcalendar/core/index.js";
 import useDialog from "@hooks/useDialog";
 import useFetch from "@hooks/useFetch";
 import useSnackbar from "@hooks/useSnackbar";
-import { Box, Button, Card, CardContent, Typography } from "@mui/material";
+import { Alert, Box, Button, Card, CardContent, Typography } from "@mui/material";
+import { dateRangeProblem } from "@components/shared/DateRangeSelect/dateRangeValidation";
+import { DateRangeIncomplete } from "@components/shared/DateRangeSelect/DateRangeSelect.types";
+import { countRecords, describePeriod, FIELD_NOTEBOOK_SECTIONS, TO_DATE_NOTE } from "@utils/reportPrecheck";
+
 import { useEffect, useMemo, useState } from "react";
 import InsertDriveFileIcon from '@mui/icons-material/InsertDriveFile';
 import dayjs, { Dayjs } from "dayjs";
@@ -22,9 +25,15 @@ interface ReportHelper {
     toDate?: string;
 }
 
+const DATE_RULES = { required: true, disableFuture: true };
+
 const IrrigationOperationsReportPage = () => {
 
     const { session } = useSession();
+    const [showErrors, setShowErrors] = useState<boolean>(false);
+    const [checking, setChecking] = useState<boolean>(false);
+    // Why no report was made, e.g. no irrigations in the period.
+    const [notice, setNotice] = useState<string | null>(null);
 
     const [reportHelper, setReportHelper] = useState<ReportHelper>({ reportType: '', irrigationOperationID: '' });
     const [loadingReport, setLoadingReport] = useState<boolean>(false);
@@ -35,6 +44,7 @@ const IrrigationOperationsReportPage = () => {
 
     const [fromDate, setFromDate] = useState<Dayjs | null>(null);
     const [toDate, setToDate] = useState<Dayjs | null>(null);
+    const [dateIncomplete, setDateIncomplete] = useState<DateRangeIncomplete>({ from: false, to: false });
 
     const [activeEventInfo, setActiveEventInfo] = useState<EventClickArg | null>(null);
 
@@ -55,7 +65,7 @@ const IrrigationOperationsReportPage = () => {
         }
     );
 
-    const { fetchData: fetchDataReport, response: responseReport, error: errorReport } = useFetch<any[]>( // TODO: refactor status codes
+    const { fetchData: fetchDataReport, response: responseReport, error: errorReport } = useFetch<unknown>(
         `proxy/reporting/api/v1/openagri-report/${reportUUID}/`,
         {
             method: 'GET',
@@ -154,33 +164,56 @@ const IrrigationOperationsReportPage = () => {
         }));
     }, [responseIrrigationActivities]);
 
-    const handleGenerateReport = (reportHelper: ReportHelper) => {
+    const handleGenerateReport = async (reportHelper: ReportHelper) => {
+        setNotice(null);
+        // A report for one chosen irrigation needs no further checks.
+        if (!reportHelper.irrigationOperationID) {
+            setShowErrors(true);
+            if (dateRangeProblem(fromDate, toDate, DATE_RULES, dateIncomplete)) return;
+            const token = session?.user?.token;
+            const parcelId = session?.farm_parcel?.["@id"].split(':')[3];
+            if (token && parcelId) {
+                setChecking(true);
+                const count = await countRecords(token, FIELD_NOTEBOOK_SECTIONS.irrigation, parcelId, fromDate, toDate);
+                setChecking(false);
+                if (count === 0) {
+                    setNotice(`Nothing to report: no irrigations are recorded for this parcel ${describePeriod(fromDate, toDate)}, so no report was made. ${TO_DATE_NOTE}`);
+                    return;
+                }
+            }
+        }
         setReportHelper(reportHelper);
     };
 
     const handleCloseDialog = () => {
         dialogProps.onClose();
+        setNotice(null);
         setActiveEventInfo(null);
     };
 
     return (
         <>
-            <ParcelSelectionModule></ParcelSelectionModule>
             <ContentGuard condition={session?.farm_parcel}>
                 <Box display={'flex'} flexDirection={'column'} gap={2}>
                     <Card variant="outlined">
                         <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                             <Typography variant="body1">
-                                Select a date range and press the button to generate a report or interact with the calendar to create a date range
+                                Choose a date range and press the button, select days in the calendar, or click one irrigation for its own report.
                             </Typography>
                             <DateRangeSelect
                                 fromDate={fromDate}
                                 setFromDate={setFromDate}
                                 toDate={toDate}
-                                setToDate={setToDate}>
+                                setToDate={setToDate}
+                                onIncompleteChange={setDateIncomplete}
+                                required
+                                disableFuture
+                                showErrors={showErrors}
+                                helperText={TO_DATE_NOTE}>
                             </DateRangeSelect>
+                            {notice && !dialogProps.open && <Alert severity="info">{notice}</Alert>}
                             <Button
-                                loading={loadingReport}
+                                loading={loadingReport || checking}
                                 loadingPosition="start"
                                 onClick={
                                     () => handleGenerateReport(
@@ -191,9 +224,8 @@ const IrrigationOperationsReportPage = () => {
                                             toDate: toDate?.format('YYYY-MM-DD')
                                         })
                                 }
-                                disabled={!fromDate || !toDate}
                                 variant="contained">
-                                Generate report
+                                {checking ? 'Checking records…' : 'Generate report'}
                             </Button>
                         </CardContent>
                     </Card>
@@ -233,8 +265,9 @@ const IrrigationOperationsReportPage = () => {
                 <>
                     <Box display={'flex'} flexDirection={'column'} gap={2}>
                         {fromDate && toDate &&
-                            <Typography variant="body1">{fromDate.format('dddd, D/MMM/YYYY')} - {toDate.format('dddd, D/MMM/YYYY')}</Typography>
+                            <Typography variant="body1">{fromDate.format('dddd D MMMM YYYY')} - {toDate.format('dddd D MMMM YYYY')}</Typography>
                         }
+                        {notice && <Alert severity="info">{notice}</Alert>}
                         <Button
                             variant="contained"
                             startIcon={<InsertDriveFileIcon />}
@@ -247,9 +280,9 @@ const IrrigationOperationsReportPage = () => {
                                         toDate: toDate?.format('YYYY-MM-DD')
                                     })
                             }
-                            loading={loadingReport}
+                            loading={loadingReport || checking}
                         >
-                            Generate report
+                            {checking ? 'Checking records…' : 'Generate report'}
                         </Button>
                     </Box>
                 </>

@@ -1,123 +1,84 @@
-import GenericSnackbar from "@components/shared/GenericSnackbar/GenericSnackbar";
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate, useOutletContext } from "react-router-dom";
+import { Box, Skeleton } from "@mui/material";
 import GenericSortableTable from "@components/shared/GenericSortableTable/GenericSortableTable";
 import { HeadCell } from "@components/shared/GenericSortableTable/GenericSortableTable.types";
+import LoadError from "@components/shared/LoadError/LoadError";
+import { AddPanel, ListCount, ListToolbar, matchesSearch } from "@components/shared/ListPage/ListPage";
 import useFetch from "@hooks/useFetch";
-import useSnackbar from "@hooks/useSnackbar";
-import { FarmModel } from "@models/Farm";
-import { Accordion, AccordionDetails, AccordionSummary, Box, Skeleton, Typography } from "@mui/material";
-import { useEffect, useState } from "react";
-import { useNavigate, useOutletContext } from "react-router-dom";
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
-import AddFarm from "./AddFarm/AddFarm";
 import { ServiceContextType } from "@layouts/services/FarmCalendarLayout";
+import { FarmModel } from "@models/Farm";
+import AddFarm from "./AddFarm/AddFarm";
+
+interface FarmRow {
+    id: string;
+    name: string;
+    region: string;
+    contact: string;
+    parcels: string;
+    vatId: string;
+}
+
+const joined = (...parts: (string | null | undefined)[]) => parts.filter((p) => p && p.trim()).join(', ');
 
 const FarmsPage = () => {
     const { actions } = useOutletContext<ServiceContextType>();
     const canAdd = actions.includes('add');
-
-    const [farms, setFarms] = useState<FarmRow[]>([]);
-
-    const [expanded, setExpanded] = useState<boolean>(false);
-
-    const handleAccordionChange = () => {
-        setExpanded(!expanded);
-    };
+    const navigate = useNavigate();
+    const [query, setQuery] = useState('');
+    const [adding, setAdding] = useState(false);
 
     const { fetchData, loading, response, error } = useFetch<FarmModel[]>(
         "proxy/farmcalendar/api/v1/Farm/?format=json",
-        {
-            method: 'GET',
-        }
+        { method: 'GET' }
     );
 
-    const { snackbarState, showSnackbar, closeSnackbar } = useSnackbar();
+    useEffect(() => { fetchData(); }, []);
 
-    useEffect(() => {
-        fetchData();
-    }, [])
+    const rows: FarmRow[] = useMemo(() => (Array.isArray(response) ? response : [])
+        .map((f) => ({
+            id: f["@id"].split(':').pop() ?? '',
+            name: f.name,
+            region: joined(f.address?.municipality, f.address?.adminUnitL2, f.address?.adminUnitL1),
+            contact: joined([f.contactPerson?.firstname, f.contactPerson?.lastname].filter(Boolean).join(' '), f.telephone),
+            parcels: Array.isArray(f.hasAgriParcel) ? String(f.hasAgriParcel.length) : '',
+            vatId: f.vatID ?? '',
+        }))
+        .filter((r) => matchesSearch(query, r.name, r.region, r.contact, r.vatId)), [response, query]);
 
-    useEffect(() => {
-        if (error) {
-            showSnackbar('error', 'Error loading farms');
-        }
-    }, [error])
-
-    useEffect(() => {
-        if (response) {
-            const formattedFarms = response.map((f) => {
-                return {
-                    id: f["@id"],
-                    name: f.name,
-                    description: f.description,
-                    administrator: f.administrator,
-                    contactPerson: `${f.contactPerson.firstname} ${f.contactPerson.lastname}`,
-                    telephone: f.telephone,
-                    vatId: f.vatID,
-                    adminUnit: `${f.address.adminUnitL1}, ${f.address.adminUnitL2}`,
-                    address: `${f.address.addressArea}, ${f.address.municipality}, ${f.address.community}`,
-                }
-            })
-            setFarms(formattedFarms);
-        }
-    }, [response])
-
-    interface FarmRow {
-        id: string;
-        name: string;
-        description: string;
-        administrator: string;
-        contactPerson: string;
-        telephone: string;
-        vatId: string;
-        adminUnit: string;
-        address: string;
-    }
-
-    const parcelHeadCells: readonly HeadCell<FarmRow>[] = [
-        { id: 'name', numeric: false, label: 'Name' },
-        { id: 'description', numeric: false, label: 'Description' },
-        { id: 'administrator', numeric: false, label: 'Administrator' },
-        { id: 'contactPerson', numeric: false, label: 'Contact person' },
-        { id: 'telephone', numeric: false, label: 'Telephone' },
-        { id: 'vatId', numeric: false, label: 'VAT ID' },
-        { id: 'adminUnit', numeric: false, label: 'Region / Subregion' },
-        { id: 'address', numeric: false, label: 'Address' },
+    const headCells: readonly HeadCell<FarmRow>[] = [
+        { id: 'name', numeric: false, label: 'Farm' },
+        { id: 'region', numeric: false, label: 'Where' },
+        { id: 'contact', numeric: false, label: 'Contact' },
+        { id: 'parcels', numeric: true, label: 'Parcels' },
+        { id: 'vatId', numeric: false, label: 'VAT ID', hideOnPhone: true },
     ];
 
-    const navigate = useNavigate();
-
-    const handleRowClick = (farm: FarmRow) => {
-        navigate(`../farm/${farm.id.split(":")[3]}`);
-    };
-
-    const onAddNewFarm = () => {
-        fetchData();
-        setExpanded(false);
-    };
-
     return (
-        <Box display={'flex'} flexDirection={'column'} gap={2}>
-            <Accordion disabled={!canAdd} expanded={expanded} onChange={handleAccordionChange}>
-                <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-                    <Typography component="span">Add new farm</Typography>
-                </AccordionSummary>
-                <AccordionDetails sx={{ maxHeight: 480, overflowY: 'scroll' }}>
-                    <AddFarm onAction={onAddNewFarm}></AddFarm>
-                </AccordionDetails>
-            </Accordion>
-            {loading && <Skeleton variant="rectangular" height={48} />}
-            {
-                !loading && !error &&
-                <GenericSortableTable data={farms} headCells={parcelHeadCells} onRowClick={handleRowClick}></GenericSortableTable>
-            }
-            <GenericSnackbar
-                type={snackbarState.type}
-                message={snackbarState.message}
-                open={snackbarState.open}
-                onClose={closeSnackbar}
+        <Box display="flex" flexDirection="column" gap={2}>
+            <ListToolbar
+                search={{ value: query, onChange: setQuery, placeholder: 'Search by farm, place, contact or VAT ID', label: 'Search farms' }}
+                add={canAdd ? { label: 'Add farm', open: adding, onToggle: () => setAdding((v) => !v) } : undefined}
             />
+            <AddPanel open={adding} title="Add farm">
+                <AddFarm onAction={() => { setAdding(false); fetchData(); }} />
+            </AddPanel>
+
+            {error && <LoadError what="the farms" error={error} onRetry={() => fetchData()} />}
+            {!error && !response && <Skeleton variant="rectangular" height={240} />}
+            {!error && response && (
+                <Box>
+                    <ListCount count={rows.length} singular="farm" plural="farms" where={query ? `matching "${query}"` : undefined} loading={loading} />
+                    <GenericSortableTable
+                        data={rows}
+                        headCells={headCells}
+                        onRowClick={(row) => navigate(`../farm/${row.id}`)}
+                        emptyMessage={query ? 'No farms match your search.' : `No farms yet.${canAdd ? ' Add your first one with "Add farm".' : ''}`}
+                    />
+                </Box>
+            )}
         </Box>
-    )
-}
+    );
+};
 
 export default FarmsPage;

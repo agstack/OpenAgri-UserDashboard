@@ -1,77 +1,55 @@
 import { Box, CircularProgress, Typography } from "@mui/material";
+import { safeRedirectPath } from "@utils/safeRedirect";
+import { refreshSession } from "@utils/tokenRefresh";
 
 import logo from '/logo-color.png';
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
-import useFetch from "@hooks/useFetch";
 import { useSession } from "@contexts/SessionContext";
 
+/**
+ * Shown when the access token has expired: renews it with the shared refresh (which keeps a
+ * rotated refresh token), then returns to the page the person was on. If the session can't be
+ * renewed, it goes to sign-in; while offline it waits and tries again when the connection is back.
+ */
 const TokenRefreshPage = () => {
     const [searchParams] = useSearchParams();
-
     const navigate = useNavigate();
     const { session, setSession } = useSession();
+    const callback = safeRedirectPath(searchParams.get("callbackURL"));
+    const started = useRef(false);
 
-    const refresh_token = session?.user.refresh_token;
-
-    const { fetchData, response, error } = useFetch<{ access: string }>(
-        "token/refresh/",
-        {
-            headers: {
-                "Content-Type": "application/json",
-            },
-            method: 'POST',
-            body: { refresh: refresh_token }
-        }
-    );
-
-    // Call the fetch function
-    useEffect(() => {
-        fetchData();
-    }, []);
-
-    // Put the token in the session
-    useEffect(() => {
-        if (response?.access) {
-            setSession(prevSession => {
-                if (prevSession) {
-                    return {
-                        ...prevSession,
-                        user: {
-                            token: response.access,
-                            refresh_token: session?.user.refresh_token
-                        }
-                    };
-                }
-                return null;
-            });
-        }
-    }, [response]);
-
-    // Navigate away if the session has been changed
-    useEffect(() => {
-        if (response?.access && session?.user.token === response.access) {
-            navigate(searchParams.get("callbackURL") ?? '/');
-        }
-    }, [session]);
-
-    useEffect(() => {
-        if (error) {
-            if (!navigator.onLine) {
+    const renew = async () => {
+        const access = session?.user?.token;
+        const refresh = session?.user?.refresh_token;
+        const apiUrl = window.env?.VITE_API_URL ? window.env.VITE_API_URL : import.meta.env.VITE_API_URL;
+        try {
+            const tokens = access ? await refreshSession(apiUrl, { access, refresh }) : null;
+            if (!tokens) {
+                navigate('/sign-in?callbackURL=' + encodeURIComponent(callback));
                 return;
             }
-            const callbackURL = encodeURIComponent(searchParams.get("callbackURL") ?? '/')
-            navigate('/sign-in?callbackURL=' + callbackURL);
+            setSession(prev => prev ? { ...prev, user: { ...prev.user, token: tokens.access, refresh_token: tokens.refresh } } : null);
+            navigate(callback);
+        } catch {
+            // The server could not be reached: stay here; the 'online' listener tries again.
+            if (navigator.onLine) navigate('/sign-in?callbackURL=' + encodeURIComponent(callback));
         }
-    }, [error])
+    };
 
     useEffect(() => {
-        const handleOnline = () => fetchData();
+        if (started.current) return;
+        started.current = true;
+        renew();
+    }, []);
+
+    useEffect(() => {
+        const handleOnline = () => renew();
         window.addEventListener('online', handleOnline);
         return () => window.removeEventListener('online', handleOnline);
-    }, []);
+    }, [session]);
 
     return (
         <Box display={"flex"} justifyContent={"center"}>

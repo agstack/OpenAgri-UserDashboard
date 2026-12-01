@@ -4,51 +4,19 @@ import App from './App.tsx';
 import { createBrowserRouter, RouterProvider } from 'react-router';
 
 import Redirect from '@components/shared/Redirect/Redirect.tsx';
+import { NotFoundPage, RouteErrorPage } from '@pages/errors/ErrorPages.tsx';
 
 import { LocalizationProvider } from '@mui/x-date-pickers';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
+import dayjs from 'dayjs';
+import 'dayjs/locale/en-gb';
+
+// European conventions: DD/MM/YYYY, weeks start on Monday.
+dayjs.locale('en-gb');
 
 import DashLayout from './layouts/dashboard.tsx';
-import LandingPage from '@pages/dashboard/LandingPage/LandingPage.tsx';
-import FarmCalendarPage from '@pages/dashboard/services/FarmCalendar/FarmCalendar.tsx';
 // import WKTInputPage from '@pages/dashboard/services/Irrigation/WKTInput.tsx';
-import GrowingDegreeDaysPage from '@pages/dashboard/services/PestAndDisease/GrowingDegreeDays.tsx';
-import CompostOperationsReportPage from '@pages/dashboard/services/FarmCalendar/ReportingService/CompostOperations.tsx';
 import AuthLayout from '@layouts/auth.tsx';
-import SignInPage from '@pages/auth/SignIn/SignInPage.tsx';
-import SignUpPage from '@pages/auth/SignUp/SignUpPage.tsx';
-import FarmParcelPage from '@pages/dashboard/services/FarmCalendar/FarmLocations/FarmParcel.tsx';
-import FarmParcelsPage from '@pages/dashboard/services/FarmCalendar/FarmLocations/FarmParcels.tsx';
-import FarmsPage from '@pages/dashboard/services/FarmCalendar/FarmLocations/Farms.tsx';
-import FarmPage from '@pages/dashboard/services/FarmCalendar/FarmLocations/Farm.tsx';
-import TokenRefreshPage from '@pages/auth/TokenRefresh/TokenRefresh.tsx';
-import RegisterCalendarActivityPage from '@pages/dashboard/services/FarmCalendar/FarmCalendarActivities/RegisterActivity.tsx';
-import EditCalendarActivityPage from '@pages/dashboard/services/FarmCalendar/FarmCalendarActivities/EditActivity.tsx';
-import ActivityTypesPage from '@pages/dashboard/services/FarmCalendar/ActivityTypes/ActivityTypes.tsx';
-import AddActivityTypePage from '@pages/dashboard/services/FarmCalendar/ActivityTypes/AddActivityType.tsx';
-import EditActivityTypePage from '@pages/dashboard/services/FarmCalendar/ActivityTypes/EditActivityType.tsx';
-import FarmAnimalsPage from '@pages/dashboard/services/FarmCalendar/FarmAnimals/FarmAnimals.tsx';
-import EditFarmAnimalPage from '@pages/dashboard/services/FarmCalendar/FarmAnimals/EditFarmAnimal.tsx';
-import AgriculturalMachinesPage from '@pages/dashboard/services/FarmCalendar/AgriculturalMachines/AgriculturalMachines.tsx';
-import EditAgriculturalMachinePage from '@pages/dashboard/services/FarmCalendar/AgriculturalMachines/EditAgriculturalMachine.tsx';
-import FarmCropsPage from '@pages/dashboard/services/FarmCalendar/FarmCrops/FarmCrops.tsx';
-import EditFarmCropPage from '@pages/dashboard/services/FarmCalendar/FarmCrops/EditFarmCrop.tsx';
-import FertilizersPage from '@pages/dashboard/services/FarmCalendar/Fertilizers/Fertilizers.tsx';
-import EditFertilizerPage from '@pages/dashboard/services/FarmCalendar/Fertilizers/EditFertilizer.tsx';
-import PesticidesPage from '@pages/dashboard/services/FarmCalendar/Pesticides/Pesticides.tsx';
-import EditPesticidePage from '@pages/dashboard/services/FarmCalendar/Pesticides/EditPesticide.tsx';
-import WeatherDataPage from '@pages/dashboard/services/WeatherData/WeatherData.tsx';
-import EToCalculatorPage from '@pages/dashboard/services/Irrigation/EToCalculator.tsx';
-import UploadDatasetPage from '@pages/dashboard/services/Irrigation/UploadDataset.tsx';
-import SoilMoistureAnalysisPage from '@pages/dashboard/services/Irrigation/SoilMoistureAnalysis.tsx';
-import SoilTypesPage from '@pages/dashboard/services/Irrigation/SoilTypes.tsx';
-import EditSoilTypePage from '@pages/dashboard/services/Irrigation/EditSoilType.tsx';
-import IrrigationOperationsReportPage from '@pages/dashboard/services/FarmCalendar/ReportingService/IrrigationOperations.tsx';
-import FarmAnimalsReportPage from '@pages/dashboard/services/FarmCalendar/ReportingService/FarmAnimals.tsx';
-import FieldNotebookReportPage from '@pages/dashboard/services/FarmCalendar/ReportingService/FieldNotebook.tsx';
-import PestsPage from '@pages/dashboard/services/PestAndDisease/Pests.tsx';
-import ThreatModelsPage from '@pages/dashboard/services/PestAndDisease/ThreatModels.tsx';
-import RiskForecastPage from '@pages/dashboard/services/PestAndDisease/RiskForecast.tsx';
 
 import FarmCalendarLayout from './layouts/services/FarmCalendarLayout.tsx';
 import IrrigationManagementLayout from './layouts/services/IrrigationManagementLayout.tsx';
@@ -56,17 +24,33 @@ import PestAndDiseaseLayout from './layouts/services/PestAndDiseaseLayout.tsx';
 import ReportingLayout from './layouts/services/ReportingLayout.tsx';
 import WeatherDataLayout from './layouts/services/WeatherDataLayout.tsx';
 
+/**
+ * Pages load on demand: the first visit downloads only the shell and the page opened,
+ * not every page, chart library, map and calendar at once.
+ */
+const page = (load: () => Promise<{ default: React.ComponentType }>) => async () => ({ Component: (await load()).default });
+
 const router = createBrowserRouter([
   {
     Component: App,
+    ErrorBoundary: RouteErrorPage,
     children: [
       {
         path: '/',
         Component: DashLayout,
+        ErrorBoundary: RouteErrorPage,
         children: [
           {
-            path: '',
-            Component: LandingPage
+            index: true,
+            element: <Redirect to='/today' />,
+          },
+          {
+            path: 'today',
+            lazy: page(() => import('@pages/dashboard/Today/TodayPage.tsx'))
+          },
+          {
+            path: 'menu',
+            lazy: page(() => import('@pages/dashboard/MenuPage/MenuPage.tsx'))
           },
           /** Farm calendar */
           {
@@ -74,90 +58,90 @@ const router = createBrowserRouter([
             children: [
               {
                 path: 'farm-calendar',
-                Component: FarmCalendarPage,
+                lazy: page(() => import('@pages/dashboard/services/FarmCalendar/FarmCalendar.tsx')),
               },
               {
                 path: 'farm-calendar/register-activity',
-                Component: RegisterCalendarActivityPage
+                lazy: page(() => import('@pages/dashboard/services/FarmCalendar/FarmCalendarActivities/RegisterActivity.tsx'))
               },
               {
                 path: 'farm-calendar/edit-activity/:id',
-                Component: EditCalendarActivityPage
+                lazy: page(() => import('@pages/dashboard/services/FarmCalendar/FarmCalendarActivities/EditActivity.tsx'))
               },
               {
                 path: 'farm-calendar/activity-types',
-                Component: ActivityTypesPage
+                lazy: page(() => import('@pages/dashboard/services/FarmCalendar/ActivityTypes/ActivityTypes.tsx'))
               },
               {
                 path: 'farm-calendar/activity-types/add',
-                Component: AddActivityTypePage
+                lazy: page(() => import('@pages/dashboard/services/FarmCalendar/ActivityTypes/AddActivityType.tsx'))
               },
               {
                 path: 'farm-calendar/activity-types/edit/:id',
-                Component: EditActivityTypePage
+                lazy: page(() => import('@pages/dashboard/services/FarmCalendar/ActivityTypes/EditActivityType.tsx'))
               },
               {
                 path: 'farm-animals',
-                Component: FarmAnimalsPage
+                lazy: page(() => import('@pages/dashboard/services/FarmCalendar/FarmAnimals/FarmAnimals.tsx'))
               },
               {
                 path: 'farm-animals/:id',
-                Component: EditFarmAnimalPage
+                lazy: page(() => import('@pages/dashboard/services/FarmCalendar/FarmAnimals/EditFarmAnimal.tsx'))
               },
               {
                 path: 'agricultural-machines',
-                Component: AgriculturalMachinesPage
+                lazy: page(() => import('@pages/dashboard/services/FarmCalendar/AgriculturalMachines/AgriculturalMachines.tsx'))
               },
               {
                 path: 'agricultural-machines/:id',
-                Component: EditAgriculturalMachinePage
+                lazy: page(() => import('@pages/dashboard/services/FarmCalendar/AgriculturalMachines/EditAgriculturalMachine.tsx'))
               },
               {
                 path: 'farm-crops',
-                Component: FarmCropsPage
+                lazy: page(() => import('@pages/dashboard/services/FarmCalendar/FarmCrops/FarmCrops.tsx'))
               },
               {
                 path: 'farm-crops/:id',
-                Component: EditFarmCropPage
+                lazy: page(() => import('@pages/dashboard/services/FarmCalendar/FarmCrops/EditFarmCrop.tsx'))
               },
               {
                 path: 'fertilizers',
-                Component: FertilizersPage
+                lazy: page(() => import('@pages/dashboard/services/FarmCalendar/Fertilizers/Fertilizers.tsx'))
               },
               {
                 path: 'fertilizers/:id',
-                Component: EditFertilizerPage
+                lazy: page(() => import('@pages/dashboard/services/FarmCalendar/Fertilizers/EditFertilizer.tsx'))
               },
               {
                 path: 'pesticides',
-                Component: PesticidesPage
+                lazy: page(() => import('@pages/dashboard/services/FarmCalendar/Pesticides/Pesticides.tsx'))
               },
               {
                 path: 'pesticides/:id',
-                Component: EditPesticidePage
+                lazy: page(() => import('@pages/dashboard/services/FarmCalendar/Pesticides/EditPesticide.tsx'))
               },
               {
                 path: 'farm-locations',
                 children: [
                   {
                     index: true,
-                    element: <Redirect to='farm-locations/farms' />,
+                    element: <Redirect to='/farm-locations/farms' />,
                   },
                   {
                     path: 'farms',
-                    Component: FarmsPage
+                    lazy: page(() => import('@pages/dashboard/services/FarmCalendar/FarmLocations/Farms.tsx'))
                   },
                   {
                     path: 'farm/:id',
-                    Component: FarmPage
+                    lazy: page(() => import('@pages/dashboard/services/FarmCalendar/FarmLocations/Farm.tsx'))
                   },
                   {
                     path: 'farm-parcels',
-                    Component: FarmParcelsPage
+                    lazy: page(() => import('@pages/dashboard/services/FarmCalendar/FarmLocations/FarmParcels.tsx'))
                   },
                   {
                     path: 'farm-parcel/:id',
-                    Component: FarmParcelPage
+                    lazy: page(() => import('@pages/dashboard/services/FarmCalendar/FarmLocations/FarmParcel.tsx'))
                   },
                 ]
               },
@@ -172,23 +156,23 @@ const router = createBrowserRouter([
                 children: [
                   {
                     index: true,
-                    element: <Redirect to='reporting-service/compost-operations' />,
+                    element: <Redirect to='/reporting-service/compost-operations' />,
                   },
                   {
                     path: 'compost-operations',
-                    Component: CompostOperationsReportPage
+                    lazy: page(() => import('@pages/dashboard/services/FarmCalendar/ReportingService/CompostOperations.tsx'))
                   },
                   {
                     path: 'farm-animals',
-                    Component: FarmAnimalsReportPage
+                    lazy: page(() => import('@pages/dashboard/services/FarmCalendar/ReportingService/FarmAnimals.tsx'))
                   },
                   {
                     path: 'irrigation-operations',
-                    Component: IrrigationOperationsReportPage
+                    lazy: page(() => import('@pages/dashboard/services/FarmCalendar/ReportingService/IrrigationOperations.tsx'))
                   },
                   {
                     path: 'field-notebook',
-                    Component: FieldNotebookReportPage
+                    lazy: page(() => import('@pages/dashboard/services/FarmCalendar/ReportingService/FieldNotebook.tsx'))
                   },
                 ]
               },
@@ -199,23 +183,23 @@ const router = createBrowserRouter([
             children: [
               {
                 path: 'eto-calculator',
-                Component: EToCalculatorPage
+                lazy: page(() => import('@pages/dashboard/services/Irrigation/EToCalculator.tsx'))
               },
               {
                 path: 'upload-dataset',
-                Component: UploadDatasetPage
+                lazy: page(() => import('@pages/dashboard/services/Irrigation/UploadDataset.tsx'))
               },
               {
                 path: 'soil-moisture-analysis',
-                Component: SoilMoistureAnalysisPage
+                lazy: page(() => import('@pages/dashboard/services/Irrigation/SoilMoistureAnalysis.tsx'))
               },
               {
                 path: 'soil-types',
-                Component: SoilTypesPage
+                lazy: page(() => import('@pages/dashboard/services/Irrigation/SoilTypes.tsx'))
               },
               {
                 path: 'soil-types/:id',
-                Component: EditSoilTypePage
+                lazy: page(() => import('@pages/dashboard/services/Irrigation/EditSoilType.tsx'))
               },
             ]
           },
@@ -224,19 +208,19 @@ const router = createBrowserRouter([
             children: [
               {
                 path: 'pests',
-                Component: PestsPage
+                lazy: page(() => import('@pages/dashboard/services/PestAndDisease/Pests.tsx'))
               },
               {
                 path: 'gdd',
-                Component: GrowingDegreeDaysPage
+                lazy: page(() => import('@pages/dashboard/services/PestAndDisease/GrowingDegreeDays.tsx'))
               },
               {
                 path: 'threat-models',
-                Component: ThreatModelsPage
+                lazy: page(() => import('@pages/dashboard/services/PestAndDisease/ThreatModels.tsx'))
               },
               {
                 path: 'risk-forecast',
-                Component: RiskForecastPage
+                lazy: page(() => import('@pages/dashboard/services/PestAndDisease/RiskForecast.tsx'))
               },
             ]
           },
@@ -245,9 +229,14 @@ const router = createBrowserRouter([
             children: [
               {
                 path: 'weather-data',
-                Component: WeatherDataPage
+                lazy: page(() => import('@pages/dashboard/services/WeatherData/WeatherData.tsx'))
               },
             ]
+          },
+          /** Any other address inside the dashboard */
+          {
+            path: '*',
+            Component: NotFoundPage
           },
         ]
       },
@@ -257,15 +246,15 @@ const router = createBrowserRouter([
         children: [
           {
             path: 'sign-in',
-            Component: SignInPage
+            lazy: page(() => import('@pages/auth/SignIn/SignInPage.tsx'))
           },
           {
             path: 'sign-up',
-            Component: SignUpPage
+            lazy: page(() => import('@pages/auth/SignUp/SignUpPage.tsx'))
           },
           {
             path: 'session-refresh',
-            Component: TokenRefreshPage
+            lazy: page(() => import('@pages/auth/TokenRefresh/TokenRefresh.tsx'))
           }
         ]
       },
@@ -275,7 +264,7 @@ const router = createBrowserRouter([
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <LocalizationProvider dateAdapter={AdapterDayjs}>
+    <LocalizationProvider dateAdapter={AdapterDayjs} adapterLocale="en-gb">
       <RouterProvider router={router} />
     </LocalizationProvider>
   </StrictMode>,

@@ -1,3 +1,4 @@
+import { messageForStatus, messageFromErrorBody } from './httpError';
 export interface QualityCertification {
     cert_type?: string | null;
     cert_number?: string | null;
@@ -20,7 +21,7 @@ export interface FieldNotebookParams {
 const POLL_INTERVAL_MS = 2000;
 const MAX_POLL_TRIES = 30;
 
-const getApiUrl = () =>
+export const getApiUrl = () =>
     window.env?.VITE_API_URL ? window.env.VITE_API_URL : import.meta.env.VITE_API_URL;
 
 const buildQuery = (params: FieldNotebookParams): string => {
@@ -61,7 +62,13 @@ export const generateFieldNotebook = async (
             cache: 'no-store',
         },
     );
-    if (!postRes.ok) throw new Error(`Failed to start report: ${postRes.status}`);
+    if (!postRes.ok) {
+        const text = await postRes.text().catch(() => '');
+        // Only a JSON body can carry a message for people; an HTML error page is never shown.
+        let body: unknown = undefined;
+        try { body = text ? JSON.parse(text) : undefined; } catch { /* not JSON */ }
+        throw new Error(`Couldn't start the report. ${messageFromErrorBody(body) ?? messageForStatus(postRes.status)}`);
+    }
     const { uuid } = await postRes.json() as { uuid: string };
 
     for (let tries = 0; tries < MAX_POLL_TRIES; tries++) {
@@ -78,5 +85,5 @@ export const generateFieldNotebook = async (
             return;
         }
     }
-    throw new Error('Report generation timed out');
+    throw new Error("The report wasn't ready after a minute. Try again; if it keeps happening, the reporting service may be down.");
 };

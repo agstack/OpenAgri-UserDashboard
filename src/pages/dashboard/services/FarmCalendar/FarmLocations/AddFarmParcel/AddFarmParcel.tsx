@@ -11,9 +11,18 @@ import useFetch from "@hooks/useFetch";
 import useSnackbar from "@hooks/useSnackbar";
 import GenericSnackbar from "@components/shared/GenericSnackbar/GenericSnackbar";
 import WKTPolygonMap from "@components/shared/WKTPolygonMap/WKTPolygonMap";
+import ParcelAreaField from "@components/shared/ParcelAreaField/ParcelAreaField";
 import { wktFirstLatLong } from "@utils/wktPolygon";
+import {
+    endBeforeStartProblem, failureMessage, latitudeProblem, longitudeProblem, maxLengthProblem,
+    normaliseNumber, numberProblem, problemsOf, requiredProblem, urlProblem,
+} from "@utils/formValidation";
 
-const REQUIRED_KEYS = new Set<string>([
+type ParcelFieldKey =
+    | 'farm' | 'identifier' | 'category' | 'validFrom' | 'validTo' | 'inRegion' | 'hasToponym'
+    | 'area' | 'depiction' | 'hasIrrigationFlow' | 'location.lat' | 'location.long' | 'hasGeometry.asWKT';
+
+const REQUIRED_KEYS = new Set<ParcelFieldKey>([
     'identifier',
     'category',
     'farm',
@@ -27,153 +36,202 @@ const REQUIRED_KEYS = new Set<string>([
     'area',
 ]);
 
-const isReq = (key: string) => REQUIRED_KEYS.has(key);
+const isReq = (key: ParcelFieldKey) => REQUIRED_KEYS.has(key);
+
+// Area and irrigation flow are DecimalField(max_digits=15, decimal_places=2) on the server.
+const AMOUNT_RULES = { min: 0, decimals: 2, maxDigits: 15 };
+// Latitude and longitude are DecimalField(max_digits=17, decimal_places=14).
+const COORDINATE_RULES = { decimals: 14, maxDigits: 17 };
+
+/** Map coordinates carry 15 or more decimals, which the server refuses; 8 decimals is about 1 mm. */
+const coordinateText = (n: number) => n.toFixed(8).replace(/\.?0+$/, '');
+
+const dateProblem = (date: Dayjs | null) => (date && !date.isValid() ? 'Enter a full date and time.' : undefined);
+
+interface ParcelDates {
+    validFrom: Dayjs | null;
+    validTo: Dayjs | null;
+}
+
+interface Coordinates {
+    lat: string;
+    long: string;
+}
+
+const emptyParcel = (): FarmParcelModel => ({
+    '@type': '',
+    '@id': '',
+    'status': 0,
+    'deleted_at': null,
+    'created_at': '',
+    'updated_at': '',
+    'identifier': '',
+    'description': '',
+    'validFrom': '',
+    'validTo': '',
+    'area': '',
+    'hasIrrigationFlow': '',
+    'category': '',
+    'inRegion': '',
+    'hasToponym': '',
+    'isNitroArea': false,
+    'isNatura2000Area': false,
+    'isPdopgArea': false,
+    'isIrrigated': false,
+    'isCultivatedInLevels': false,
+    'isGroundSlope': false,
+    'depiction': null,
+    'hasGeometry': {
+        '@id': '',
+        '@type': '',
+        'asWKT': ''
+    },
+    'location': {
+        '@id': '',
+        '@type': '',
+        'lat': null,
+        'long': null
+    },
+    'hasAgriCrop': [],
+    'farm': {
+        '@type': 'Farm',
+        '@id': '',
+    }
+});
 
 const AddFarmParcel: React.FC<AddFarmParcelProps> = ({ onAction }) => {
 
     const [selectedFarm, setSelectedFarm] = useState<string>('');
+    const [formData, setFormData] = useState<FarmParcelModel>(emptyParcel);
+    // Dates and coordinates are kept as typed, so half-typed or wrong input can be pointed out instead of lost.
+    const [dates, setDates] = useState<ParcelDates>(() => ({ validFrom: dayjs(), validTo: dayjs() }));
+    const [coords, setCoords] = useState<Coordinates>({ lat: '', long: '' });
+    // "Required." shows only after the first save attempt; format and range problems show while typing.
+    const [showErrors, setShowErrors] = useState(false);
 
-    const [formData, setFormData] = useState<FarmParcelModel | undefined>({
-        '@type': '',
-        '@id': '',
-        'status': 0,
-        'deleted_at': null,
-        'created_at': '',
-        'updated_at': '',
-        'identifier': '',
-        'description': '',
-        'validFrom': new Date().toISOString(),
-        'validTo': new Date().toISOString(),
-        'area': '',
-        'hasIrrigationFlow': '',
-        'category': '',
-        'inRegion': '',
-        'hasToponym': '',
-        'isNitroArea': false,
-        'isNatura2000Area': false,
-        'isPdopgArea': false,
-        'isIrrigated': false,
-        'isCultivatedInLevels': false,
-        'isGroundSlope': false,
-        'depiction': null,
-        'hasGeometry': {
-            '@id': '',
-            '@type': '',
-            'asWKT': ''
-        },
-        'location': {
-            '@id': '',
-            '@type': '',
-            'lat': null,
-            'long': null
-        },
-        'hasAgriCrop': [],
-        'farm': {
-            '@type': 'Farm',
-            '@id': '',
-        }
-    });
-
-    const { fetchData, response, error, loading } = useFetch<any>(
+    const { fetchData, response, error, loading } = useFetch<FarmParcelModel>(
         `proxy/farmcalendar/api/v1/FarmParcels/`,
         {
             method: 'POST'
         }
     );
 
-    const handlePost = () => {
-        const body = JSON.parse(JSON.stringify(formData)) as FarmParcelModel;
-        (body.farm as { '@id': string })['@id'] = `urn:farmcalendar:Farm:${selectedFarm}`;
+    const { snackbarState, showSnackbar, closeSnackbar } = useSnackbar();
 
-        if (typeof body.depiction === 'string' && !body.depiction.trim()) body.depiction = null;
+    const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+        const { name, value, type } = e.target;
+        const checked = (e.target as HTMLInputElement).checked;
 
-        fetchData({ body });
+        if (name === 'location.lat' || name === 'location.long') {
+            setCoords(prev => ({ ...prev, [name === 'location.lat' ? 'lat' : 'long']: value }));
+            return;
+        }
+
+        setFormData(prev => ({ ...prev, [name]: type === 'checkbox' ? checked : value }));
     };
 
-    const { snackbarState, showSnackbar, closeSnackbar } = useSnackbar();
+    const handleValidDateChange = (fieldName: keyof ParcelDates) => (val: Dayjs | null) => {
+        setDates(prev => ({ ...prev, [fieldName]: val }));
+    };
+
+    const handleGeometryChange = (wkt: string) => {
+        const coord = wktFirstLatLong(wkt);
+        setFormData(prev => ({ ...prev, hasGeometry: { ...prev.hasGeometry, asWKT: wkt } }));
+        if (coord) setCoords({ lat: coordinateText(coord.lat), long: coordinateText(coord.long) });
+    };
+
+    const fieldEmpty = (key: ParcelFieldKey): boolean => {
+        switch (key) {
+            case 'farm': return !selectedFarm;
+            case 'validFrom': return !dates.validFrom;
+            case 'validTo': return !dates.validTo;
+            case 'location.lat': return !coords.lat.trim();
+            case 'location.long': return !coords.long.trim();
+            case 'hasGeometry.asWKT': return !formData.hasGeometry?.asWKT?.trim();
+            default: return Boolean(requiredProblem(formData[key]));
+        }
+    };
+
+    const { validFrom, validTo } = dates;
+    const problems = problemsOf<ParcelFieldKey>({
+        identifier: maxLengthProblem(formData.identifier, 255),
+        category: maxLengthProblem(formData.category, 50),
+        inRegion: maxLengthProblem(formData.inRegion, 255),
+        hasToponym: maxLengthProblem(formData.hasToponym, 255),
+        validFrom: dateProblem(validFrom),
+        validTo: dateProblem(validTo)
+            ?? (validFrom?.isValid() && validTo?.isValid() ? endBeforeStartProblem(validFrom.toDate(), validTo.toDate()) : undefined),
+        area: numberProblem(formData.area, AMOUNT_RULES),
+        hasIrrigationFlow: numberProblem(formData.hasIrrigationFlow, AMOUNT_RULES),
+        depiction: maxLengthProblem(formData.depiction, 500) ?? urlProblem(formData.depiction),
+        'location.lat': latitudeProblem(coords.lat) ?? numberProblem(coords.lat, COORDINATE_RULES),
+        'location.long': longitudeProblem(coords.long) ?? numberProblem(coords.long, COORDINATE_RULES),
+    });
+
+    const hasProblems = Array.from(REQUIRED_KEYS).some(fieldEmpty) || Object.keys(problems).length > 0;
+
+    const problemFor = (key: ParcelFieldKey) =>
+        (showErrors && isReq(key) && fieldEmpty(key) ? 'Required.' : undefined) ?? problems[key];
+
+    const validation = (key: ParcelFieldKey) => {
+        const problem = problemFor(key);
+        return { required: isReq(key), error: Boolean(problem), helperText: problem };
+    };
+
+    const textProps = (key: Exclude<ParcelFieldKey, 'farm' | 'validFrom' | 'validTo' | 'hasGeometry.asWKT'>) => ({
+        name: key,
+        value: key === 'location.lat' ? coords.lat : key === 'location.long' ? coords.long : formData[key] ?? '',
+        onChange: handleChange,
+        ...validation(key),
+    });
+
+    // Text inputs with a decimal keyboard: a number input would hide what was typed when it is not a number.
+    const decimalInput = { htmlInput: { inputMode: 'decimal' as const } };
+
+    const handlePost = () => {
+        setShowErrors(true);
+        if (hasProblems) {
+            showSnackbar('error', 'Check the highlighted fields.');
+            setTimeout(() => document.querySelector('.Mui-error')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
+            return;
+        }
+
+        fetchData({
+            body: {
+                ...formData,
+                validFrom: validFrom?.toISOString() ?? '',
+                validTo: validTo?.toISOString() ?? '',
+                area: normaliseNumber(formData.area),
+                hasIrrigationFlow: normaliseNumber(formData.hasIrrigationFlow) || null,
+                depiction: formData.depiction?.trim() || null,
+                location: { ...formData.location, lat: normaliseNumber(coords.lat), long: normaliseNumber(coords.long) },
+                farm: { '@type': 'Farm', '@id': `urn:farmcalendar:Farm:${selectedFarm}` },
+            },
+        });
+    };
 
     useEffect(() => {
         if (response) {
-            onAction && onAction();
-            showSnackbar('success', "Farm parcel added successfully");
+            setFormData(emptyParcel());
+            setSelectedFarm('');
+            setDates({ validFrom: dayjs(), validTo: dayjs() });
+            setCoords({ lat: '', long: '' });
+            setShowErrors(false);
+            onAction?.();
+            showSnackbar('success', "Parcel added.");
         }
     }, [response]);
 
     useEffect(() => {
         if (error) {
-            showSnackbar('error', "An error occurred");
+            showSnackbar('error', failureMessage("Couldn't add the parcel.", error));
         }
     }, [error]);
 
-    const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-        const { name, value, type } = e.target;
-        const checked = (e.target as HTMLInputElement).checked;
-        const keys = name.split('.');
-
-        const isNumericField =
-            name === 'area' ||
-            name === 'hasIrrigationFlow' ||
-            name === 'location.lat' ||
-            name === "location.long";
-
-        setFormData(prev => {
-            if (!prev) return undefined;
-
-            const newState = JSON.parse(JSON.stringify(prev)) as FarmParcelModel;
-            let currentLevel: any = newState;
-            for (let i = 0; i < keys.length - 1; i++) {
-                currentLevel = currentLevel[keys[i]];
-            }
-
-            let finalValue: string | number | boolean | null = type === 'checkbox' ? checked : value;
-            if (isNumericField) {
-                finalValue = value === '' ? null : parseFloat(value);
-            }
-
-            currentLevel[keys[keys.length - 1]] = finalValue;
-
-            return newState;
-        });
+    const centre = {
+        lat: coords.lat.trim() && !problems['location.lat'] ? Number(normaliseNumber(coords.lat)) : null,
+        long: coords.long.trim() && !problems['location.long'] ? Number(normaliseNumber(coords.long)) : null,
     };
-
-    const handleValidDateChange = (fieldName: 'validFrom' | 'validTo') => (val: Dayjs | null) => {
-        setFormData(prev => {
-            if (!prev) return undefined;
-            return { ...prev, [fieldName]: val ? val.toISOString() : '' } as FarmParcelModel;
-        });
-    };
-
-    const handleGeometryChange = (wkt: string) => {
-        const coord = wktFirstLatLong(wkt);
-        setFormData(prev => {
-            if (!prev) return undefined;
-            return {
-                ...prev,
-                hasGeometry: { ...prev.hasGeometry, asWKT: wkt },
-                location: coord ? { ...prev.location, lat: coord.lat, long: coord.long } : prev.location,
-            };
-        });
-    };
-
-    const fieldEmpty = (key: string): boolean => {
-        if (!formData) return true;
-        switch (key) {
-            case 'identifier': return !formData.identifier?.trim();
-            case 'category': return !formData.category?.trim();
-            case 'farm': return !selectedFarm;
-            case 'hasGeometry.asWKT': return !formData.hasGeometry?.asWKT;
-            case 'location.lat': return formData.location.lat == null || Number.isNaN(formData.location.lat);
-            case 'location.long': return formData.location.long == null || Number.isNaN(formData.location.long);
-            case 'validFrom': return !formData.validFrom;
-            case 'validTo': return !formData.validTo;
-            case 'inRegion': return !formData.inRegion?.trim();
-            case 'hasToponym': return !formData.hasToponym?.trim();
-            case 'area': return formData.area == null || formData.area === '' || Number.isNaN(formData.area as any);
-            default: return false;
-        }
-    };
-
-    const isFormInvalid = Array.from(REQUIRED_KEYS).some(k => fieldEmpty(k));
 
     return (
         <>
@@ -183,30 +241,28 @@ const AddFarmParcel: React.FC<AddFarmParcelProps> = ({ onAction }) => {
                     {<GenericSelect<FarmModel>
                         endpoint='proxy/farmcalendar/api/v1/Farm/?format=json'
                         label='Selected farm'
-                        required={isReq('farm')}
-                        error={isReq('farm') && fieldEmpty('farm')}
+                        {...validation('farm')}
                         selectedValue={selectedFarm}
                         setSelectedValue={setSelectedFarm}
                         getOptionLabel={item => `${item.name}`}
                         getOptionValue={item => item["@id"].split(':')[3]}>
                     </GenericSelect>}
-                    <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems="center">
-                        <TextField fullWidth margin="normal" label="Parcel identifier" name="identifier" value={formData?.identifier ?? ''} onChange={handleChange} required={isReq('identifier')} error={isReq('identifier') && fieldEmpty('identifier')} />
-                        <TextField fullWidth margin="normal" label="Parcel type" name="category" value={formData?.category ?? ''} onChange={handleChange} required={isReq('category')} error={isReq('category') && fieldEmpty('category')} />
+                    <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems="flex-start">
+                        <TextField fullWidth margin="normal" label="Parcel identifier" {...textProps('identifier')} />
+                        <TextField fullWidth margin="normal" label="Parcel type" {...textProps('category')} />
                     </Stack>
-                    <TextField fullWidth margin="normal" multiline rows={3} label="Parcel description" name="description" value={formData?.description ?? ''} onChange={handleChange} />
-                    <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems="center">
+                    <TextField fullWidth margin="normal" multiline rows={3} label="Parcel description" name="description" value={formData.description ?? ''} onChange={handleChange} />
+                    <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems="flex-start">
                         <Box flex={1} width={'100%'}>
                             <DateTimePicker
                                 label="Valid from"
-                                value={formData?.validFrom ? dayjs(formData.validFrom) : null}
+                                value={validFrom}
                                 onChange={handleValidDateChange('validFrom')}
                                 slotProps={{
                                     textField: {
                                         fullWidth: true,
                                         margin: 'normal',
-                                        required: isReq('validFrom'),
-                                        error: isReq('validFrom') && fieldEmpty('validFrom'),
+                                        ...validation('validFrom'),
                                     },
                                 }}
                             />
@@ -214,48 +270,58 @@ const AddFarmParcel: React.FC<AddFarmParcelProps> = ({ onAction }) => {
                         <Box flex={1} width={'100%'}>
                             <DateTimePicker
                                 label="Valid to"
-                                value={formData?.validTo ? dayjs(formData.validTo) : null}
+                                value={validTo}
                                 onChange={handleValidDateChange('validTo')}
                                 slotProps={{
                                     textField: {
                                         fullWidth: true,
                                         margin: 'normal',
-                                        required: isReq('validTo'),
-                                        error: isReq('validTo') && fieldEmpty('validTo'),
+                                        ...validation('validTo'),
                                     },
                                 }}
                             />
                         </Box>
                     </Stack>
-                    <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems="center">
-                        <TextField fullWidth margin="normal" label="Region" name="inRegion" value={formData?.inRegion ?? ''} onChange={handleChange} required={isReq('inRegion')} error={isReq('inRegion') && fieldEmpty('inRegion')} />
-                        <TextField fullWidth margin="normal" label="Toponym" name="hasToponym" value={formData?.hasToponym ?? ''} onChange={handleChange} required={isReq('hasToponym')} error={isReq('hasToponym') && fieldEmpty('hasToponym')} />
+                    <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems="flex-start">
+                        <TextField fullWidth margin="normal" label="Region" {...textProps('inRegion')} />
+                        <TextField fullWidth margin="normal" label="Toponym" {...textProps('hasToponym')} />
                     </Stack>
                     <Stack flexWrap={"wrap"} direction={'row'} spacing={3} alignItems="center">
-                        <FormControlLabel control={<Checkbox name="isNitroArea" checked={!!formData?.isNitroArea} onChange={handleChange} />} label="Nitro area" />
-                        <FormControlLabel control={<Checkbox name="isNatura2000Area" checked={!!formData?.isNatura2000Area} onChange={handleChange} />} label="Natura 2000 area" />
-                        <FormControlLabel control={<Checkbox name="isPdopgArea" checked={!!formData?.isPdopgArea} onChange={handleChange} />} label="PDOPG area" />
-                        <FormControlLabel control={<Checkbox name="isIrrigated" checked={!!formData?.isIrrigated} onChange={handleChange} />} label="Irrigated" />
-                        <FormControlLabel control={<Checkbox name="isCultivatedInLevels" checked={!!formData?.isCultivatedInLevels} onChange={handleChange} />} label="Cultivated in levels" />
-                        <FormControlLabel control={<Checkbox name="isGroundSlope" checked={!!formData?.isGroundSlope} onChange={handleChange} />} label="Ground slope" />
+                        <FormControlLabel control={<Checkbox name="isNitroArea" checked={!!formData.isNitroArea} onChange={handleChange} />} label="Nitro area" />
+                        <FormControlLabel control={<Checkbox name="isNatura2000Area" checked={!!formData.isNatura2000Area} onChange={handleChange} />} label="Natura 2000 area" />
+                        <FormControlLabel control={<Checkbox name="isPdopgArea" checked={!!formData.isPdopgArea} onChange={handleChange} />} label="PDOPG area" />
+                        <FormControlLabel control={<Checkbox name="isIrrigated" checked={!!formData.isIrrigated} onChange={handleChange} />} label="Irrigated" />
+                        <FormControlLabel control={<Checkbox name="isCultivatedInLevels" checked={!!formData.isCultivatedInLevels} onChange={handleChange} />} label="Cultivated in levels" />
+                        <FormControlLabel control={<Checkbox name="isGroundSlope" checked={!!formData.isGroundSlope} onChange={handleChange} />} label="Ground slope" />
                     </Stack>
                     <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems="flex-start">
-                        <TextField fullWidth margin="normal" label="Area (sq. meters)" name="area" value={formData?.area ?? ''} type="number" slotProps={{ htmlInput: { step: 0.01 } }} onChange={handleChange} required={isReq('area')} error={isReq('area') && fieldEmpty('area')} />
-                        <TextField fullWidth margin="normal" label="Image URL (override)" name="depiction" value={formData?.depiction ?? ''} onChange={handleChange} helperText="If empty, the parcel boundary polygon is rendered as the thumbnail." />
+                        <ParcelAreaField
+                            value={formData.area ?? ''}
+                            onChange={(area) => setFormData(prev => ({ ...prev, area }))}
+                            boundaryWkt={formData.hasGeometry?.asWKT ?? ''}
+                            {...validation('area')}
+                        />
+                        <TextField
+                            fullWidth margin="normal" label="Image URL (override)" {...textProps('depiction')}
+                            helperText={problemFor('depiction') ?? "If empty, the parcel boundary polygon is rendered as the thumbnail."}
+                        />
                     </Stack>
-                    <TextField fullWidth margin="normal" label="Irrigation flow (units)" name="hasIrrigationFlow" value={formData?.hasIrrigationFlow ?? ''} type="number" slotProps={{ htmlInput: { step: 0.01 } }} onChange={handleChange} />
-                    <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems="center">
-                        <TextField fullWidth margin="normal" label="Latitude" name="location.lat" value={formData?.location.lat ?? ''} type="number" onChange={handleChange} required={isReq('location.lat')} error={isReq('location.lat') && fieldEmpty('location.lat')} />
-                        <TextField fullWidth margin="normal" label="Longitude" name="location.long" value={formData?.location.long ?? ''} type="number" onChange={handleChange} required={isReq('location.long')} error={isReq('location.long') && fieldEmpty('location.long')} />
+                    <TextField fullWidth margin="normal" label="Irrigation flow (units)" slotProps={decimalInput} {...textProps('hasIrrigationFlow')} />
+                    <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems="flex-start">
+                        <TextField fullWidth margin="normal" label="Latitude" slotProps={decimalInput} {...textProps('location.lat')} />
+                        <TextField fullWidth margin="normal" label="Longitude" slotProps={decimalInput} {...textProps('location.long')} />
                     </Stack>
                     <Stack direction={'column'} spacing={1}>
-                        <Typography variant="subtitle2" color={isReq('hasGeometry.asWKT') && fieldEmpty('hasGeometry.asWKT') ? 'error' : undefined}>
+                        <Typography variant="subtitle2" color={problemFor('hasGeometry.asWKT') ? 'error' : undefined}>
                             Parcel boundary{isReq('hasGeometry.asWKT') ? ' *' : ''}
                         </Typography>
+                        {problemFor('hasGeometry.asWKT') && (
+                            <Typography variant="caption" color="error">Draw the parcel boundary on the map.</Typography>
+                        )}
                         <WKTPolygonMap
-                            value={formData?.hasGeometry?.asWKT ?? ''}
+                            value={formData.hasGeometry?.asWKT ?? ''}
                             onChange={handleGeometryChange}
-                            center={formData?.location}
+                            center={centre}
                         />
                     </Stack>
                 </Stack>
@@ -267,10 +333,9 @@ const AddFarmParcel: React.FC<AddFarmParcelProps> = ({ onAction }) => {
                         startIcon={<AddIcon />}
                         loading={loading}
                         loadingPosition="start"
-                        disabled={isFormInvalid}
                         onClick={handlePost}
                     >
-                        Save Changes
+                        Add parcel
                     </Button>
                 </Box>
                 <GenericSnackbar

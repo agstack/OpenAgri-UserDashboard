@@ -22,7 +22,7 @@ import {
 } from '@models/FarmCalendarActivities';
 import { Box, Typography } from "@mui/material";
 import { activityModelFactory } from "@utils/activityModelFactory";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import ActivityDynamicCRUDActions from "@components/dashboard/services/FarmCalendar/ActivityDynamicCRUDActions/ActivityDynamicCRUDActions";
 import { useLocation, useNavigate, useOutletContext } from "react-router-dom";
 import useFetch from "@hooks/useFetch";
@@ -59,7 +59,19 @@ const RegisterCalendarActivityPage = () => {
     const { snackbarState, showSnackbar, closeSnackbar } = useSnackbar();
 
     const state = location.state as LocationState;
-    const activityTypes = state?.activityTypes;
+    // Opened from a link or after a reload there are no types in the page state: fetch them.
+    const { fetchData: fetchTypes, response: fetchedTypes } = useFetch<FarmCalendarActivityTypeModel[]>(
+        'proxy/farmcalendar/api/v1/FarmCalendarActivityTypes/?format=json',
+        { method: 'GET' }
+    );
+    useEffect(() => {
+        if (!state?.activityTypes) fetchTypes();
+    }, []);
+    const activityTypes = useMemo(
+        () => [...(state?.activityTypes ?? (Array.isArray(fetchedTypes) ? fetchedTypes : []))]
+            .sort((a, b) => (a.name ?? '').localeCompare(b.name ?? '')),
+        [state?.activityTypes, fetchedTypes],
+    );
 
     const [selectedActivityType, setSelectedActivityType] = useState<string>('');
     const [api, setAPI] = useState<string>('');
@@ -96,12 +108,12 @@ const RegisterCalendarActivityPage = () => {
     };
 
     useEffect(() => {
-        if (error) showSnackbar('error', 'Error adding activity');
+        if (error) showSnackbar('error', `Couldn't add the activity. ${error?.message ?? ''}`);
     }, [error]);
 
     useEffect(() => {
         if (response) {
-            showSnackbar('success', 'Activity updated successfully.');
+            showSnackbar('success', 'Activity added.');
             navigate("/farm-calendar");
         }
     }, [response]);
@@ -133,12 +145,12 @@ const RegisterCalendarActivityPage = () => {
     return (
         <>
             <Box display={'flex'} flexDirection={'column'} gap={2}>
-                <Typography variant={'h4'} >Register new activity</Typography>
+                <Typography variant={'h4'} component="h1">Log activity</Typography>
 
                 <GenericSelect<FarmCalendarActivityTypeModel>
                     endpoint=''
                     data={activityTypes}
-                    label='Activity type'
+                    label='What did you do?'
                     selectedValue={selectedActivityType}
                     setSelectedValue={setSelectedActivityType}
                     getOptionLabel={item => `${item.name}`}

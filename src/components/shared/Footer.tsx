@@ -3,10 +3,32 @@ import { useTheme } from '@mui/material/styles';
 
 import logo from '/logo-white.png';
 import flag from '/eu-flag-white.png';
+import flagOnly from '/eu-flag-only.png';
 
 
-const Footer = () => {
+/**
+ * Full EU funding footer on the sign-in pages; a one-line version inside the app,
+ * so working pages keep their space.
+ */
+const Footer = ({ compact = false }: { compact?: boolean }) => {
     const theme = useTheme();
+
+    if (compact) {
+        return (
+            <Box component="footer" sx={{ mt: 'auto', py: 1.5, px: 2, borderTop: 1, borderColor: 'divider', bgcolor: 'background.paper' }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 1.5, flexWrap: 'wrap', rowGap: 0.5 }}>
+                    {/* EU emblem with the funding statement beside it in readable text, as the grant's visibility rules ask. */}
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <img src={flagOnly} alt="" style={{ height: 24, width: 'auto', flexShrink: 0 }} />
+                        <Typography variant="body2" sx={{ fontWeight: 600 }}>Funded by the European Union</Typography>
+                    </Box>
+                    <Typography variant="body2" color="text.secondary">
+                        Horizon Europe grant no. 101134083 · © {new Date().getFullYear()} OpenAgri Project
+                    </Typography>
+                </Box>
+            </Box>
+        );
+    }
 
     return (
         <Box

@@ -1,7 +1,6 @@
 import useFetch from "@hooks/useFetch";
 import { useEffect, useMemo, useState } from "react";
-import GenericSnackbar from "../../shared/GenericSnackbar/GenericSnackbar";
-import useSnackbar from "@hooks/useSnackbar";
+import LoadError from "@components/shared/LoadError/LoadError";
 import { FarmParcelModel } from "@models/FarmParcel";
 import { FarmModel } from "@models/Farm";
 import { useSession } from "@contexts/SessionContext";
@@ -33,11 +32,13 @@ const ParcelSelectionModule = () => {
         { method: 'GET' },
     );
 
-    const { snackbarState, showSnackbar, closeSnackbar } = useSnackbar();
-
-    useEffect(() => {
+    const loadParcels = () => {
         fetchData();
         fetchFarms();
+    };
+
+    useEffect(() => {
+        loadParcels();
     }, [])
 
     useEffect(() => {
@@ -49,12 +50,6 @@ const ParcelSelectionModule = () => {
         for (const f of farms) map[f["@id"]] = f.name;
         return map;
     }, [farms])
-
-    useEffect(() => {
-        if (error) {
-            showSnackbar('error', 'Error loading parcel list');
-        }
-    }, [error])
 
     useEffect(() => {
         if (response) {
@@ -82,6 +77,7 @@ const ParcelSelectionModule = () => {
     return (
         <Box sx={{ marginBottom: 2 }}>
             {loading && <Skeleton variant="rectangular" height={48} />}
+            {!loading && error && <LoadError what="the parcel list" error={error} onRetry={loadParcels} />}
             {
                 !loading && !error &&
                 <Accordion defaultExpanded={!session?.farm_parcel} expanded={expanded} onChange={handleAccordionChange}>
@@ -118,12 +114,6 @@ const ParcelSelectionModule = () => {
                     </AccordionDetails>
                 </Accordion>
             }
-            <GenericSnackbar
-                type={snackbarState.type}
-                message={snackbarState.message}
-                open={snackbarState.open}
-                onClose={closeSnackbar}
-            />
         </Box>
     )
 };

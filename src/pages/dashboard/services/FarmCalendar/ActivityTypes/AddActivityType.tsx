@@ -2,6 +2,8 @@ import GenericSnackbar from "@components/shared/GenericSnackbar/GenericSnackbar"
 import useFetch from "@hooks/useFetch";
 import useSnackbar from "@hooks/useSnackbar";
 import { ServiceContextType } from "@layouts/services/FarmCalendarLayout";
+import { FarmCalendarActivityTypeModel } from "@models/FarmCalendarActivityType";
+import { failureMessage } from "@utils/formValidation";
 import { Box, Typography } from "@mui/material";
 import { useEffect, useState } from "react";
 import { useNavigate, useOutletContext } from "react-router-dom";
@@ -24,24 +26,24 @@ const AddActivityTypePage = () => {
     const { snackbarState, showSnackbar, closeSnackbar } = useSnackbar();
     const [values, setValues] = useState<ActivityTypeFormValues>(emptyValues);
 
-    const { fetchData, response, error, loading } = useFetch<any>(
+    const { fetchData, response, error, loading } = useFetch<FarmCalendarActivityTypeModel>(
         `proxy/farmcalendar/api/v1/FarmCalendarActivityTypes/`,
         { method: 'POST' }
     );
 
-    const handleSubmit = () => {
-        fetchData({ body: values });
+    const handleSubmit = (valid: ActivityTypeFormValues) => {
+        fetchData({ body: valid });
     };
 
     useEffect(() => {
         if (response) {
-            showSnackbar('success', 'Activity type created');
+            showSnackbar('success', 'Activity type added.');
             navigate('/farm-calendar/activity-types');
         }
     }, [response]);
 
     useEffect(() => {
-        if (error) showSnackbar('error', 'Error creating activity type');
+        if (error) showSnackbar('error', failureMessage("Couldn't add the activity type.", error));
     }, [error]);
 
     return (
