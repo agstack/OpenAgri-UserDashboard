@@ -100,6 +100,17 @@ const REQUIRED_KEYS_BY_TYPE: Record<string, Set<string>> = {
     ]),
 };
 
+/** Date fields that end what another one starts, keyed by the start: Start/End, and Valid from/Valid to on alerts. */
+const END_OF: Record<string, string> = { hasStartDatetime: 'hasEndDatetime', validFrom: 'validTo' };
+
+/** A stored date field, or null when it's empty or not a date (dayjs(undefined) would be "now"). */
+const dateIn = (data: object, name: string): Dayjs | null => {
+    const value = (data as Record<string, unknown>)[name];
+    if (!value) return null;
+    const date = dayjs(value as string);
+    return date.isValid() ? date : null;
+};
+
 const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, activityTypes, onAdd, onDelete, onSave, loading, canEdit, canDelete }: ActivityDynamicCRUDActionsProps<T>) => {
     const navigate = useNavigate();
     const { session } = useSession();
@@ -371,8 +382,20 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
     };
 
     const handleDateChange = (newValue: Dayjs | null, fieldName: string) => {
-        const formattedValue = newValue ? newValue.toISOString() : null;
-        setFormData(prev => ({ ...prev, [fieldName]: formattedValue } as T));
+        // A half-typed date isn't a date yet: keep the last complete one until the typing is done.
+        if (newValue && !newValue.isValid()) return;
+        setFormData(prev => {
+            const next = { ...prev, [fieldName]: newValue ? newValue.toISOString() : null } as T;
+            // Moving the start moves the end by the same amount, so the activity keeps its length
+            // (a new activity starts and ends at the same moment, so its end simply follows the start).
+            // An empty end stays empty, and changing the end never moves the start.
+            const endName = END_OF[fieldName];
+            const end = endName ? dateIn(prev, endName) : null;
+            if (!newValue || !end) return next;
+            const start = dateIn(prev, fieldName);
+            const movedEnd = start ? end.add(newValue.diff(start), 'millisecond') : end.isBefore(newValue) ? newValue : end;
+            return { ...next, [endName]: movedEnd.toISOString() } as T;
+        });
     };
 
     const handleOperatedOnCompostPile = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -451,6 +474,17 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
 
     const isDateInvalid = (v: any) => !(v && dayjs(v).isValid());
 
+    /** Whether the end that goes with this start is before it, to the minute (the fields show no seconds). */
+    const endsBeforeStart = (startName: string) => {
+        const start = dateIn(formData, startName);
+        const end = dateIn(formData, END_OF[startName]);
+        return !!start && !!end && end.isBefore(start, 'minute');
+    };
+    const datesOutOfOrder = canEdit && Object.keys(END_OF).some((startName) => startName in formData && endsBeforeStart(startName));
+
+    /** The earliest end the picker offers: the start's minute. */
+    const earliestEnd = (startName: string) => (canEdit ? dateIn(formData, startName)?.startOf('minute') : undefined);
+
     /** Field rendering helpers start */
     const renderDateFields = () => {
         return (
@@ -502,7 +536,15 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                         readOnly={!canEdit}
                         label="End"
                         value={dayjs(formData.hasEndDatetime as string | Date | null)}
+                        minDateTime={earliestEnd('hasStartDatetime')}
                         onChange={(val) => handleDateChange(val, 'hasEndDatetime')}
+                        slotProps={{
+                            textField: {
+                                // Undefined lets the picker mark a half-typed date itself.
+                                error: (canEdit && endsBeforeStart('hasStartDatetime')) || undefined,
+                                helperText: canEdit && endsBeforeStart('hasStartDatetime') ? "Can't be before the start" : undefined,
+                            },
+                        }}
                     />
                 )}
                 {'validTo' in formData && (
@@ -510,11 +552,15 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                         readOnly={!canEdit}
                         label="Valid to"
                         value={dayjs(formData.validTo as string | Date | null)}
+                        minDateTime={earliestEnd('validFrom')}
                         onChange={(val) => handleDateChange(val, 'validTo')}
                         slotProps={{
                             textField: {
                                 required: isReq('validTo'),
-                                error: showErrors && (isReq('validTo') && isDateInvalid(formData.validTo)),
+                                error: (canEdit && endsBeforeStart('validFrom'))
+                                    || (showErrors && isReq('validTo') && isDateInvalid(formData.validTo))
+                                    || undefined,
+                                helperText: canEdit && endsBeforeStart('validFrom') ? "Can't be before Valid from" : undefined,
                             },
                         }}
                     />
@@ -1141,9 +1187,11 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
 
     /** Shows what is missing instead of a disabled button with no explanation. */
     const readyToSave = () => {
-        if (!isFormInvalid) return true;
+        if (!isFormInvalid && !datesOutOfOrder) return true;
         setShowErrors(true);
-        notify('error', 'Some required fields are empty. Fill in the fields marked in red.');
+        notify('error', isFormInvalid
+            ? 'Some required fields are empty. Fill in the fields marked in red.'
+            : 'The end is before the start. Change the date marked in red.');
         setTimeout(() => document.querySelector('.Mui-error')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
         return false;
     };
