@@ -11,9 +11,10 @@ import { DetailHeader, SaveBar } from "@components/shared/DetailPage/DetailPage"
 import useDialog from "@hooks/useDialog";
 import { ServiceContextType } from "@layouts/services/FarmCalendarLayout";
 import { failureMessage } from "@utils/formValidation";
+import { useNpkConcentration } from "@hooks/useApiFields";
 import {
     EMPTY_FERTILIZER_FORM, FERTILIZER_REQUIRED_KEYS, FertilizerField, FertilizerFormValues,
-    fertilizerBody, fertilizerFormFrom, fertilizerProblems,
+    NPK_HINT, fertilizerBody, fertilizerFormFrom, fertilizerProblems,
 } from "./AddFertilizer/AddFertilizer.types";
 
 const isReq = (k: FertilizerField) => FERTILIZER_REQUIRED_KEYS.has(k);
@@ -74,7 +75,9 @@ const EditFertilizerPage = () => {
         setFertilizer(prev => prev ? ({ ...prev, [name]: value }) : prev);
     };
 
-    const { missing, invalid, ok } = fertilizerProblems(fertilizer ?? EMPTY_FERTILIZER_FORM);
+    // Whether the Farm Calendar in use takes the concentration as text (an N-P-K ratio) or a number.
+    const npkText = useNpkConcentration();
+    const { missing, invalid, ok } = fertilizerProblems(fertilizer ?? EMPTY_FERTILIZER_FORM, npkText);
     // "Required." waits for the first save attempt; wrong values show as soon as they are typed.
     const problemFor = (k: FertilizerField) => invalid[k] ?? (showErrors ? missing[k] : undefined);
     const fieldProps = (k: FertilizerField) => ({ required: isReq(k), error: Boolean(problemFor(k)), helperText: problemFor(k) });
@@ -86,7 +89,7 @@ const EditFertilizerPage = () => {
             showSnackbar('error', 'Check the highlighted fields.');
             return;
         }
-        patchFetchData({ body: fertilizerBody(fertilizer) });
+        patchFetchData({ body: fertilizerBody(fertilizer, npkText) });
     };
 
     // Leave the page only once the server confirms the delete; on failure the error message shows.
@@ -122,8 +125,9 @@ const EditFertilizerPage = () => {
                                 <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
                                     <TextField slotProps={{ input: { readOnly: !canEdit } }} fullWidth margin="normal" label="Targeted towards" name="isTargetedTowards"
                                         value={fertilizer.isTargetedTowards} onChange={handleChange} {...fieldProps('isTargetedTowards')} />
-                                    <TextField slotProps={{ input: { readOnly: !canEdit }, htmlInput: { inputMode: 'decimal' } }} fullWidth margin="normal" label="Nutrient concentration" name="hasNutrientConcentration"
-                                        value={fertilizer.hasNutrientConcentration} onChange={handleChange} {...fieldProps('hasNutrientConcentration')} />
+                                    <TextField slotProps={{ input: { readOnly: !canEdit }, htmlInput: { inputMode: npkText ? 'text' : 'decimal' } }} fullWidth margin="normal" label="Nutrient concentration" name="hasNutrientConcentration"
+                                        value={fertilizer.hasNutrientConcentration} onChange={handleChange} {...fieldProps('hasNutrientConcentration')}
+                                        helperText={problemFor('hasNutrientConcentration') ?? (npkText ? NPK_HINT : undefined)} />
                                 </Stack>
                                 <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
                                     <TextField slotProps={{ input: { readOnly: !canEdit }, htmlInput: { inputMode: 'decimal' } }} fullWidth margin="normal" label="Cost" name="hasCost"

@@ -42,6 +42,8 @@ export interface FarmAssetListPageProps<M extends AssetModel> {
     /** Columns besides Parcel and Actions, in order; the first is the row's title on phones. */
     columns: HeadCell<AssetRow>[];
     searchPlaceholder: string;
+    /** Offer a choice by one column's values, e.g. the machine type. */
+    filterBy?: { column: string; label: string; allLabel: string };
 }
 
 /**
@@ -49,7 +51,7 @@ export interface FarmAssetListPageProps<M extends AssetModel> {
  * an Add button that opens the form below, a table on desktop and cards on phones, and clear
  * loading, empty and error states.
  */
-function FarmAssetListPage<M extends AssetModel>({ endpoint, singular, plural, detailPath, AddForm, toRow, columns, searchPlaceholder }: FarmAssetListPageProps<M>) {
+function FarmAssetListPage<M extends AssetModel>({ endpoint, singular, plural, detailPath, AddForm, toRow, columns, searchPlaceholder, filterBy }: FarmAssetListPageProps<M>) {
     const { actions } = useOutletContext<ServiceContextType>();
     const canAdd = actions.includes('add');
     const canEdit = actions.includes('edit');
@@ -58,6 +60,7 @@ function FarmAssetListPage<M extends AssetModel>({ endpoint, singular, plural, d
 
     const { scope, setScope, parcelName, filterParcelId } = useParcelScope();
     const [query, setQuery] = useState('');
+    const [filterValue, setFilterValue] = useState('');
     const [adding, setAdding] = useState(false);
     const [pendingDelete, setPendingDelete] = useState<{ id: string; label: string } | null>(null);
 
@@ -92,14 +95,21 @@ function FarmAssetListPage<M extends AssetModel>({ endpoint, singular, plural, d
         return map;
     }, [parcelsResponse]);
 
-    const rows: AssetRow[] = useMemo(() => (Array.isArray(response) ? response : [])
+    const allRows: AssetRow[] = useMemo(() => (Array.isArray(response) ? response : [])
         .map((item) => ({
             ...toRow(item),
             id: item["@id"].split(':').pop() ?? '',
             parcel: parcelLabelById[item.hasAgriParcel?.["@id"]?.split(':').pop() ?? ''] ?? '',
             actions: '',
         }))
-        .filter((r) => matchesSearch(query, ...Object.entries(r).filter(([k]) => k !== 'id' && k !== 'actions').map(([, v]) => v))), [response, parcelLabelById, query]);
+        // toRow too: a page's rows can depend on more than the list (e.g. the machine type labels).
+        .filter((r) => matchesSearch(query, ...Object.entries(r).filter(([k]) => k !== 'id' && k !== 'actions').map(([, v]) => v))), [response, parcelLabelById, query, toRow]);
+
+    // The choices are the values actually in the list, so none of them gives an empty list.
+    const filterOptions = useMemo(() => filterBy
+        ? [...new Set(allRows.map((r) => r[filterBy.column]).filter(Boolean))].sort((a, b) => a.localeCompare(b))
+        : [], [allRows, filterBy]);
+    const rows = filterBy && filterValue ? allRows.filter((r) => r[filterBy.column] === filterValue) : allRows;
 
     const headCells: readonly HeadCell<AssetRow>[] = [
         ...columns,
@@ -141,6 +151,8 @@ function FarmAssetListPage<M extends AssetModel>({ endpoint, singular, plural, d
     const where = scope === 'parcel' ? `on ${parcelName}` : 'on all parcels';
     const emptyMessage = query
         ? `No ${plural} match your search.`
+        : filterValue
+            ? `No ${plural} of this kind ${where}.`
         : scope === 'parcel'
             ? `No ${plural} on ${parcelName} yet.${canAdd ? ` Add the first one with "Add ${singular}".` : ''}`
             : `No ${plural} yet.`;
@@ -150,6 +162,7 @@ function FarmAssetListPage<M extends AssetModel>({ endpoint, singular, plural, d
             <ListToolbar
                 search={{ value: query, onChange: setQuery, placeholder: searchPlaceholder, label: `Search ${plural}` }}
                 scope={{ value: scope, onChange: setScope, parcelName }}
+                filter={filterBy ? { label: filterBy.label, allLabel: filterBy.allLabel, value: filterValue, options: filterOptions, onChange: setFilterValue } : undefined}
                 add={canAdd ? { label: `Add ${singular}`, open: adding, onToggle: () => setAdding((v) => !v) } : undefined}
             />
             <AddPanel open={adding} title={`Add ${singular}`}>
@@ -160,7 +173,7 @@ function FarmAssetListPage<M extends AssetModel>({ endpoint, singular, plural, d
             {!error && !response && <Skeleton variant="rectangular" height={240} />}
             {!error && response && (
                 <Box>
-                    <ListCount count={rows.length} singular={singular} plural={plural} where={query ? `matching "${query}"` : where} loading={loading} />
+                    <ListCount count={rows.length} singular={singular} plural={plural} where={query ? `matching "${query}"` : filterValue ? `${where} · ${filterValue}` : where} loading={loading} />
                     <GenericSortableTable
                         data={rows}
                         headCells={headCells}

@@ -8,6 +8,7 @@ import { useSession } from "@contexts/SessionContext";
 import useFetch from "@hooks/useFetch";
 import { AgriculturalMachine } from "@models/AgriculturalMachine";
 import { UAVFlightForecastModel, UAVStatus } from "@models/UAVFlightForecast";
+import { DRONE_TYPE, UNSPECIFIED_TYPE } from "@utils/machineTypes";
 import { forecastLocalTime, windMsToKmh } from "@utils/weatherFormat";
 import { byDay, goodWindows } from "@utils/forecastSlots";
 
@@ -100,7 +101,10 @@ const UAVFlightsForecast = () => {
 
     useEffect(() => {
         if (Array.isArray(machinesResponse)) {
-            setFarmModels([...new Set(machinesResponse.map((m) => m.model).filter(Boolean))].sort((a, b) => a.localeCompare(b)));
+            // Machines marked as something other than a drone are left out. Those without a type
+            // (saved before Farm Calendar had types) still count, so existing drones keep their forecast.
+            const drones = machinesResponse.filter((m) => !m.machine_type || m.machine_type === DRONE_TYPE || m.machine_type === UNSPECIFIED_TYPE);
+            setFarmModels([...new Set(drones.map((m) => m.model).filter(Boolean))].sort((a, b) => a.localeCompare(b)));
         }
     }, [machinesResponse]);
 
@@ -125,7 +129,9 @@ const UAVFlightsForecast = () => {
 
     const loading = machinesLoading || forecastLoading;
     const error = machinesError ?? forecastError;
-    const noMachines = Array.isArray(machinesResponse) && farmModels.length === 0;
+    const noMachines = Array.isArray(machinesResponse) && machinesResponse.length === 0;
+    // There are machines, but all are marked as something other than a drone.
+    const noDrones = Array.isArray(machinesResponse) && machinesResponse.length > 0 && farmModels.length === 0;
 
     return (
         <ContentGuard condition={session?.farm_parcel}>
@@ -136,7 +142,10 @@ const UAVFlightsForecast = () => {
             {!loading && !error && noMachines && (
                 <Typography color="text.secondary">No machines are registered, so there are no drone flight forecasts. Add your drone under My farm › Machinery.</Typography>
             )}
-            {!loading && !error && forecastResponse && models.length === 0 && !noMachines && (
+            {!loading && !error && noDrones && (
+                <Typography color="text.secondary">None of your machines is marked as a drone. To see flight forecasts, set your drone's type to Drone under My farm › Machinery.</Typography>
+            )}
+            {!loading && !error && forecastResponse && models.length === 0 && !noMachines && !noDrones && (
                 <Typography color="text.secondary">None of the registered machines is a drone model the forecast knows, so there is nothing to show.</Typography>
             )}
             {!loading && !error && models.length > 0 && (

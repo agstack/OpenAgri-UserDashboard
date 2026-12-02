@@ -6,9 +6,10 @@ import useSnackbar from "@hooks/useSnackbar";
 import GenericSnackbar from "@components/shared/GenericSnackbar/GenericSnackbar";
 import { FertilizerModel } from "@models/Fertilizer";
 import { failureMessage } from "@utils/formValidation";
+import { useNpkConcentration } from "@hooks/useApiFields";
 import {
     AddFertilizerProps, EMPTY_FERTILIZER_FORM, FERTILIZER_REQUIRED_KEYS, FertilizerField, FertilizerFormValues,
-    fertilizerBody, fertilizerProblems,
+    NPK_HINT, fertilizerBody, fertilizerProblems,
 } from "./AddFertilizer.types";
 
 const isReq = (k: FertilizerField) => FERTILIZER_REQUIRED_KEYS.has(k);
@@ -42,7 +43,9 @@ const AddFertilizer: React.FC<AddFertilizerProps> = ({ onAction }) => {
         setFormData(prev => ({ ...prev, [name]: value }));
     };
 
-    const { missing, invalid, ok } = fertilizerProblems(formData);
+    // Whether the Farm Calendar in use takes the concentration as text (an N-P-K ratio) or a number.
+    const npkText = useNpkConcentration();
+    const { missing, invalid, ok } = fertilizerProblems(formData, npkText);
     // "Required." waits for the first save attempt; wrong values show as soon as they are typed.
     const problemFor = (k: FertilizerField) => invalid[k] ?? (showErrors ? missing[k] : undefined);
     const fieldProps = (k: FertilizerField) => ({ required: isReq(k), error: Boolean(problemFor(k)), helperText: problemFor(k) });
@@ -53,7 +56,7 @@ const AddFertilizer: React.FC<AddFertilizerProps> = ({ onAction }) => {
             showSnackbar('error', 'Check the highlighted fields.');
             return;
         }
-        fetchData({ body: fertilizerBody(formData) });
+        fetchData({ body: fertilizerBody(formData, npkText) });
     };
 
     return (
@@ -69,8 +72,9 @@ const AddFertilizer: React.FC<AddFertilizerProps> = ({ onAction }) => {
                     <TextField fullWidth margin="normal" label="Targeted towards" name="isTargetedTowards"
                         value={formData.isTargetedTowards} onChange={handleChange} {...fieldProps('isTargetedTowards')} />
                     <TextField fullWidth margin="normal" label="Nutrient concentration" name="hasNutrientConcentration"
-                        slotProps={{ htmlInput: { inputMode: 'decimal' } }}
-                        value={formData.hasNutrientConcentration} onChange={handleChange} {...fieldProps('hasNutrientConcentration')} />
+                        slotProps={{ htmlInput: { inputMode: npkText ? 'text' : 'decimal' } }}
+                        value={formData.hasNutrientConcentration} onChange={handleChange} {...fieldProps('hasNutrientConcentration')}
+                        helperText={problemFor('hasNutrientConcentration') ?? (npkText ? NPK_HINT : undefined)} />
                 </Stack>
                 <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
                     <TextField fullWidth margin="normal" label="Cost" name="hasCost"

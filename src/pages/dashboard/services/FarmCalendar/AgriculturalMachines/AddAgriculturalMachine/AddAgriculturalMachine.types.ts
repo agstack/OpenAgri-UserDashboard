@@ -15,7 +15,7 @@ export interface MachineTextValues {
     seria_number: string;
 }
 
-export type MachineField = keyof MachineTextValues | 'purchaseDate' | 'parcel';
+export type MachineField = keyof MachineTextValues | 'purchaseDate' | 'parcel' | 'machineType';
 
 export const EMPTY_MACHINE_TEXT: MachineTextValues = {
     name: '',
@@ -34,11 +34,17 @@ export interface MachineBody {
     status: number;
     purchase_date: string;
     hasAgriParcel: { '@id': string; '@type': 'Parcel' };
+    /** Only sent to Farm Calendar versions that have machine types. */
+    machine_type?: string;
 }
 
-/** Limits mirror Farm Calendar: name at most 100 characters; manufacturer, model and serial number 255. */
-export const machineProblems = (v: MachineTextValues, purchaseDate: Dayjs | null, parcel: string) => {
+/**
+ * Limits mirror Farm Calendar: name at most 100 characters; manufacturer, model and serial number 255.
+ * `machineType` is undefined when the Farm Calendar in use has no machine types (then it isn't asked).
+ */
+export const machineProblems = (v: MachineTextValues, purchaseDate: Dayjs | null, parcel: string, machineType?: string) => {
     const missing = problemsOf<MachineField>({
+        machineType: machineType === undefined ? undefined : requiredProblem(machineType),
         name: requiredProblem(v.name),
         manufacturer: requiredProblem(v.manufacturer),
         model: requiredProblem(v.model),
@@ -59,7 +65,7 @@ export const machineProblems = (v: MachineTextValues, purchaseDate: Dayjs | null
 };
 
 /** Call only when machineProblems reports no problems. */
-export const machineBody = (v: MachineTextValues, other: { purchaseDate: Dayjs; parcel: string; status: string }): MachineBody => ({
+export const machineBody = (v: MachineTextValues, other: { purchaseDate: Dayjs; parcel: string; status: string; machineType?: string }): MachineBody => ({
     name: v.name.trim(),
     description: v.description.trim(),
     manufacturer: v.manufacturer.trim(),
@@ -68,6 +74,7 @@ export const machineBody = (v: MachineTextValues, other: { purchaseDate: Dayjs; 
     status: parseInt(other.status, 10),
     purchase_date: other.purchaseDate.format('YYYY-MM-DD'),
     hasAgriParcel: { '@id': `urn:farmcalendar:Parcel:${other.parcel}`, '@type': 'Parcel' },
+    ...(other.machineType ? { machine_type: other.machineType } : {}),
 });
 
 export const machineTextFrom = (m: AgriculturalMachine): MachineTextValues => ({

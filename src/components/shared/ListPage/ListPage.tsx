@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Box, Button, Card, CardContent, Collapse, InputAdornment, LinearProgress, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography } from "@mui/material";
+import { Box, Button, Card, CardContent, Collapse, InputAdornment, LinearProgress, MenuItem, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography } from "@mui/material";
 import AddIcon from '@mui/icons-material/Add';
 import CloseIcon from '@mui/icons-material/Close';
 import SearchIcon from '@mui/icons-material/Search';
@@ -32,10 +32,12 @@ export const useParcelScope = () => {
 interface ListToolbarProps {
     search?: { value: string; onChange: (value: string) => void; placeholder: string; label: string };
     scope?: { value: ParcelScope; onChange: (value: ParcelScope) => void; parcelName: string };
+    /** A choice that narrows the list, e.g. machines of one type. '' is everything. */
+    filter?: { label: string; allLabel: string; value: string; options: string[]; onChange: (value: string) => void };
     add?: { label: string; open: boolean; onToggle: () => void };
 }
 
-export const ListToolbar = ({ search, scope, add }: ListToolbarProps) => (
+export const ListToolbar = ({ search, scope, filter, add }: ListToolbarProps) => (
     <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems={{ sm: 'center' }}>
         {search && (
             <TextField
@@ -50,6 +52,21 @@ export const ListToolbar = ({ search, scope, add }: ListToolbarProps) => (
             />
         )}
         <Box sx={{ flex: 1, display: { xs: 'none', sm: 'block' } }} />
+        {filter && (filter.options.length > 1 || filter.value) && (
+            <TextField
+                select
+                size="small"
+                label={filter.label}
+                value={filter.value}
+                onChange={(e) => filter.onChange(e.target.value)}
+                // Show "All types" in the box when nothing is picked.
+                slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}
+                sx={{ minWidth: 180 }}
+            >
+                <MenuItem value="">{filter.allLabel}</MenuItem>
+                {filter.options.map((option) => <MenuItem key={option} value={option}>{option}</MenuItem>)}
+            </TextField>
+        )}
         {scope && scope.parcelName && (
             // "Show:" says it only filters the list; adding something still asks for its parcel.
             <Stack direction="row" spacing={1} alignItems="center">
