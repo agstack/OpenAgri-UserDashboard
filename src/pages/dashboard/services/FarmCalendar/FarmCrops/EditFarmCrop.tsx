@@ -1,5 +1,6 @@
 import GenericSnackbar from "@components/shared/GenericSnackbar/GenericSnackbar";
-import { DetailHeader, SaveBar } from "@components/shared/DetailPage/DetailPage";
+import { DeleteSection, DetailHeader, SaveBar } from "@components/shared/DetailPage/DetailPage";
+import { deleteConsequence } from "@utils/deleteConsequences";
 import useFetch from "@hooks/useFetch";
 import useSnackbar from "@hooks/useSnackbar";
 import { FarmCropModel } from "@models/FarmCrop";
@@ -22,6 +23,7 @@ interface CropOptionsResponse {
 const EditFarmCropPage = () => {
     const { actions } = useOutletContext<ServiceContextType>();
     const canEdit = actions.includes('edit');
+    const canDelete = actions.includes('delete');
 
     const { id } = useParams();
     const cropId = id ?? '';
@@ -39,6 +41,11 @@ const EditFarmCropPage = () => {
     const { fetchData: patchFetchData, response: patchResponse, error: patchError, loading: patchLoading } = useFetch<FarmCropModel>(
         `proxy/farmcalendar/api/v1/FarmCrops/${cropId}/`,
         { method: 'PATCH' }
+    );
+
+    const { fetchData: deleteFetchData, response: deleteResponse, error: deleteError, loading: deleteLoading } = useFetch<boolean>(
+        `proxy/farmcalendar/api/v1/FarmCrops/${cropId}/`,
+        { method: 'DELETE' }
     );
 
     const { snackbarState, showSnackbar, closeSnackbar } = useSnackbar();
@@ -66,6 +73,14 @@ const EditFarmCropPage = () => {
         if (patchResponse) navigate('/farm-crops');
     }, [patchResponse]);
 
+    useEffect(() => {
+        if (deleteError) showSnackbar('error', failureMessage("Couldn't delete the crop.", deleteError));
+    }, [deleteError]);
+
+    useEffect(() => {
+        if (deleteResponse) navigate('/farm-crops');
+    }, [deleteResponse]);
+
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
         const { name, value } = e.target;
         setFormData(prev => prev ? { ...prev, [name]: value } : undefined);
@@ -91,7 +106,7 @@ const EditFarmCropPage = () => {
             {loading && <Skeleton variant="rectangular" height={48} />}
             {!(loading || error) && formData && (
                 <Box display={'flex'} flexDirection={'column'} gap={2}>
-                    <DetailHeader title={capitalise(formData.name) || 'Crop'} thing="crop" />
+                    <DetailHeader title={capitalise(formData.name) || 'Crop'} />
                     <Card>
                         <CardContent>
                             <Stack direction={'column'} spacing={2}>
@@ -179,6 +194,14 @@ const EditFarmCropPage = () => {
                             Save changes
                         </Button>
                     </SaveBar>
+                    <DeleteSection
+                        thing="crop"
+                        name={capitalise(formData.name) || undefined}
+                        consequence={deleteConsequence('crop')}
+                        onConfirm={() => deleteFetchData()}
+                        canDelete={canDelete && !patchLoading}
+                        busy={deleteLoading}
+                    />
                 </Box>
             )}
             <GenericSnackbar

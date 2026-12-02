@@ -12,10 +12,9 @@ import { useLocation, useNavigate, useOutletContext, useParams } from "react-rou
 
 import SaveIcon from '@mui/icons-material/Save';
 import InsertDriveFileIcon from '@mui/icons-material/InsertDriveFile';
-import GenericDialog from "@components/shared/GenericDialog/GenericDialog";
-import { DetailHeader, SaveBar } from "@components/shared/DetailPage/DetailPage";
+import { DeleteSection, DetailHeader, SaveBar } from "@components/shared/DetailPage/DetailPage";
+import { deleteConsequence } from "@utils/deleteConsequences";
 import { countRecords, FIELD_NOTEBOOK_SECTIONS } from "@utils/reportPrecheck";
-import useDialog from "@hooks/useDialog";
 import { ServiceContextType } from "@layouts/services/FarmCalendarLayout";
 import WKTPolygonMap from "@components/shared/WKTPolygonMap/WKTPolygonMap";
 import ParcelAreaField from "@components/shared/ParcelAreaField/ParcelAreaField";
@@ -108,12 +107,6 @@ const FarmParcelPage = () => {
             method: 'DELETE',
         }
     );
-
-    const { dialogProps, showDialog } = useDialog();
-
-    const handleCloseDialog = () => {
-        dialogProps.onClose();
-    };
 
     const { snackbarState, showSnackbar, closeSnackbar } = useSnackbar();
 
@@ -280,10 +273,6 @@ const FarmParcelPage = () => {
                     <DetailHeader
                         title={parcel?.identifier || title}
                         subtitle={parcel?.hasToponym || undefined}
-                        thing="parcel"
-                        canDelete={canDelete}
-                        busy={deleteLoading || editLoading}
-                        onDelete={() => showDialog({ title: `Delete parcel "${parcel?.identifier ?? ''}"?`, variant: 'yes-no', children: <></> })}
                     />
                     <Card>
                         <CardContent>
@@ -424,9 +413,16 @@ const FarmParcelPage = () => {
                             Download field notebook
                         </Button>
                     </SaveBar>
+                    <DeleteSection
+                        thing="parcel"
+                        name={parcel?.identifier || undefined}
+                        consequence={deleteConsequence('parcel')}
+                        onConfirm={handleDelete}
+                        canDelete={canDelete && !editLoading}
+                        busy={deleteLoading}
+                    />
                 </Box>
             }
-            <GenericDialog {...dialogProps} onClose={handleCloseDialog} onYes={handleDelete} />
             <GenericSnackbar
                 type={snackbarState.type}
                 message={snackbarState.message}

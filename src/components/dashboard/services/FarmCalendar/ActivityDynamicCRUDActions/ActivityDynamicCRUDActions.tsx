@@ -11,9 +11,7 @@ import { FarmAnimalModel } from "@models/FarmAnimalModel";
 
 import AddIcon from '@mui/icons-material/Add';
 import SaveIcon from '@mui/icons-material/Save';
-import DeleteIcon from '@mui/icons-material/Delete';
-import useDialog from "@hooks/useDialog";
-import GenericDialog from "@components/shared/GenericDialog/GenericDialog";
+import { DeleteSection } from "@components/shared/DetailPage/DetailPage";
 import { AgriculturalMachine } from "@models/AgriculturalMachine";
 import { PesticideModel } from "@models/Pesticide";
 import { FertilizerModel } from "@models/Fertilizer";
@@ -348,12 +346,6 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
             setUsesIrrigationSystem(usesIrrigationSystem);
         }
     }, []);
-
-    const { dialogProps, showDialog } = useDialog();
-
-    const handleCloseDialog = () => {
-        dialogProps.onClose();
-    };
 
     /** -------------------------------------------------------------------------- */
 
@@ -1305,26 +1297,16 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                 >
                     Save changes
                 </Button>}
-                {onDelete && <Button
-                    variant="contained"
-                    color="error"
-                    startIcon={<DeleteIcon />}
-                    loading={loading}
-                    loadingPosition="start"
-                    // disabled={isFormInvalid}
-                    disabled={!canDelete}
-                    onClick={() => {
-                        showDialog({
-                            title: `Delete "${formData.title || 'this activity'}"?`,
-                            variant: 'yes-no',
-                            children: <></>
-                        });
-                    }}
-                >
-                    Delete
-                </Button>}
             </Box>
-            <GenericDialog {...dialogProps} onClose={handleCloseDialog} onYes={handleDelete} />
+            {onDelete && (
+                <DeleteSection
+                    thing="activity"
+                    name={formData.title || undefined}
+                    onConfirm={handleDelete}
+                    canDelete={canDelete && !loading}
+                    busy={loading}
+                />
+            )}
         </>
     )
 }

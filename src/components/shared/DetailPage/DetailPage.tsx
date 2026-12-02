@@ -1,57 +1,68 @@
 import { useState } from "react";
-import { Box, IconButton, ListItemIcon, ListItemText, Menu, MenuItem, Stack, Tooltip, Typography } from "@mui/material";
-import MoreVertIcon from '@mui/icons-material/MoreVert';
+import { Box, Button, Typography } from "@mui/material";
 import DeleteIcon from '@mui/icons-material/Delete';
+import GenericDialog from "@components/shared/GenericDialog/GenericDialog";
+import DeleteWarning from "@components/shared/GenericDialog/DeleteWarning";
 
 /**
- * Building blocks of the detail page template: a header with the item's name and a "more actions"
- * menu (Delete lives there, away from Save), and a save bar that stays in reach on phones.
+ * Building blocks of the detail page template: a header with the item's name, a save bar that
+ * stays in reach on phones, and a Delete section at the very bottom, away from Save.
  */
 
 interface DetailHeaderProps {
     title: string;
     subtitle?: React.ReactNode;
-    /** e.g. "farm": the menu item reads "Delete farm". Leave out onDelete to hide the menu. */
+}
+
+export const DetailHeader = ({ title, subtitle }: DetailHeaderProps) => (
+    <Box sx={{ minWidth: 0 }}>
+        <Typography variant="h5" component="h2" sx={{ overflowWrap: 'anywhere' }}>{title}</Typography>
+        {subtitle && <Typography variant="body2" color="text.secondary">{subtitle}</Typography>}
+    </Box>
+);
+
+interface DeleteSectionProps {
+    /** e.g. "parcel": the button reads "Delete parcel". */
     thing: string;
-    onDelete?: () => void;
+    /** The item's name, for the confirmation's title. */
+    name?: string;
+    /** What else gets deleted or changed; "This can't be undone." is always added. */
+    consequence?: React.ReactNode;
+    onConfirm: () => void;
     canDelete?: boolean;
     busy?: boolean;
 }
 
-export const DetailHeader = ({ title, subtitle, thing, onDelete, canDelete = true, busy = false }: DetailHeaderProps) => {
-    const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+/**
+ * The last thing on a detail page: a red outlined button, below a divider and apart from Save,
+ * that asks for confirmation and says what else the delete takes with it.
+ */
+export const DeleteSection = ({ thing, name, consequence, onConfirm, canDelete = true, busy = false }: DeleteSectionProps) => {
+    const [open, setOpen] = useState(false);
     return (
-        <Stack direction="row" alignItems="flex-start" spacing={1}>
-            <Box sx={{ flex: 1, minWidth: 0 }}>
-                <Typography variant="h5" component="h2" sx={{ overflowWrap: 'anywhere' }}>{title}</Typography>
-                {subtitle && <Typography variant="body2" color="text.secondary">{subtitle}</Typography>}
-            </Box>
-            {onDelete && (
-                <>
-                    <Tooltip title="More actions">
-                        <IconButton
-                            aria-label={`More actions for ${title}`}
-                            aria-haspopup="menu"
-                            aria-expanded={Boolean(anchor)}
-                            onClick={(e) => setAnchor(e.currentTarget)}
-                            disabled={busy}
-                        >
-                            <MoreVertIcon />
-                        </IconButton>
-                    </Tooltip>
-                    <Menu anchorEl={anchor} open={Boolean(anchor)} onClose={() => setAnchor(null)} anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }} transformOrigin={{ vertical: 'top', horizontal: 'right' }}>
-                        <MenuItem
-                            disabled={!canDelete}
-                            onClick={() => { setAnchor(null); onDelete(); }}
-                            sx={{ color: 'error.main' }}
-                        >
-                            <ListItemIcon sx={{ color: 'inherit' }}><DeleteIcon fontSize="small" /></ListItemIcon>
-                            <ListItemText>Delete {thing}</ListItemText>
-                        </MenuItem>
-                    </Menu>
-                </>
-            )}
-        </Stack>
+        <Box sx={{ mt: 2, pt: 3, borderTop: 1, borderColor: 'divider' }}>
+            <Button
+                variant="outlined"
+                color="error"
+                startIcon={<DeleteIcon />}
+                loading={busy}
+                loadingPosition="start"
+                disabled={!canDelete}
+                onClick={() => setOpen(true)}
+            >
+                Delete {thing}
+            </Button>
+            <GenericDialog
+                open={open}
+                onClose={() => setOpen(false)}
+                variant="yes-no"
+                title={name ? `Delete ${thing} "${name}"?` : `Delete this ${thing}?`}
+                confirmLabel={`Delete ${thing}`}
+                onYes={onConfirm}
+            >
+                <DeleteWarning consequence={consequence} />
+            </GenericDialog>
+        </Box>
     );
 };
 

@@ -9,11 +9,10 @@ import { useNavigate, useOutletContext, useParams } from "react-router-dom";
 
 import SaveIcon from '@mui/icons-material/Save';
 import PolylineIcon from '@mui/icons-material/Polyline';
-import useDialog from "@hooks/useDialog";
-import GenericDialog from "@components/shared/GenericDialog/GenericDialog";
 import { ServiceContextType } from "@layouts/services/FarmCalendarLayout";
 import ParcelThumbnail from "@components/shared/ParcelThumbnail/ParcelThumbnail";
-import { DetailHeader, SaveBar } from "@components/shared/DetailPage/DetailPage";
+import { DeleteSection, DetailHeader, SaveBar } from "@components/shared/DetailPage/DetailPage";
+import { deleteConsequence } from "@utils/deleteConsequences";
 import { failureMessage, maxLengthProblem, problemsOf, requiredProblem } from "@utils/formValidation";
 
 type FarmFieldKey =
@@ -113,12 +112,6 @@ const FarmPage = () => {
         `proxy/farmcalendar/api/v1/FarmParcels/?format=json`,
         { method: 'GET' },
     );
-
-    const { dialogProps, showDialog } = useDialog();
-
-    const handleCloseDialog = () => {
-        dialogProps.onClose();
-    };
 
     const { snackbarState, showSnackbar, closeSnackbar } = useSnackbar();
 
@@ -235,13 +228,7 @@ const FarmPage = () => {
             {
                 !loading && !error &&
                 <Box display={'flex'} flexDirection={'column'} gap={2}>
-                    <DetailHeader
-                        title={title || 'Farm'}
-                        thing="farm"
-                        canDelete={canDelete}
-                        busy={deleteLoading || editLoading}
-                        onDelete={() => showDialog({ title: `Delete farm "${title}"?`, variant: 'yes-no', children: <></> })}
-                    />
+                    <DetailHeader title={title || 'Farm'} />
                     <Card>
                         <CardContent>
                             <Stack direction={'column'} spacing={2} >
@@ -365,9 +352,16 @@ const FarmPage = () => {
                             </Grid>
                         )}
                     </Box>
+                    <DeleteSection
+                        thing="farm"
+                        name={title}
+                        consequence={deleteConsequence('farm', parcelsLoading || parcelsError ? undefined : farmParcels.length)}
+                        onConfirm={handleDelete}
+                        canDelete={canDelete && !editLoading}
+                        busy={deleteLoading}
+                    />
                 </Box>
             }
-            <GenericDialog {...dialogProps} onClose={handleCloseDialog} onYes={handleDelete} />
             <GenericSnackbar
                 type={snackbarState.type}
                 message={snackbarState.message}

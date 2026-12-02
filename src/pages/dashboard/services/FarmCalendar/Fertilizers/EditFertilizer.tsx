@@ -6,9 +6,8 @@ import { Box, Button, Card, CardContent, Skeleton, Stack, TextField } from "@mui
 import { useEffect, useState } from "react";
 import { useNavigate, useOutletContext, useParams } from "react-router-dom";
 import SaveIcon from '@mui/icons-material/Save';
-import GenericDialog from "@components/shared/GenericDialog/GenericDialog";
-import { DetailHeader, SaveBar } from "@components/shared/DetailPage/DetailPage";
-import useDialog from "@hooks/useDialog";
+import { DeleteSection, DetailHeader, SaveBar } from "@components/shared/DetailPage/DetailPage";
+import { deleteConsequence } from "@utils/deleteConsequences";
 import { ServiceContextType } from "@layouts/services/FarmCalendarLayout";
 import { failureMessage } from "@utils/formValidation";
 import { useNpkConcentration } from "@hooks/useApiFields";
@@ -45,7 +44,6 @@ const EditFertilizerPage = () => {
     );
 
     const { snackbarState, showSnackbar, closeSnackbar } = useSnackbar();
-    const { dialogProps, showDialog } = useDialog();
     const navigate = useNavigate();
 
     useEffect(() => { fetchData(); }, []);
@@ -106,13 +104,7 @@ const EditFertilizerPage = () => {
             {loading && <Skeleton variant="rectangular" height={48} />}
             {!(loading || error) && fertilizer && (
                 <Box display={'flex'} flexDirection={'column'} gap={2}>
-                    <DetailHeader
-                        title={fertilizer.hasCommercialName || 'Fertiliser'}
-                        thing="fertiliser"
-                        canDelete={canDelete}
-                        busy={deleteLoading || patchLoading}
-                        onDelete={() => showDialog({ title: `Delete fertiliser "${fertilizer.hasCommercialName}"?`, variant: 'yes-no', children: <></> })}
-                    />
+                    <DetailHeader title={fertilizer.hasCommercialName || 'Fertiliser'} />
                     <Card>
                         <CardContent>
                             <Stack direction={'column'} spacing={2}>
@@ -148,9 +140,16 @@ const EditFertilizerPage = () => {
                             Save changes
                         </Button>
                     </SaveBar>
+                    <DeleteSection
+                        thing="fertiliser"
+                        name={fertilizer.hasCommercialName || undefined}
+                        consequence={deleteConsequence('fertiliser')}
+                        onConfirm={handleDelete}
+                        canDelete={canDelete && !patchLoading}
+                        busy={deleteLoading}
+                    />
                 </Box>
             )}
-            <GenericDialog {...dialogProps} onYes={handleDelete} />
             <GenericSnackbar type={snackbarState.type} message={snackbarState.message} open={snackbarState.open} onClose={closeSnackbar} />
         </>
     );

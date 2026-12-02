@@ -1,5 +1,6 @@
 import GenericSnackbar from "@components/shared/GenericSnackbar/GenericSnackbar";
-import { DetailHeader, SaveBar } from "@components/shared/DetailPage/DetailPage";
+import { DeleteSection, DetailHeader, SaveBar } from "@components/shared/DetailPage/DetailPage";
+import { deleteConsequence } from "@utils/deleteConsequences";
 import useFetch from "@hooks/useFetch";
 import useSnackbar from "@hooks/useSnackbar";
 import { AgriculturalMachine } from "@models/AgriculturalMachine";
@@ -28,6 +29,7 @@ interface MachineOptionsResponse {
 const EditAgriculturalMachinePage = () => {
     const { actions } = useOutletContext<ServiceContextType>();
     const canEdit = actions.includes('edit');
+    const canDelete = actions.includes('delete');
 
     const { id } = useParams();
     const machineId = id ?? '';
@@ -51,6 +53,11 @@ const EditAgriculturalMachinePage = () => {
     const { fetchData: patchFetchData, response: patchResponse, error: patchError, loading: patchLoading } = useFetch<AgriculturalMachine>(
         `proxy/farmcalendar/api/v1/AgriculturalMachines/${machineId}/`,
         { method: 'PATCH' }
+    );
+
+    const { fetchData: deleteFetchData, response: deleteResponse, error: deleteError, loading: deleteLoading } = useFetch<boolean>(
+        `proxy/farmcalendar/api/v1/AgriculturalMachines/${machineId}/`,
+        { method: 'DELETE' }
     );
 
     const { snackbarState, showSnackbar, closeSnackbar } = useSnackbar();
@@ -82,6 +89,14 @@ const EditAgriculturalMachinePage = () => {
         if (patchResponse) navigate('/agricultural-machines');
     }, [patchResponse]);
 
+    useEffect(() => {
+        if (deleteError) showSnackbar('error', failureMessage("Couldn't delete the machine.", deleteError));
+    }, [deleteError]);
+
+    useEffect(() => {
+        if (deleteResponse) navigate('/agricultural-machines');
+    }, [deleteResponse]);
+
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
         const { name, value } = e.target;
         setFormData(prev => prev ? { ...prev, [name]: value } : undefined);
@@ -107,7 +122,7 @@ const EditAgriculturalMachinePage = () => {
             {loading && <Skeleton variant="rectangular" height={48} />}
             {!(loading || error) && formData && (
                 <Box display={'flex'} flexDirection={'column'} gap={2}>
-                    <DetailHeader title={(formData.name) || 'Machine'} thing="machine" />
+                    <DetailHeader title={(formData.name) || 'Machine'} />
                     <Card>
                         <CardContent>
                             <Stack direction={'column'} spacing={2}>
@@ -193,6 +208,14 @@ const EditAgriculturalMachinePage = () => {
                             Save changes
                         </Button>
                     </SaveBar>
+                    <DeleteSection
+                        thing="machine"
+                        name={formData.name || undefined}
+                        consequence={deleteConsequence('machine')}
+                        onConfirm={() => deleteFetchData()}
+                        canDelete={canDelete && !patchLoading}
+                        busy={deleteLoading}
+                    />
                 </Box>
             )}
             <GenericSnackbar

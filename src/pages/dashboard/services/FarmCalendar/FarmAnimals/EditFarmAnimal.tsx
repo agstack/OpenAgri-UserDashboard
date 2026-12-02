@@ -1,5 +1,6 @@
 import GenericSnackbar from "@components/shared/GenericSnackbar/GenericSnackbar";
-import { DetailHeader, SaveBar } from "@components/shared/DetailPage/DetailPage";
+import { DeleteSection, DetailHeader, SaveBar } from "@components/shared/DetailPage/DetailPage";
+import { deleteConsequence } from "@utils/deleteConsequences";
 import useFetch from "@hooks/useFetch";
 import useSnackbar from "@hooks/useSnackbar";
 import { FarmAnimalModel } from "@models/FarmAnimalModel";
@@ -23,6 +24,7 @@ interface AnimalOptionsResponse {
 const EditFarmAnimalPage = () => {
     const { actions } = useOutletContext<ServiceContextType>();
     const canEdit = actions.includes('edit');
+    const canDelete = actions.includes('delete');
 
     const { id } = useParams();
     const animalId = id ?? '';
@@ -43,6 +45,11 @@ const EditFarmAnimalPage = () => {
     const { fetchData: patchFetchData, response: patchResponse, error: patchError, loading: patchLoading } = useFetch<FarmAnimalModel>(
         `proxy/farmcalendar/api/v1/FarmAnimals/${animalId}/`,
         { method: 'PATCH' }
+    );
+
+    const { fetchData: deleteFetchData, response: deleteResponse, error: deleteError, loading: deleteLoading } = useFetch<boolean>(
+        `proxy/farmcalendar/api/v1/FarmAnimals/${animalId}/`,
+        { method: 'DELETE' }
     );
 
     const { snackbarState, showSnackbar, closeSnackbar } = useSnackbar();
@@ -74,6 +81,14 @@ const EditFarmAnimalPage = () => {
         if (patchResponse) navigate('/farm-animals');
     }, [patchResponse]);
 
+    useEffect(() => {
+        if (deleteError) showSnackbar('error', failureMessage("Couldn't delete the animal.", deleteError));
+    }, [deleteError]);
+
+    useEffect(() => {
+        if (deleteResponse) navigate('/farm-animals');
+    }, [deleteResponse]);
+
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
         const { name, value } = e.target;
         setFormData(prev => prev ? { ...prev, [name]: value } : undefined);
@@ -103,7 +118,7 @@ const EditFarmAnimalPage = () => {
             {loading && <Skeleton variant="rectangular" height={48} />}
             {!(loading || error) && formData && (
                 <Box display={'flex'} flexDirection={'column'} gap={2}>
-                    <DetailHeader title={(formData.name || formData.nationalID || formData.species) || 'Animal'} thing="animal" />
+                    <DetailHeader title={(formData.name || formData.nationalID || formData.species) || 'Animal'} />
                     <Card>
                         <CardContent>
                             <Stack direction={'column'} spacing={2}>
@@ -200,6 +215,14 @@ const EditFarmAnimalPage = () => {
                             Save changes
                         </Button>
                     </SaveBar>
+                    <DeleteSection
+                        thing="animal"
+                        name={formData.name || formData.nationalID || formData.species || undefined}
+                        consequence={deleteConsequence('animal')}
+                        onConfirm={() => deleteFetchData()}
+                        canDelete={canDelete && !patchLoading}
+                        busy={deleteLoading}
+                    />
                 </Box>
             )}
             <GenericSnackbar

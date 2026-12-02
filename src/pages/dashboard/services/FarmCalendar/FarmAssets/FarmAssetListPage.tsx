@@ -6,6 +6,8 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import GenericSortableTable from "@components/shared/GenericSortableTable/GenericSortableTable";
 import { HeadCell } from "@components/shared/GenericSortableTable/GenericSortableTable.types";
 import GenericDialog from "@components/shared/GenericDialog/GenericDialog";
+import DeleteWarning from "@components/shared/GenericDialog/DeleteWarning";
+import { deleteConsequence, isDeletableThing } from "@utils/deleteConsequences";
 import LoadError from "@components/shared/LoadError/LoadError";
 import { AddPanel, ListCount, ListToolbar, matchesSearch, useParcelScope } from "@components/shared/ListPage/ListPage";
 import useFetch from "@hooks/useFetch";
@@ -131,7 +133,7 @@ function FarmAssetListPage<M extends AssetModel>({ endpoint, singular, plural, d
                                 onClick={(e) => {
                                     e.stopPropagation();
                                     setPendingDelete({ id: row.id, label: row.name });
-                                    showDialog({ title: `Delete ${singular} "${row.name}"?`, variant: 'yes-no', children: <></> });
+                                    showDialog({ title: `Delete ${singular} "${row.name}"?`, variant: 'yes-no', confirmLabel: `Delete ${singular}`, children: <DeleteWarning consequence={isDeletableThing(singular) ? deleteConsequence(singular) : undefined} /> });
                                 }}>
                                 <DeleteIcon fontSize="small" />
                             </IconButton>
