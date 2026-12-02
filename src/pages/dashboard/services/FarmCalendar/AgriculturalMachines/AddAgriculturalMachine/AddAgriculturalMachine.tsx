@@ -14,6 +14,8 @@ import {
     AddAgriculturalMachineProps, EMPTY_MACHINE_TEXT, MachineField, MachineTextValues, machineBody, machineProblems,
 } from "./AddAgriculturalMachine.types";
 import { useSession } from "@contexts/SessionContext";
+import useApiFields from "@hooks/useApiFields";
+import MachineTypeField from "@components/shared/MachineTypeField/MachineTypeField";
 
 interface MachineChoice { value: number; display_name: string }
 interface MachineOptionsResponse {
@@ -28,7 +30,12 @@ const AddAgriculturalMachine: React.FC<AddAgriculturalMachineProps> = ({ onActio
     const [purchaseDate, setPurchaseDate] = useState<Dayjs | null>(dayjs());
     const [selectedParcel, setSelectedParcel] = useState<string>(preselectedParcelId);
     const [statusStr, setStatusStr] = useState<string>('1');
+    const [machineType, setMachineType] = useState('');
     const [showErrors, setShowErrors] = useState(false);
+
+    // The type is asked only once the Farm Calendar in use has machine types.
+    const typeChoices = useApiFields('AgriculturalMachines')?.machine_type?.choices ?? [];
+    const hasTypes = typeChoices.length > 0;
 
     const { fetchData, response, error, loading } = useFetch<AgriculturalMachine>(
         'proxy/farmcalendar/api/v1/AgriculturalMachines/',
@@ -44,6 +51,7 @@ const AddAgriculturalMachine: React.FC<AddAgriculturalMachineProps> = ({ onActio
             setPurchaseDate(dayjs());
             setSelectedParcel(preselectedParcelId);
             setStatusStr('1');
+            setMachineType('');
             setShowErrors(false);
             onAction?.();
         }
@@ -58,7 +66,7 @@ const AddAgriculturalMachine: React.FC<AddAgriculturalMachineProps> = ({ onActio
         setFormData(prev => ({ ...prev, [name]: value }));
     };
 
-    const { missing, invalid, ok } = machineProblems(formData, purchaseDate, selectedParcel);
+    const { missing, invalid, ok } = machineProblems(formData, purchaseDate, selectedParcel, hasTypes ? machineType : undefined);
     // "Required." waits for the first save attempt; wrong values show as soon as they are typed.
     const problemFor = (k: MachineField) => invalid[k] ?? (showErrors ? missing[k] : undefined);
     const fieldProps = (k: MachineField) => ({ error: Boolean(problemFor(k)), helperText: problemFor(k) });
@@ -69,12 +77,15 @@ const AddAgriculturalMachine: React.FC<AddAgriculturalMachineProps> = ({ onActio
             showSnackbar('error', 'Check the highlighted fields.');
             return;
         }
-        fetchData({ body: machineBody(formData, { purchaseDate, parcel: selectedParcel, status: statusStr }) });
+        fetchData({ body: machineBody(formData, { purchaseDate, parcel: selectedParcel, status: statusStr, machineType: hasTypes ? machineType : undefined }) });
     };
 
     return (
         <Box display={'flex'} flexDirection={'column'} gap={2}>
             <Stack direction={'column'} spacing={2}>
+                {hasTypes && (
+                    <MachineTypeField value={machineType} onChange={setMachineType} choices={typeChoices} {...fieldProps('machineType')} />
+                )}
                 <TextField
                     fullWidth margin="normal" label="Name" name="name" required
                     value={formData.name} onChange={handleChange}

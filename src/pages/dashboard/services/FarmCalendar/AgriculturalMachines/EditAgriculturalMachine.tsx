@@ -13,6 +13,9 @@ import dayjs, { Dayjs } from "dayjs";
 import GenericSelect from "@components/shared/GenericSelect/GenericSelect";
 import { ServiceContextType } from "@layouts/services/FarmCalendarLayout";
 import { failureMessage } from "@utils/formValidation";
+import useApiFields from "@hooks/useApiFields";
+import MachineTypeField from "@components/shared/MachineTypeField/MachineTypeField";
+import { UNSPECIFIED_TYPE } from "@utils/machineTypes";
 import {
     EMPTY_MACHINE_TEXT, MachineField, MachineTextValues, machineBody, machineProblems, machineTextFrom,
 } from "./AddAgriculturalMachine/AddAgriculturalMachine.types";
@@ -33,7 +36,12 @@ const EditAgriculturalMachinePage = () => {
     const [purchaseDate, setPurchaseDate] = useState<Dayjs | null>(null);
     const [selectedParcel, setSelectedParcel] = useState<string>('');
     const [statusStr, setStatusStr] = useState<string>('1');
+    const [machineType, setMachineType] = useState('');
     const [showErrors, setShowErrors] = useState(false);
+
+    // The type is asked only once the Farm Calendar in use has machine types.
+    const typeChoices = useApiFields('AgriculturalMachines')?.machine_type?.choices ?? [];
+    const hasTypes = typeChoices.length > 0;
 
     const { fetchData, loading, response, error } = useFetch<AgriculturalMachine>(
         `proxy/farmcalendar/api/v1/AgriculturalMachines/${machineId}/?format=json`,
@@ -63,6 +71,8 @@ const EditAgriculturalMachinePage = () => {
             setFormData(machineTextFrom(response));
             setPurchaseDate(response.purchase_date ? dayjs(response.purchase_date) : null);
             setStatusStr(String(response.status ?? 1));
+            // A machine saved before there were types has none yet: the form asks for one.
+            setMachineType(response.machine_type && response.machine_type !== UNSPECIFIED_TYPE ? response.machine_type : '');
             const parcelId = response.hasAgriParcel?.["@id"]?.split(':').pop() ?? '';
             setSelectedParcel(parcelId);
         }
@@ -77,7 +87,7 @@ const EditAgriculturalMachinePage = () => {
         setFormData(prev => prev ? { ...prev, [name]: value } : undefined);
     };
 
-    const { missing, invalid, ok } = machineProblems(formData ?? EMPTY_MACHINE_TEXT, purchaseDate, selectedParcel);
+    const { missing, invalid, ok } = machineProblems(formData ?? EMPTY_MACHINE_TEXT, purchaseDate, selectedParcel, hasTypes ? machineType : undefined);
     // "Required." waits for the first save attempt; wrong values show as soon as they are typed.
     const problemFor = (k: MachineField) => invalid[k] ?? (showErrors ? missing[k] : undefined);
     const fieldProps = (k: MachineField) => ({ error: Boolean(problemFor(k)), helperText: problemFor(k) });
@@ -89,7 +99,7 @@ const EditAgriculturalMachinePage = () => {
             showSnackbar('error', 'Check the highlighted fields.');
             return;
         }
-        patchFetchData({ body: machineBody(formData, { purchaseDate, parcel: selectedParcel, status: statusStr }) });
+        patchFetchData({ body: machineBody(formData, { purchaseDate, parcel: selectedParcel, status: statusStr, machineType: hasTypes ? machineType : undefined }) });
     };
 
     return (
@@ -101,6 +111,9 @@ const EditAgriculturalMachinePage = () => {
                     <Card>
                         <CardContent>
                             <Stack direction={'column'} spacing={2}>
+                                {hasTypes && (
+                                    <MachineTypeField value={machineType} onChange={setMachineType} choices={typeChoices} readOnly={!canEdit} {...fieldProps('machineType')} />
+                                )}
                                 <TextField
                                     slotProps={{ input: { readOnly: !canEdit } }}
                                     fullWidth margin="normal" label="Name" name="name" required

@@ -11,6 +11,8 @@ export interface AgriculturalMachine {
     manufacturer: string;
     model: string;
     seria_number: string;
+    /** From Farm Calendar versions with machine types; "unspecified" for machines saved before. */
+    machine_type?: string;
     status: number;
     invalidatedAtTime: string;
     dateCreated: string;
