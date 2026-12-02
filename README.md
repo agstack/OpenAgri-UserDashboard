@@ -111,7 +111,7 @@ User-scoped caches (`oa-user-*`) are wiped on sign-out to prevent cross-user dat
 An `OfflineChip` appears in the toolbar whenever `navigator.onLine` reports offline, with a tooltip explaining that data shown may be stale and submissions will fail.
 
 ### Preparing for offline use
-Before going somewhere without signal, *Prepare for offline use* (the download icon in the header, or the account menu) saves on the device, for the parcels picked: the farm lists (farms, parcels, crops, animals, machinery, fertilisers, pesticides, activity types and observations), the activities in the chosen months, and the weather, spray and drone flight forecasts. These are then shown when there is no network.
+Before going somewhere without signal, *Prepare for offline use* (the download icon in the header, or the account menu) saves on the device, for the parcels picked: the farm lists (farms, parcels, crops, animals, machinery, activity types and observations), the activities in the chosen months, and the weather, spray and drone flight forecasts. These are then shown when there is no network. The fertiliser and pesticide catalogues are not downloaded, as they can hold tens of thousands of entries.
 
 > **Note:** Installing requires a secure context — HTTPS, or `localhost` during local development. Plain `http://<ip>` over the LAN will not offer installation.
 

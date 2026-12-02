@@ -1,13 +1,17 @@
 import dayjs from "dayjs";
 
+/**
+ * Lists the offline pages read, downloaded whole. The fertiliser and pesticide catalogues are left
+ * out: they can hold tens of thousands of entries (about 40,000 fertilisers on one server), and the
+ * pages never read the whole list back (the catalogue pages ask for one page at a time, the pickers
+ * search and fetch a saved choice on its own).
+ */
 const GLOBAL_ENDPOINTS = [
     'proxy/farmcalendar/api/v1/FarmCalendarActivityTypes/?format=json',
     'proxy/farmcalendar/api/v1/Farm/?format=json',
     'proxy/farmcalendar/api/v1/FarmParcels/?format=json',
     'proxy/farmcalendar/api/v1/FarmAnimals/?format=json',
     'proxy/farmcalendar/api/v1/AgriculturalMachines/?format=json',
-    'proxy/farmcalendar/api/v1/Pesticides/?format=json',
-    'proxy/farmcalendar/api/v1/Fertilizers/?format=json',
     'proxy/farmcalendar/api/v1/Observations/?format=json',
     'proxy/pdm/api/v1/crop/',
     'proxy/pdm/api/v1/disease/',
