@@ -1,6 +1,7 @@
 import FarmAssetListPage from "../FarmAssets/FarmAssetListPage";
 import { FarmCropModel } from "@models/FarmCrop";
 import AddFarmCrop from "./AddFarmCrop/AddFarmCrop";
+import { capitalise } from "@utils/text";
 
 const kcText = (c: FarmCropModel) => [['initial', c.kc_init], ['mid', c.kc_mid], ['late', c.kc_end]]
     .filter(([, v]) => v != null && v !== '')
@@ -16,8 +17,9 @@ const FarmCropsPage = () => (
         AddForm={AddFarmCrop}
         searchPlaceholder="Search by crop, species, stage or parcel"
         toRow={(c) => ({
-            name: c.name,
-            species: [c.cropSpecies?.name, c.cropSpecies?.variety].filter(Boolean).join(' · '),
+            // Shown with a capital ("potato" → "Potato"); the stored names are left as they are.
+            name: capitalise(c.name),
+            species: [capitalise(c.cropSpecies?.name), capitalise(c.cropSpecies?.variety)].filter(Boolean).join(' · '),
             growth_stage: c.growth_stage ?? '',
             kc: kcText(c),
         })}

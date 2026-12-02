@@ -26,6 +26,7 @@ import { useSession } from "@contexts/SessionContext";
 import { useNotify } from "@contexts/NotificationContext";
 import SearchableSelect from "@components/shared/SearchableSelect/SearchableSelect";
 import UnitField from "@components/shared/UnitField/UnitField";
+import { capitalise } from "@utils/text";
 
 const REQUIRED_KEYS_BY_TYPE: Record<string, Set<string>> = {
     AddRawMaterialOperation: new Set([
@@ -704,7 +705,7 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                         label='Crop'
                         selectedValue={selectedAgriCrop}
                         setSelectedValue={setSelectedAgriCrop}
-                        getOptionLabel={item => `${item.name} - ${item.cropSpecies.name} - ${item.growth_stage}`}
+                        getOptionLabel={item => [capitalise(item.name), capitalise(item.cropSpecies?.name), item.growth_stage].filter(Boolean).join(' · ')}
                         getOptionValue={item => item["@id"].split(':')[3]}
                         required={isReq('hasAgriCrop')}
                         error={showErrors && (isReq('hasAgriCrop') && !selectedAgriCrop)}

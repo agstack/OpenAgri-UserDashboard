@@ -11,6 +11,7 @@ import SaveIcon from '@mui/icons-material/Save';
 import GenericSelect from "@components/shared/GenericSelect/GenericSelect";
 import { ServiceContextType } from "@layouts/services/FarmCalendarLayout";
 import { failureMessage } from "@utils/formValidation";
+import { capitalise } from "@utils/text";
 import { CropField, CropFormValues, EMPTY_CROP_FORM, cropBody, cropFormFrom, cropProblems } from "./AddFarmCrop/AddFarmCrop.types";
 
 interface CropChoice { value: number; display_name: string }
@@ -90,7 +91,7 @@ const EditFarmCropPage = () => {
             {loading && <Skeleton variant="rectangular" height={48} />}
             {!(loading || error) && formData && (
                 <Box display={'flex'} flexDirection={'column'} gap={2}>
-                    <DetailHeader title={(formData.name) || 'Crop'} thing="crop" />
+                    <DetailHeader title={capitalise(formData.name) || 'Crop'} thing="crop" />
                     <Card>
                         <CardContent>
                             <Stack direction={'column'} spacing={2}>

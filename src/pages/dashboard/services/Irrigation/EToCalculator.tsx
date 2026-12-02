@@ -17,6 +17,7 @@ import CalculateIcon from '@mui/icons-material/Calculate';
 import { useSession } from "@contexts/SessionContext";
 import GenericSelect from "@components/shared/GenericSelect/GenericSelect";
 import { FarmCropModel } from "@models/FarmCrop";
+import { capitalise } from "@utils/text";
 
 
 const STAGES = [
@@ -115,7 +116,7 @@ const EToCalculatorPage = () => {
                             helperText={Array.isArray(cropsResponse) && crops.length === 0 ? 'No crops are recorded for this parcel. Add one under My farm › Crops to see a crop\'s own water use.' : undefined}
                             selectedValue={selectedCropType}
                             setSelectedValue={setSelectedCropType}
-                            getOptionLabel={item => [item.name, item.cropSpecies?.name, item.growth_stage].filter(Boolean).join(' · ')}
+                            getOptionLabel={item => [capitalise(item.name), capitalise(item.cropSpecies?.name), item.growth_stage].filter(Boolean).join(' · ')}
                             getOptionValue={cropId}
                         />
                         <GenericSelect<{ value: string; label: string }, { value: string; label: string }[]>
