@@ -51,18 +51,22 @@ export const ListToolbar = ({ search, scope, add }: ListToolbarProps) => (
         )}
         <Box sx={{ flex: 1, display: { xs: 'none', sm: 'block' } }} />
         {scope && scope.parcelName && (
-            <ToggleButtonGroup
-                exclusive
-                size="small"
-                value={scope.value}
-                onChange={(_, value: ParcelScope | null) => value && scope.onChange(value)}
-                aria-label="Which parcels to show"
-            >
-                <ToggleButton value="parcel" sx={{ maxWidth: 220, textTransform: 'none' }}>
-                    <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{scope.parcelName}</Box>
-                </ToggleButton>
-                <ToggleButton value="all" sx={{ textTransform: 'none', whiteSpace: 'nowrap' }}>All parcels</ToggleButton>
-            </ToggleButtonGroup>
+            // "Show:" says it only filters the list; adding something still asks for its parcel.
+            <Stack direction="row" spacing={1} alignItems="center">
+                <Typography variant="body2" color="text.secondary" aria-hidden>Show:</Typography>
+                <ToggleButtonGroup
+                    exclusive
+                    size="small"
+                    value={scope.value}
+                    onChange={(_, value: ParcelScope | null) => value && scope.onChange(value)}
+                    aria-label="Which parcels to show"
+                >
+                    <ToggleButton value="parcel" sx={{ maxWidth: 220, textTransform: 'none' }}>
+                        <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{scope.parcelName}</Box>
+                    </ToggleButton>
+                    <ToggleButton value="all" sx={{ textTransform: 'none', whiteSpace: 'nowrap' }}>All parcels</ToggleButton>
+                </ToggleButtonGroup>
+            </Stack>
         )}
         {add && (
             <Button
