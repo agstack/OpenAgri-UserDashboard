@@ -2,26 +2,46 @@ import { useMemo } from "react";
 import { Box, Stack, Typography, useMediaQuery, useTheme } from "@mui/material";
 import { LineChart } from "@mui/x-charts/LineChart";
 import { ChartsReferenceLine } from "@mui/x-charts/ChartsReferenceLine";
-import { useDrawingArea, useYScale } from "@mui/x-charts/hooks";
+import { useDrawingArea, useXScale, useYScale } from "@mui/x-charts/hooks";
 import dayjs from "dayjs";
 import utc from "dayjs/plugin/utc";
 import { DatasetResponse, DatasetRow } from "@models/SoilMoisture";
+import StatusChip, { StatusLevel } from "@components/shared/StatusChip/StatusChip";
 
 dayjs.extend(utc);
 
-/** Shallow to deep, light to dark: the order reads from the colours. */
-const DEPTHS = [
-    { key: 'soil_moisture_10', cm: 10, color: '#4A8BD4' },
-    { key: 'soil_moisture_20', cm: 20, color: '#2F72C0' },
-    { key: 'soil_moisture_30', cm: 30, color: '#2B64A8' },
-    { key: 'soil_moisture_40', cm: 40, color: '#1F4C82' },
-    { key: 'soil_moisture_50', cm: 50, color: '#173B66' },
-    { key: 'soil_moisture_60', cm: 60, color: '#0F2A4A' },
-] as const;
+const DEPTHS = [10, 20, 30, 40, 50, 60].map((cm) => ({ key: `soil_moisture_${cm}`, cm }));
 
+/**
+ * Shallow to deep, light to dark. The depths a dataset has are spread over the whole ramp,
+ * so two depths get the lightest and the darkest blue rather than two neighbouring ones.
+ */
+const DEPTH_RAMP = ['#4A8BD4', '#2F72C0', '#2B64A8', '#1F4C82', '#173B66', '#0F2A4A'];
+const depthColour = (index: number, count: number) =>
+    count === 1 ? '#2B64A8' : DEPTH_RAMP[Math.round((index * (DEPTH_RAMP.length - 1)) / (count - 1))];
+
+const TEXT_COLOR = '#505B66';
 const THRESHOLD_COLOR = '#505B66';
-const IRRIGATION_COLOR = '#505B66';
+const IRRIGATION_COLOR = '#1D6FA8'; // the calendar's irrigation colour
 const BAND_COLOR = '#FDF0DC';
+
+type Zone = 'belowWilting' | 'belowStress' | 'enough' | 'aboveCapacity';
+
+const ZONES: Record<Zone, { level: StatusLevel; chip: string }> = {
+    belowWilting: { level: 'bad', chip: 'Below wilting point' },
+    belowStress: { level: 'caution', chip: 'Below stress level' },
+    enough: { level: 'good', chip: 'Enough water' },
+    aboveCapacity: { level: 'info', chip: 'Above field capacity' },
+};
+
+interface Thresholds { capacity: number; stress: number; wilting: number }
+
+/** Where a reading (in %) sits against the soil's thresholds (in %). */
+const zoneOf = (value: number, t: Thresholds): Zone =>
+    value < t.wilting ? 'belowWilting' : value < t.stress ? 'belowStress' : value > t.capacity ? 'aboveCapacity' : 'enough';
+
+const percent = (fraction: number) => `${Math.round(fraction * 100)}%`;
+const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
 /** Shades the band between two moisture levels (here: wilting point and stress level). */
 const ShadedBand = ({ from, to }: { from: number; to: number }) => {
@@ -32,113 +52,291 @@ const ShadedBand = ({ from, to }: { from: number; to: number }) => {
     return <rect x={left} y={top} width={width} height={height} fill={BAND_COLOR} style={{ mixBlendMode: 'multiply' }} />;
 };
 
-const percent = (fraction: number) => `${Math.round(fraction * 100)}%`;
+/** A water drop, its tip at (x, y), 8 px wide and 12 px tall. */
+const dropPath = (x: number, y: number) =>
+    `M ${x} ${y} C ${x + 1} ${y + 3} ${x + 4} ${y + 5} ${x + 4} ${y + 8} A 4 4 0 0 1 ${x - 4} ${y + 8} C ${x - 4} ${y + 5} ${x - 1} ${y + 3} ${x} ${y} Z`;
+
+/** Irrigation days as drops above the plot, with a faint line down to the readings. */
+const IrrigationMarks = ({ days }: { days: dayjs.Dayjs[] }) => {
+    const { top, height } = useDrawingArea();
+    const x = useXScale();
+    return (
+        <g>
+            {days.map((day) => {
+                const cx = x(day.toDate()) as number;
+                if (!Number.isFinite(cx)) return null;
+                return (
+                    <g key={day.valueOf()}>
+                        <line x1={cx} x2={cx} y1={top} y2={top + height} stroke={IRRIGATION_COLOR} strokeOpacity={0.22} strokeWidth={1} shapeRendering="crispEdges" />
+                        <path d={dropPath(cx, top - 15)} fill={IRRIGATION_COLOR}>
+                            <title>{`High-dose irrigation (estimated), ${day.format('D MMM YYYY')}`}</title>
+                        </path>
+                    </g>
+                );
+            })}
+        </g>
+    );
+};
+
+interface MarginLabel { value: number; text: string; color: string; width: number; dash?: string }
+
+/**
+ * Names in the right margin, where nothing else is drawn: each depth at the end of its line and
+ * each threshold at the end of its line. Labels that would touch are moved apart, and a short
+ * stub in the line's own style joins each label to its line.
+ */
+const MarginLabels = ({ items }: { items: MarginLabel[] }) => {
+    const { left, width, top, height } = useDrawingArea();
+    const y = useYScale();
+    const gap = 15;
+    const placed = items
+        .map((item) => ({ ...item, from: y(item.value) as number }))
+        .filter((item) => Number.isFinite(item.from))
+        .sort((a, b) => a.from - b.from)
+        .map((item) => ({ ...item, at: item.from }));
+    for (let i = 1; i < placed.length; i++) placed[i].at = Math.max(placed[i].at, placed[i - 1].at + gap);
+    const bottom = top + height;
+    if (placed.length && placed[placed.length - 1].at > bottom) {
+        placed[placed.length - 1].at = bottom;
+        for (let i = placed.length - 2; i >= 0; i--) placed[i].at = Math.min(placed[i].at, placed[i + 1].at - gap);
+    }
+    const x0 = left + width;
+    return (
+        <g>
+            {placed.map((item) => (
+                <g key={item.text}>
+                    <path
+                        d={`M ${x0} ${item.from} L ${x0 + 6} ${item.from} L ${x0 + 10} ${item.at} L ${x0 + 14} ${item.at}`}
+                        fill="none"
+                        stroke={item.color}
+                        strokeWidth={item.width}
+                        strokeDasharray={item.dash}
+                    />
+                    <text x={x0 + 18} y={item.at} dominantBaseline="central" fontSize={12} fontWeight={600} fill={TEXT_COLOR}>
+                        {item.text}
+                    </text>
+                </g>
+            ))}
+        </g>
+    );
+};
+
+/** A small line sample for the key above the chart. */
+const LineSwatch = ({ color, width = 2, dash }: { color: string; width?: number; dash?: string }) => (
+    <svg width="18" height="10" aria-hidden="true" style={{ flex: 'none' }}>
+        <line x1="1" x2="17" y1="5" y2="5" stroke={color} strokeWidth={width} strokeDasharray={dash} />
+    </svg>
+);
+
+const KeyItem = ({ swatch, label }: { swatch: React.ReactNode; label: string }) => (
+    <Stack direction="row" spacing={0.75} alignItems="center" component="li">
+        {swatch}
+        <Typography variant="body2" component="span">{label}</Typography>
+    </Stack>
+);
 
 /**
  * Soil moisture per depth over time, with the soil type's thresholds and the estimated
- * high-dose irrigation days, exactly as the irrigation service returns them.
+ * high-dose irrigation days, exactly as the irrigation service returns them. Above the chart,
+ * in words: where the latest readings stand, and how often the soil was too dry or too wet.
  */
 const SoilMoistureChart = ({ data, soilChosen = false }: { data: DatasetResponse; soilChosen?: boolean }) => {
     const theme = useTheme();
     const isPhone = useMediaQuery(theme.breakpoints.down('sm'));
 
-    const { dates, series, latest } = useMemo(() => {
+    const thresholds: Thresholds = {
+        capacity: data.field_capacity * 100,
+        stress: data.stress_level * 100,
+        wilting: data.wilting_point * 100,
+    };
+
+    const { dates, series, latest, days, range } = useMemo(() => {
         const points = [...data.data_points].sort((a, b) => dayjs.utc(a.date).valueOf() - dayjs.utc(b.date).valueOf());
-        const dateList = points.map((p) => dayjs.utc(p.date).toDate());
         // A 0 means "no reading" in these datasets; it is left out rather than drawn as dry soil.
         const valueOf = (p: DatasetRow, key: string) => {
             const v = Number(p[key]);
             return Number.isFinite(v) && v !== 0 ? v : null;
         };
-        const withData = DEPTHS
+        const present = DEPTHS
             .map((depth) => ({ ...depth, values: points.map((p) => valueOf(p, depth.key)) }))
             .filter((depth) => depth.values.some((v) => v !== null));
-        const last = points.length ? points[points.length - 1] : undefined;
+        const withColours = present.map((depth, i) => ({ ...depth, color: depthColour(i, present.length) }));
+
+        // Each calendar day with readings, and the zones its readings fell in at any depth.
+        const byDay = new Map<string, Zone[]>();
+        points.forEach((p, i) => {
+            const zones = withColours
+                .map((depth) => depth.values[i])
+                .filter((v): v is number => v !== null)
+                .map((v) => zoneOf(v, {
+                    capacity: data.field_capacity * 100, stress: data.stress_level * 100, wilting: data.wilting_point * 100,
+                }));
+            if (!zones.length) return;
+            const day = dayjs.utc(p.date).format('YYYY-MM-DD');
+            byDay.set(day, [...(byDay.get(day) ?? []), ...zones]);
+        });
+        const zoneDays = (zone: Zone) => [...byDay.values()].filter((zones) => zones.includes(zone)).length;
+
+        const allValues = withColours.flatMap((d) => d.values.filter((v): v is number => v !== null));
+        const last = [...points].reverse().find((p) => withColours.some((d) => valueOf(p, d.key) !== null));
+        const dayKeys = [...byDay.keys()];
         return {
-            dates: dateList,
-            series: withData,
+            dates: points.map((p) => dayjs.utc(p.date).toDate()),
+            series: withColours,
             latest: last && {
                 date: dayjs.utc(last.date),
-                readings: withData.map((d) => ({ cm: d.cm, value: valueOf(last, d.key) })).filter((r) => r.value !== null),
+                readings: withColours
+                    .map((d) => ({ cm: d.cm, value: valueOf(last, d.key) }))
+                    .filter((r): r is { cm: number; value: number } => r.value !== null),
             },
+            days: {
+                total: byDay.size,
+                first: dayKeys.length ? dayjs.utc(dayKeys[0]) : undefined,
+                last: dayKeys.length ? dayjs.utc(dayKeys[dayKeys.length - 1]) : undefined,
+                belowStress: [...byDay.values()].filter((zones) => zones.includes('belowStress') || zones.includes('belowWilting')).length,
+                belowWilting: zoneDays('belowWilting'),
+                aboveCapacity: zoneDays('aboveCapacity'),
+            },
+            range: allValues.reduce((r, v) => ({ low: Math.min(r.low, v), high: Math.max(r.high, v) }), { low: Infinity, high: -Infinity }),
         };
     }, [data]);
 
-    const thresholds = [
-        { label: 'Field capacity', value: data.field_capacity * 100, dash: undefined },
-        { label: 'Stress level', value: data.stress_level * 100, dash: '6 4' },
-        { label: 'Wilting point', value: data.wilting_point * 100, dash: '2 3' },
-    ];
     const irrigationDays = data.high_dose_irrigation_days.map((d) => dayjs.utc(d));
 
     if (series.length === 0) {
         return <Typography color="text.secondary">This dataset has no soil moisture readings.</Typography>;
     }
 
+    // Start the scale a little below the wilting point or the lowest reading, not at 0, so the
+    // thresholds and the dips get the room; the axis shows where it starts.
+    const yMin = Math.max(0, Math.floor((Math.min(range.low, thresholds.wilting) - 2) / 5) * 5);
+    const yMax = Math.ceil((Math.max(range.high, thresholds.capacity) + 1) / 5) * 5;
+
+    const thresholdLines = [
+        { name: 'Field capacity', value: thresholds.capacity, dash: undefined },
+        { name: 'Stress level', value: thresholds.stress, dash: '6 4' },
+        { name: 'Wilting point', value: thresholds.wilting, dash: '2 3' },
+    ];
+    const lastValueOf = (values: (number | null)[]) => [...values].reverse().find((v): v is number => v !== null);
+    const marginLabels: MarginLabel[] = [
+        ...thresholdLines.map((t) => ({
+            value: t.value,
+            text: isPhone ? `${Math.round(t.value)}%` : `${t.name} ${Math.round(t.value)}%`,
+            color: THRESHOLD_COLOR,
+            width: 1.5,
+            dash: t.dash,
+        })),
+        ...series.flatMap((depth) => {
+            const value = lastValueOf(depth.values);
+            return value === undefined ? [] : [{ value, text: `${depth.cm} cm`, color: depth.color, width: 2 }];
+        }),
+    ];
+
+    const zonesNow = latest?.readings.map((r) => ({ ...r, zone: zoneOf(r.value, thresholds) })) ?? [];
+    const period = days.first && days.last ? ` (${days.first.format('D MMM')} – ${days.last.format('D MMM YYYY')})` : '';
+
     return (
         <Stack spacing={2}>
+            {zonesNow.length > 0 && latest && (
+                <Box>
+                    <Typography variant="subtitle1" component="h3" sx={{ fontWeight: 600, mb: 1 }}>
+                        Latest reading, {latest.date.format('D MMMM YYYY')}
+                    </Typography>
+                    <Stack direction="row" flexWrap="wrap" useFlexGap component="ul" sx={{ listStyle: 'none', p: 0, m: 0, columnGap: 2, rowGap: 0.5 }}>
+                        {zonesNow.map((r) => (
+                            <Stack key={r.cm} component="li" direction="row" spacing={1} alignItems="center">
+                                <Typography component="span"><strong>{r.cm} cm</strong> {r.value.toFixed(1)}%</Typography>
+                                <StatusChip level={ZONES[r.zone].level} label={ZONES[r.zone].chip} size="small" />
+                            </Stack>
+                        ))}
+                    </Stack>
+                    <Typography variant="body2" sx={{ mt: 1 }}>
+                        {days.belowStress === 0 && days.aboveCapacity === 0
+                            ? <>Over the {plural(days.total, 'day', 'days')} with readings{period}, the soil stayed between the stress level and field capacity at every depth.</>
+                            : <>
+                                Over the {plural(days.total, 'day', 'days')} with readings{period}, at one depth or more:
+                                {days.belowStress > 0 && <>
+                                    {' '}below the stress level on <strong>{plural(days.belowStress, 'day', 'days')}</strong>
+                                    {days.belowWilting > 0 && <> ({days.belowWilting} of them below the wilting point)</>}
+                                </>}
+                                {days.belowStress > 0 && days.aboveCapacity > 0 && ' and'}
+                                {days.aboveCapacity > 0 && <> above field capacity on <strong>{plural(days.aboveCapacity, 'day', 'days')}</strong></>}
+                                .
+                                {days.aboveCapacity > 0 && <> Above field capacity the soil can't hold the extra water, and it drains away.</>}
+                            </>}
+                    </Typography>
+                </Box>
+            )}
+
+            <Stack direction="row" flexWrap="wrap" useFlexGap component="ul" aria-label="Key" sx={{ listStyle: 'none', p: 0, m: 0, columnGap: 2, rowGap: 0.5 }}>
+                {series.map((depth) => (
+                    <KeyItem key={depth.key} swatch={<LineSwatch color={depth.color} />} label={`${depth.cm} cm`} />
+                ))}
+                {isPhone && thresholdLines.map((t) => (
+                    <KeyItem key={t.name} swatch={<LineSwatch color={THRESHOLD_COLOR} width={1.5} dash={t.dash} />} label={t.name} />
+                ))}
+                <KeyItem
+                    swatch={<svg width="18" height="12" aria-hidden="true" style={{ flex: 'none' }}><rect x="1" y="1" width="16" height="10" fill={BAND_COLOR} stroke="#E8D5B5" /></svg>}
+                    label="Stress band"
+                />
+                {irrigationDays.length > 0 && (
+                    <KeyItem
+                        swatch={<svg width="12" height="14" aria-hidden="true" style={{ flex: 'none' }}><path d={dropPath(6, 1)} fill={IRRIGATION_COLOR} /></svg>}
+                        label="High-dose irrigation (estimated)"
+                    />
+                )}
+            </Stack>
+
             <Box sx={{ width: '100%', minWidth: 0 }}>
                 <LineChart
                     height={isPhone ? 300 : 380}
-                    margin={{ left: 8, right: 28, top: 16, bottom: 8 }}
+                    margin={{ left: 8, right: isPhone ? 64 : 140, top: 22, bottom: 8 }}
                     grid={{ horizontal: true }}
+                    hideLegend
                     xAxis={[{
                         data: dates,
                         scaleType: 'time',
+                        // Start at the first reading and end at the last, not at rounded dates around them.
+                        domainLimit: 'strict',
                         valueFormatter: (value: Date, context) => context.location === 'tooltip'
                             ? dayjs.utc(value).format('ddd D MMMM YYYY')
                             : dayjs.utc(value).format('D MMM'),
                     }]}
-                    yAxis={[{ label: 'Soil moisture (%)', min: 0, width: 56 }]}
+                    yAxis={[{ label: 'Soil moisture (%)', min: yMin, max: yMax, width: 56 }]}
                     series={series.map((depth) => ({
                         id: depth.key,
                         label: `${depth.cm} cm`,
-                        data: depth.values.map((v) => (v === null ? null : v)),
+                        data: depth.values,
                         color: depth.color,
                         showMark: false,
                         connectNulls: true,
                         valueFormatter: (v: number | null) => (v === null ? 'no reading' : `${v.toFixed(1)}%`),
                     }))}
-                    slotProps={{ legend: { position: { vertical: 'top', horizontal: 'start' } } }}
                 >
-                    <ShadedBand from={data.wilting_point * 100} to={data.stress_level * 100} />
-                    {irrigationDays.map((day) => (
+                    <ShadedBand from={thresholds.wilting} to={thresholds.stress} />
+                    <IrrigationMarks days={irrigationDays} />
+                    {thresholdLines.map((t) => (
                         <ChartsReferenceLine
-                            key={day.valueOf()}
-                            x={day.toDate()}
-                            lineStyle={{ stroke: IRRIGATION_COLOR, strokeDasharray: '4 4', strokeWidth: 1, shapeRendering: 'crispEdges' }}
-                        />
-                    ))}
-                    {thresholds.map((t) => (
-                        <ChartsReferenceLine
-                            key={t.label}
+                            key={t.name}
                             y={t.value}
-                            label={`${t.label} ${Math.round(t.value)}%`}
-                            labelAlign="start"
                             lineStyle={{ stroke: THRESHOLD_COLOR, strokeWidth: 1.5, strokeDasharray: t.dash }}
-                            labelStyle={{ fontSize: 12, fill: THRESHOLD_COLOR, fontWeight: 600, stroke: '#FFFFFF', strokeWidth: 4, paintOrder: 'stroke', strokeLinejoin: 'round' }}
                         />
                     ))}
+                    <MarginLabels items={marginLabels} />
                 </LineChart>
             </Box>
 
             <Stack spacing={1}>
                 <Typography variant="body2">
                     <strong>{soilChosen ? 'Thresholds for the chosen soil type:' : 'Thresholds:'}</strong> field capacity {percent(data.field_capacity)} · stress level {percent(data.stress_level)} · wilting point {percent(data.wilting_point)}.
-                    {' '}The shaded band lies between the wilting point and the stress level.
+                    {' '}The stress band lies between the wilting point and the stress level.
                 </Typography>
                 <Typography variant="body2">
                     <strong>High-dose irrigation days (estimated):</strong>{' '}
                     {irrigationDays.length
-                        ? `${irrigationDays.length}, shown as dashed vertical lines: ${irrigationDays.map((d) => d.format('D MMM YYYY')).join(', ')}.`
+                        ? `${irrigationDays.length}, marked with drops above the chart: ${irrigationDays.map((d) => d.format('D MMM YYYY')).join(', ')}.`
                         : 'none in this dataset.'}
                 </Typography>
-                {latest && latest.readings.length > 0 && (
-                    <Typography variant="body2">
-                        <strong>Latest reading ({latest.date.format('D MMMM YYYY')}):</strong>{' '}
-                        {latest.readings.map((r) => `${r.cm} cm ${r.value!.toFixed(1)}%`).join(' · ')}.
-                    </Typography>
-                )}
             </Stack>
         </Stack>
     );

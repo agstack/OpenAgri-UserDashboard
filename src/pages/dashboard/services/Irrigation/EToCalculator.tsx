@@ -11,7 +11,7 @@ import { Box, Button, Card, CardContent, Typography } from "@mui/material";
 import dayjs, { Dayjs } from "dayjs";
 import { useEffect, useState } from "react";
 
-import { LineChart } from "@mui/x-charts";
+import { BarChart } from "@mui/x-charts";
 
 import CalculateIcon from '@mui/icons-material/Calculate';
 import { useSession } from "@contexts/SessionContext";
@@ -176,14 +176,19 @@ const EToCalculatorPage = () => {
                                 );
                             })()}
                             {chartData && Array.isArray(chartData) &&
-                                <LineChart
+                                // Bars, because each figure is one day's total (like rainfall), not a reading
+                                // that changes smoothly between days.
+                                <BarChart
                                     xAxis={[
                                         {
                                             dataKey: 'x',
-                                            scaleType: 'time',
+                                            scaleType: 'band',
+                                            categoryGapRatio: 0.5,
                                             valueFormatter: (value, context) => context.location === 'tooltip'
                                                 ? dayjs(value).format('dddd D MMMM YYYY')
                                                 : dayjs(value).format('D MMM'),
+                                            // Dates that would overlap are left out (the library's 'auto').
+                                            tickLabelInterval: 'auto',
                                         }
                                     ]}
                                     yAxis={[
@@ -198,11 +203,11 @@ const EToCalculatorPage = () => {
                                             dataKey: 'y',
                                             label: shownFor ? 'Crop water use' : 'ETo',
                                             color: '#2B64A8',
-                                            curve: 'linear',
                                             valueFormatter: (v: number | null) => (v === null ? 'no figure' : `${v.toFixed(1)} mm`)
                                         },
                                     ]}
                                     dataset={chartData}
+                                    borderRadius={4}
                                     margin={{ right: 24 }}
                                     grid={{ horizontal: true }}
                                     height={280}
