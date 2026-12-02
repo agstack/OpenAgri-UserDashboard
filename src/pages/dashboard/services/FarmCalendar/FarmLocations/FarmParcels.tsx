@@ -86,7 +86,8 @@ const FarmParcelsPage = () => {
             if (!parcelId) continue;
             const type = (crop.cropSpecies?.name || crop.name || '').trim();
             const entry = (byParcel[parcelId] ??= { types: [], search: [] });
-            if (type && !entry.types.some((t) => t.toLowerCase() === type.toLowerCase())) entry.types.push(type);
+            // Shown with a capital ("potato" → "Potato"); the stored name is left as it is.
+            if (type && !entry.types.some((t) => t.toLowerCase() === type.toLowerCase())) entry.types.push(type.charAt(0).toLocaleUpperCase() + type.slice(1));
             entry.search.push(type, crop.cropSpecies?.variety ?? '', crop.name ?? '');
         }
         return byParcel;
