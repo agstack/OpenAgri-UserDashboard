@@ -104,6 +104,20 @@ const placeCard = (
     }
 };
 
+/** The area that holds all these elements, or null when there are none. */
+const outline = (elements: HTMLElement[]): Area | null => {
+    if (!elements.length) return null;
+    const rects = elements.map((element) => element.getBoundingClientRect());
+    const left = Math.min(...rects.map((r) => r.left));
+    const top = Math.min(...rects.map((r) => r.top));
+    return {
+        left,
+        top,
+        width: Math.max(...rects.map((r) => r.right)) - left,
+        height: Math.max(...rects.map((r) => r.bottom)) - top,
+    };
+};
+
 const visuallyHidden = {
     position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap',
 } as const;
@@ -132,18 +146,18 @@ const GuidedTour = ({ onClose }: { onClose: (outcome: Outcome) => void }) => {
         if (next >= 0 && next < steps.length) setPosition({ id: steps[next].id, index: next });
     }, [steps]);
 
-    // Follow the element as the page moves (scrolling, resizing, the sidebar opening).
+    // Follow the elements as the page moves (scrolling, resizing, the sidebar opening).
     const [spot, setSpot] = useState<Area | null>(null);
     const [view, setView] = useState(() => ({ width: window.innerWidth, height: window.innerHeight }));
     useEffect(() => {
         if (!step) return;
-        let element = step.target?.() ?? null;
-        element?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        let elements = step.target?.() ?? [];
+        elements[0]?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
         let lastSeen = '';
         let frame = 0;
         const track = () => {
-            if (step.target && !isShown(element)) element = step.target();
-            const r = isShown(element) ? element.getBoundingClientRect() : null;
+            if (step.target && !elements.every(isShown)) elements = step.target();
+            const r = outline(elements.filter(isShown));
             const seen = `${r ? [r.left, r.top, r.width, r.height].join() : '-'}|${window.innerWidth}x${window.innerHeight}`;
             if (seen !== lastSeen) {
                 lastSeen = seen;
@@ -251,7 +265,7 @@ const GuidedTour = ({ onClose }: { onClose: (outcome: Outcome) => void }) => {
                                     <span aria-hidden>{index + 1} / {steps.length}</span>
                                 </Typography>
                             </Stack>
-                            <Typography id="tour-body" color="text.secondary" sx={{ mt: 1 }}>{step.body}</Typography>
+                            <Typography id="tour-body" color="text.secondary" sx={{ mt: 1, whiteSpace: 'pre-line' }}>{step.body}</Typography>
                         </Box>
                         {/* On a narrow phone the buttons may take two rows; their labels never break. */}
                         <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1, mt: 2.5, '& .MuiButton-root': { minHeight: 44, whiteSpace: 'nowrap' } }}>
