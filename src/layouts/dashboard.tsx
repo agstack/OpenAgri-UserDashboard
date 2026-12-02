@@ -12,7 +12,8 @@ import { Box } from '@mui/material';
 import { ParcelPickerProvider } from '@components/dashboard/ParcelPicker/ParcelPicker';
 import { GuidedTourProvider } from '@components/dashboard/GuidedTour/GuidedTour';
 import MobileBottomNav from '@components/dashboard/MobileBottomNav/MobileBottomNav';
-import { pageMetaFor } from '../navigation';
+import { canOpen, pageMetaFor } from '../navigation';
+import { NoAccessPage } from '@pages/errors/ErrorPages.tsx';
 import useFetch from '@hooks/useFetch';
 import { clearUserCaches } from '@utils/pwaCache';
 import { HttpError } from '@utils/httpError';
@@ -89,6 +90,8 @@ export default function DashLayout() {
 
   // Titles and breadcrumbs come from our menu, which knows groups such as "My farm".
   const pageMeta = useMemo(() => pageMetaFor(location.pathname), [location.pathname]);
+  // A page hidden from this account's menu can't be opened by typing its address either.
+  const allowed = canOpen(session, location.pathname);
 
   const callbackURL =
     `?callbackURL=${encodeURIComponent(location.pathname)}`;
@@ -125,7 +128,7 @@ export default function DashLayout() {
           {/* Extra space at the bottom on phones so the bottom bar never covers content. */}
           <Box sx={{ display: 'flex', flexDirection: 'column', flex: 1, pb: { xs: 9, md: 0 } }}>
             <PageContainer title={pageTitle ?? pageMeta.title} breadcrumbs={breadcrumbs ?? pageMeta.breadcrumbs}>
-              <Outlet context={{ setPageTitle, setBreadcrumbs }} />
+              {allowed ? <Outlet context={{ setPageTitle, setBreadcrumbs }} /> : <NoAccessPage />}
             </PageContainer>
             <Footer compact />
           </Box>

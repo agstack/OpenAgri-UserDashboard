@@ -37,6 +37,14 @@ export const NotFoundPage = () => (
     />
 );
 
+/** Shown instead of a page this account can't use (it isn't in the account's menu either). */
+export const NoAccessPage = () => (
+    <ErrorMessage
+        title="Not available to your account"
+        text="Your account doesn't have access to this page. If you need it, ask the person who manages your OpenAgri account."
+    />
+);
+
 /** Replaces React Router's developer error screen when a page fails to load or crashes. */
 export const RouteErrorPage = () => {
     const error = useRouteError();

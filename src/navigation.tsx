@@ -131,13 +131,14 @@ interface IndexedPage {
     title: string;
     group?: string;
     detailPrefixes: string[];
+    entry: MenuEntry;
 }
 
 const indexPages = (entries: MenuEntry[], base = '', group?: string): IndexedPage[] =>
     entries.flatMap((entry) => {
         const path = entry.segment ? `${base}/${entry.segment}` : base;
         if (entry.children) return indexPages(entry.children, path, entry.title);
-        return [{ path, title: entry.title, group, detailPrefixes: entry.detailPrefixes ?? [] }];
+        return [{ path, title: entry.title, group, detailPrefixes: entry.detailPrefixes ?? [], entry }];
     });
 
 const PAGES = indexPages(MENU);
@@ -150,15 +151,33 @@ export const pathOf = (entry: MenuEntry, parent?: MenuEntry): string =>
  * Title and breadcrumbs from the menu above (Toolpad would guess them from the URL,
  * which does not know about groups such as "My farm").
  */
+/** The menu page an address belongs to: the page itself, or the one it is a detail or sub page of. */
+const ownerOf = (pathname: string): IndexedPage | undefined => {
+    const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
+    return PAGES.find((p) => p.path === path)
+        ?? PAGES
+            .filter((p) => path.startsWith(`${p.path}/`) || p.detailPrefixes.some((prefix) => path.startsWith(`${prefix}/`)))
+            .sort((a, b) => b.path.length - a.path.length)[0];
+};
+
+/**
+ * Whether this account may open an address, by the same rules as the menu, so a page that is hidden
+ * from the menu can't be opened by typing its address either. Addresses outside the menu (Today, the
+ * phone menu, …) are always open. While the account's services aren't known yet nothing is blocked;
+ * GateKeeper still checks every request.
+ */
+export const canOpen = (session: Session | null, pathname: string): boolean => {
+    const owner = ownerOf(pathname);
+    return !owner || !session?.services || canUse(session, owner.entry);
+};
+
 export const pageMetaFor = (pathname: string): { title?: string; breadcrumbs: Breadcrumb[] } => {
     const exact = PAGES.find((p) => p.path === pathname);
     if (exact) {
         return { title: exact.title, breadcrumbs: exact.group ? [{ title: exact.group, path: '' }, { title: exact.title, path: exact.path }] : [] };
     }
     // A detail or sub page (e.g. one crop, or adding an activity): show where it belongs.
-    const owner = PAGES
-        .filter((p) => pathname.startsWith(`${p.path}/`) || p.detailPrefixes.some((prefix) => pathname.startsWith(`${prefix}/`)))
-        .sort((a, b) => b.path.length - a.path.length)[0];
+    const owner = ownerOf(pathname);
     if (owner) {
         return {
             title: undefined,
