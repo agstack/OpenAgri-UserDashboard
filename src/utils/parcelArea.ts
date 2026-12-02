@@ -47,13 +47,41 @@ export const inUnitText = (squareMetres: number, unit: AreaUnit): string =>
 /** Square metres as the value sent to Farm Calendar (at most two decimals). */
 export const squareMetresText = (squareMetres: number): string => stripZeros(squareMetres.toFixed(2));
 
-/** For reading: "18,374 m²", "1.84 ha". */
+/** For reading: "18,374 m²", "1.84 ha", "10.75 ha". */
 export const formatArea = (squareMetres: number, unit: AreaUnit): string => {
     const { label, squareMetres: per } = AREA_UNITS[unit];
     const value = squareMetres / per;
-    const digits = unit === 'm2' ? 0 : value < 10 ? 2 : 1;
-    return `${value.toLocaleString('en-GB', { maximumFractionDigits: digits })} ${label}`;
+    const digits = unit === 'm2' ? 0 : value < 100 ? 2 : 1;
+    // A tiny area keeps two significant digits instead of showing as "0 ha".
+    const options = value > 0 && value < 10 ** -digits ? { maximumSignificantDigits: 2 } : { maximumFractionDigits: digits };
+    return `${value.toLocaleString('en-GB', options)} ${label}`;
 };
 
 /** Whether two areas are the same for a farmer's purposes: within 1% (or 1 m²). */
 export const sameArea = (a: number, b: number): boolean => Math.abs(a - b) <= Math.max(1, 0.01 * Math.max(a, b));
+
+/**
+ * How far a saved area may be from its boundary before the dashboard points it out. A drawn boundary
+ * and an official figure often differ a little; more than this usually means one of them is wrong.
+ */
+const MISMATCH_SHARE = 0.1;
+const closeTo = (a: number, b: number) => Math.abs(a - b) <= MISMATCH_SHARE * Math.max(a, b);
+
+export type AreaMismatch =
+    /** The figure matches the boundary if it was meant in another unit (e.g. 10.75 typed for 10.75 ha). */
+    | { kind: 'unit'; unit: Exclude<AreaUnit, 'm2'>; squareMetres: number }
+    /** The figure and the boundary are simply far apart. */
+    | { kind: 'different' };
+
+/**
+ * Whether a saved area (m²) is far from what its boundary measures, and whether it looks like it was
+ * typed in hectares, stremma or acres. Null when they are close, or either one is missing.
+ */
+export const areaMismatch = (saved: number | null, measured: number | null): AreaMismatch | null => {
+    if (saved === null || measured === null || saved <= 0 || closeTo(saved, measured)) return null;
+    for (const unit of ['ha', 'stremma', 'acre'] as const) {
+        const squareMetres = saved * AREA_UNITS[unit].squareMetres;
+        if (closeTo(squareMetres, measured)) return { kind: 'unit', unit, squareMetres };
+    }
+    return { kind: 'different' };
+};

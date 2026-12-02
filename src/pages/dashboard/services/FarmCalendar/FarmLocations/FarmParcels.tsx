@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useOutletContext } from "react-router-dom";
-import { Box, Chip, Skeleton, Stack, Typography } from "@mui/material";
+import { Box, Chip, Skeleton, Stack, Tooltip, Typography } from "@mui/material";
+import WarningAmberIcon from "@mui/icons-material/WarningAmber";
 import GenericSortableTable from "@components/shared/GenericSortableTable/GenericSortableTable";
 import { HeadCell } from "@components/shared/GenericSortableTable/GenericSortableTable.types";
 import LoadError from "@components/shared/LoadError/LoadError";
@@ -12,6 +13,8 @@ import { ServiceContextType } from "@layouts/services/FarmCalendarLayout";
 import { FarmModel } from "@models/Farm";
 import { FarmCropModel } from "@models/FarmCrop";
 import { FarmParcelModel } from "@models/FarmParcel";
+import { areaMismatch, boundaryAreaM2, formatArea } from "@utils/parcelArea";
+import { capitalise } from "@utils/text";
 import AddFarmParcel from "./AddFarmParcel/AddFarmParcel";
 
 interface ParcelRow {
@@ -19,7 +22,10 @@ interface ParcelRow {
     name: string;
     place: string;
     farm: string;
-    area: string;
+    /** Square metres, as a number so the column sorts by size. */
+    area: number | null;
+    /** Why the area is marked, when it is far from what the boundary measures. */
+    areaNote: string;
     crops: string;
     /** Every crop type and variety on the parcel, for search. */
     cropSearch: string;
@@ -45,6 +51,18 @@ const cropColumn = (parcel: FarmParcelModel, crops: { types: string[]; search: s
         crops: crops.types.slice(0, CROPS_SHOWN).join(', ') + (extra > 0 ? ` +${extra}` : ''),
         cropSearch: crops.search.join(' '),
     };
+};
+
+/** A note for an area far from what the parcel's boundary measures, or '' when it's fine. */
+const areaNoteOf = (parcel: FarmParcelModel): string => {
+    const saved = parcel.area != null && parcel.area !== '' ? Number(parcel.area) : null;
+    const measured = boundaryAreaM2(parcel.hasGeometry?.asWKT);
+    const mismatch = areaMismatch(saved !== null && Number.isFinite(saved) ? saved : null, measured);
+    if (!mismatch || measured === null) return '';
+    const boundary = `The boundary measures ${formatArea(measured, 'm2')}`;
+    return mismatch.kind === 'unit'
+        ? `${boundary}. This figure may have been meant in ${mismatch.unit === 'ha' ? 'hectares' : mismatch.unit === 'acre' ? 'acres' : 'stremma'}.`
+        : `${boundary}. Open the parcel to check.`;
 };
 
 /** All parcels on a map and in a list; click either to open a parcel. */
@@ -86,8 +104,7 @@ const FarmParcelsPage = () => {
             if (!parcelId) continue;
             const type = (crop.cropSpecies?.name || crop.name || '').trim();
             const entry = (byParcel[parcelId] ??= { types: [], search: [] });
-            // Shown with a capital ("potato" → "Potato"); the stored name is left as it is.
-            if (type && !entry.types.some((t) => t.toLowerCase() === type.toLowerCase())) entry.types.push(type.charAt(0).toLocaleUpperCase() + type.slice(1));
+            if (type && !entry.types.some((t) => t.toLowerCase() === type.toLowerCase())) entry.types.push(capitalise(type));
             entry.search.push(type, crop.cropSpecies?.variety ?? '', crop.name ?? '');
         }
         return byParcel;
@@ -107,7 +124,8 @@ const FarmParcelsPage = () => {
             name: p.identifier,
             place: p.hasToponym ?? '',
             farm: farmName[p.farm?.["@id"]] ?? '',
-            area: p.area != null && p.area !== '' ? Number(p.area).toLocaleString('en-GB') : '',
+            area: p.area != null && p.area !== '' && Number.isFinite(Number(p.area)) ? Number(p.area) : null,
+            areaNote: areaNoteOf(p),
             ...cropColumn(p, cropsByParcel[uuidOf(p["@id"])], Boolean(cropsResponse)),
             category: p.category ?? '',
         }))
@@ -134,7 +152,18 @@ const FarmParcelsPage = () => {
         },
         { id: 'place', numeric: false, label: 'Place' },
         { id: 'farm', numeric: false, label: 'Farm' },
-        { id: 'area', numeric: true, label: 'Area' },
+        {
+            id: 'area', numeric: true, label: 'Area (m²)', renderCell: (row) => row.area === null ? '' : (
+                <Stack direction="row" spacing={0.5} alignItems="center" justifyContent="flex-end" component="span">
+                    {row.areaNote && (
+                        <Tooltip title={row.areaNote}>
+                            <WarningAmberIcon fontSize="small" color="warning" titleAccess={row.areaNote} />
+                        </Tooltip>
+                    )}
+                    <span>{row.area.toLocaleString('en-GB')}</span>
+                </Stack>
+            ),
+        },
         { id: 'crops', numeric: false, label: 'Crops' },
         { id: 'category', numeric: false, label: 'Category', hideOnPhone: true },
     ];

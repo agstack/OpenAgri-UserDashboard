@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Box, Button, MenuItem, Select, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, MenuItem, Select, Stack, TextField, Typography } from '@mui/material';
 
 import {
-    AREA_UNITS, AreaUnit, boundaryAreaM2, formatArea, inUnitText, sameArea, squareMetresText, toSquareMetres,
+    AREA_UNITS, AreaUnit, areaMismatch, boundaryAreaM2, formatArea, inUnitText, sameArea, squareMetresText, toSquareMetres,
 } from '@utils/parcelArea';
 
 interface ParcelAreaFieldProps {
@@ -19,6 +19,9 @@ interface ParcelAreaFieldProps {
 }
 
 const UNIT_KEY = 'oa:area-unit';
+
+/** Units in words, for sentences. */
+const UNIT_NAMES: Record<Exclude<AreaUnit, 'm2'>, string> = { ha: 'hectares', stremma: 'stremma', acre: 'acres' };
 
 const savedUnit = (): AreaUnit => {
     try {
@@ -112,11 +115,22 @@ const ParcelAreaField = ({ value, onChange, boundaryWkt, readOnly = false, requi
         onChange(squareMetresText(Math.round(measured)));
     };
 
+    /** Keep the farmer's figure, but in the unit it was meant in (10.75 → 10.75 ha). */
+    const applyUnit = (squareMetres: number) => {
+        setOwnFigure(true);
+        onChange(squareMetresText(squareMetres));
+        setText(inUnitText(squareMetres, unit));
+    };
+
     const following = ownFigure === false && measured !== null;
     const other = current === null ? null : unit === 'm2' ? formatArea(current, 'ha') : formatArea(current, 'm2');
     const hint = helperText ?? ([other && `= ${other}`, following && 'Calculated from the boundary; type to use your own figure.']
         .filter(Boolean).join(' · ') || undefined);
     const offerBoundary = measured !== null && !following && (current === null || !sameArea(current, measured));
+    // A big difference gets a warning instead of the quiet line: one of the two is probably wrong.
+    const mismatch = following ? null : areaMismatch(current, measured);
+    const shownIn = (squareMetres: number) =>
+        `${formatArea(squareMetres, unit)} (${formatArea(squareMetres, unit === 'm2' ? 'ha' : 'm2')})`;
 
     return (
         <Box sx={{ width: '100%', minWidth: 0 }}>
@@ -151,7 +165,32 @@ const ParcelAreaField = ({ value, onChange, boundaryWkt, readOnly = false, requi
                     },
                 }}
             />
-            {offerBoundary && (
+            {mismatch && measured !== null && current !== null && (
+                <Alert
+                    severity="warning"
+                    sx={{ mt: 1 }}
+                    action={readOnly ? undefined : (
+                        <Stack spacing={0.5} alignItems="flex-end">
+                            {mismatch.kind === 'unit' && (
+                                <Button color="inherit" size="small" sx={{ whiteSpace: 'nowrap' }} onClick={() => applyUnit(mismatch.squareMetres)}>
+                                    Use {current.toLocaleString('en-GB')} {AREA_UNITS[mismatch.unit].label}
+                                </Button>
+                            )}
+                            <Button color="inherit" size="small" sx={{ whiteSpace: 'nowrap' }} onClick={applyBoundary}>
+                                Use the boundary&apos;s area
+                            </Button>
+                        </Stack>
+                    )}
+                >
+                    {mismatch.kind === 'unit'
+                        ? `It looks like ${current.toLocaleString('en-GB')} was meant in ${UNIT_NAMES[mismatch.unit]}: `
+                            + `${current.toLocaleString('en-GB')} ${AREA_UNITS[mismatch.unit].label} is ${formatArea(mismatch.squareMetres, 'm2')}, `
+                            + `close to what the boundary measures: ${shownIn(measured)}. Areas are stored in square metres.`
+                        : `This area is very different from what the boundary measures: ${shownIn(measured)}. `
+                            + 'One of them is probably wrong. Check the boundary on the map, or the figure.'}
+                </Alert>
+            )}
+            {offerBoundary && !mismatch && (
                 <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" sx={{ mt: -0.5 }}>
                     <Typography variant="body2" color="text.secondary">
                         The boundary measures {formatArea(measured, unit)}
