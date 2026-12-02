@@ -16,6 +16,7 @@ export const deleteConsequence = (thing: DeletableThing, parcelCount?: number): 
     switch (thing) {
         case 'farm':
             if (parcelCount === 0) return 'It has no parcels, so nothing else is deleted.';
+            if (parcelCount === 1) return 'Its one parcel is deleted too, with every activity recorded on it. Crops, animals and machines on that parcel are kept, without a parcel.';
             return `${parcelCount === undefined ? 'Its parcels are' : `Its ${plural(parcelCount, 'parcel is', 'parcels are')}`} deleted too, with every activity recorded on them. Crops, animals and machines on those parcels are kept, without a parcel.`;
         case 'parcel':
             return 'Every activity recorded on this parcel is deleted too. Its crops, animals and machines are kept, without a parcel.';
