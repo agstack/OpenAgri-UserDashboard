@@ -18,6 +18,20 @@ The technology selected for the development of the GUI complies with [Progressiv
 Progressive web apps are typically built on top of web technologies such as HTML, CSS, JavaScript, and on top of joint open-source projects, such as React Native and Angular Ionic. 
 In the case of the OpenAgri project the React open-source front-end JavaScript library will be used. It should be noted that React supports the development of PWA. 
 
+# What the dashboard offers
+The menu follows a farmer's day:
+
+- **Today**: the home page for the chosen parcel, with today's weather, spraying conditions, disease and pest risk, planned work and water.
+- **Calendar**: plan and record work on the parcels (spraying, fertilising, irrigation, harvest, …) and what is seen in the field.
+- **My farm**: farms and parcels on a map (street map or satellite photos), and the crops, animals, machinery, fertilisers and pesticides on them.
+- **Weather**: the forecast, the best hours to spray, and when the farm's drones can fly.
+- **Water**: how much water the crops need, and soil moisture readings.
+- **Crop protection**: the risk of diseases and pests, and how far pests have developed.
+- **Reports**: the field notebook and other records to download and print.
+- **Settings**: one-off setup, such as activity types, soil types, pests and risk models.
+
+Most pages are about one parcel, chosen with the parcel button in the header. Each account only sees the parts it has access to. On phones a bar at the bottom holds the main sections. A short guided tour starts the first time someone signs in on a device, and can be taken again from the account menu.
+
 # License
 This project code is licensed under the Apache 2.0 license, see the LICENSE file for more details.
 Please note that each service may have different licenses, which can be found their specific source code repository.
@@ -28,13 +42,15 @@ To run this web application locally, [Node.js](https://nodejs.org/) needs to be 
 # Running
 Simply by cloning this repository and navigating into it, first install the node modules using the `npm install` command. After this the web application can be run via the `npm run dev` command. The application will be available at: [http://localhost:5173/](http://localhost:5173/)
 
+Check the code with `npm run lint`. `npm run build` also checks the types.
+
 # Installation and Building
 To install dependencies run `npm install`
 
 Building the application is also a very simple task, running the `npm run build` command will put all of the static files into the newly generated `dist` folder.
 
 # Docker
-To application using docker use the following commnad
+To build the application's Docker image, run:
 
 ```
 docker build -t openagri-dashboard .
@@ -62,26 +78,40 @@ About `VITE_MAPBOX_TOKEN`:
 - The maps request Mapbox's satellite style through its Static Tiles API (512-pixel tiles, a few requests per map view). Mapbox's free allowance for that API is counted per month; see Mapbox's pricing page. If tiles stop loading (no network, wrong token, allowance used up), the map switches back to the street map and says so.
 - Mapbox requires its logo and attribution on the map, which the dashboard shows while satellite photos are on. Check Mapbox's terms for tracing boundaries from its imagery for your use.
 
+## Working with different service versions
+The dashboard asks the services what they support and adapts, so it works with older versions too:
+
+- **Machine types and N-P-K ratios** appear once Farm Calendar has machine types (openagri-eu/OpenAgri-FarmCalendar #29 and #30). With an older Farm Calendar, adding a machine doesn't ask for its type, and a fertiliser's nutrient concentration stays a number.
+- **Catalogue search and paging:** when Farm Calendar accepts `page`, `page_size` and `search` on Fertilizers and Pesticides, those lists are searched and paged on the server. Otherwise the whole list is loaded and searched in the browser.
+
+# Releases
+Every push to `main` builds the Docker image with GitHub Actions (amd64 and arm64) and publishes it as `ghcr.io/openagri-eu/openagri-userdashboard:latest` (and `:main`). A server picks up a new version when it pulls the image again.
+
+The dashboard as it was before the redesign is kept as the git tag `legacy-ui`.
+
 # Using as a PWA
 The dashboard is a Progressive Web App, so it can be installed and run like a native app on desktop and mobile, with offline support for the app shell.
 
-A service worker is registered automatically (`registerType: 'autoUpdate'`), so an installed app silently updates to the latest version on the next launch.
+A service worker is registered automatically (`registerType: 'autoUpdate'`). The dashboard checks for a new version when it opens, when someone comes back to the tab, and every 30 minutes. A new version that is ready within 30 seconds of opening, before anything has been clicked or typed, replaces the old one straight away. Later, a "new version is ready" notice offers a reload, so nobody loses what they are typing.
 
 ### Runtime caching
 The service worker also caches API responses to keep the dashboard usable on poor or absent network. Strategies per endpoint group:
 
 | Cache | Strategy | TTL | Scope |
 |---|---|---|---|
-| `oa-reference` | StaleWhileRevalidate | 7 days | Global catalogs (activity types, crops, diseases, threat models, soil types, ETo option types) |
+| `oa-reference` | StaleWhileRevalidate | 7 days | Global catalogs (activity types; Pest and Disease crops, diseases, models and threat models) |
 | `oa-user-semi` | NetworkFirst (5s timeout) | 1 day | User-scoped semi-static (Farm, FarmParcels, FarmAnimals, AgriculturalMachines, Pesticides, Fertilizers, `me/`) |
 | `oa-user-live` | NetworkFirst (3s timeout) | 1 hour | User-scoped live data (FarmCalendarActivities, Observations, Alerts, CompostOperations, IrrigationOperations, irrigation datasets/calculations) |
-| `oa-forecast` | CacheFirst | 30 min | Weather/risk forecasts |
+| `oa-forecast-v2` | NetworkFirst (5s timeout) | 7 days | Weather forecasts (5-day, spray, drone flights) and risk forecasts |
 
 User-scoped caches (`oa-user-*`) are wiped on sign-out to prevent cross-user data leak on the same device. Reference and forecast caches survive.
 
 > **Offline writes are NOT supported yet.** Mutations (POST/PATCH/DELETE) bypass the service worker entirely — they fail without a live connection. A future round will add Workbox Background Sync to queue mutations and replay them on reconnect.
 
 An `OfflineChip` appears in the toolbar whenever `navigator.onLine` reports offline, with a tooltip explaining that data shown may be stale and submissions will fail.
+
+### Preparing for offline use
+Before going somewhere without signal, *Prepare for offline use* (the download icon in the header, or the account menu) saves on the device, for the parcels picked: the farm lists (farms, parcels, crops, animals, machinery, fertilisers, pesticides, activity types and observations), the activities in the chosen months, and the weather, spray and drone flight forecasts. These are then shown when there is no network.
 
 > **Note:** Installing requires a secure context — HTTPS, or `localhost` during local development. Plain `http://<ip>` over the LAN will not offer installation.
 
