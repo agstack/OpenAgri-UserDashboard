@@ -1,7 +1,7 @@
 import { BottomNavigation, BottomNavigationAction, Paper } from "@mui/material";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useSession } from "@contexts/SessionContext";
-import { bottomTabs } from "../../../navigation";
+import { bottomTabs } from "@navigation";
 
 /** Thumb-reach navigation on phones; hidden from tablet width up, where the sidebar is used. */
 const MobileBottomNav = () => {

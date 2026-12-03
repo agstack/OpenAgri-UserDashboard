@@ -1,6 +1,6 @@
 import { useCallback } from "react";
 import dayjs from "dayjs";
-import FarmAssetListPage from "../FarmAssets/FarmAssetListPage";
+import FarmAssetListPage from "@pages/dashboard/services/FarmCalendar/FarmAssets/FarmAssetListPage";
 import { AgriculturalMachine } from "@models/AgriculturalMachine";
 import AddAgriculturalMachine from "./AddAgriculturalMachine/AddAgriculturalMachine";
 import useApiFields from "@hooks/useApiFields";

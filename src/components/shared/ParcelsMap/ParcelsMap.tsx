@@ -12,9 +12,9 @@ import { fromLonLat } from 'ol/proj';
 import { getCenter, getHeight, getWidth } from 'ol/extent';
 import { Circle, Fill, Stroke, Style, Text } from 'ol/style';
 
-import MapBackgroundSwitch from '../MapBackground/MapBackgroundSwitch';
-import { mapWithBackgroundSx } from '../MapBackground/mapBackground';
-import { useMapBackground } from '../MapBackground/useMapBackground';
+import MapBackgroundSwitch from '@components/shared/MapBackground/MapBackgroundSwitch';
+import { mapWithBackgroundSx } from '@components/shared/MapBackground/mapBackground';
+import { useMapBackground } from '@components/shared/MapBackground/useMapBackground';
 
 export interface MapParcel {
     id: string;

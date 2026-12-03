@@ -1,5 +1,5 @@
 import { PesticideModel } from "@models/Pesticide";
-import CatalogueListPage from "../Catalogue/CatalogueListPage";
+import CatalogueListPage from "@pages/dashboard/services/FarmCalendar/Catalogue/CatalogueListPage";
 import AddPesticide from "./AddPesticide/AddPesticide";
 
 const PesticidesPage = () => (

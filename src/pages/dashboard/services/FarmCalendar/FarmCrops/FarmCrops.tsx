@@ -1,4 +1,4 @@
-import FarmAssetListPage from "../FarmAssets/FarmAssetListPage";
+import FarmAssetListPage from "@pages/dashboard/services/FarmCalendar/FarmAssets/FarmAssetListPage";
 import { FarmCropModel } from "@models/FarmCrop";
 import AddFarmCrop from "./AddFarmCrop/AddFarmCrop";
 import { capitalise } from "@utils/text";

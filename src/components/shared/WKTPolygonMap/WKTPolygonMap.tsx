@@ -27,9 +27,9 @@ import { createEmpty, extend, isEmpty, Extent } from 'ol/extent';
 import { Circle as CircleStyle, Fill, Stroke, Style } from 'ol/style';
 
 import { WKTPolygonMapProps } from './WKTPolygonMap.types';
-import MapBackgroundSwitch from '../MapBackground/MapBackgroundSwitch';
-import { mapWithBackgroundSx } from '../MapBackground/mapBackground';
-import { useMapBackground } from '../MapBackground/useMapBackground';
+import MapBackgroundSwitch from '@components/shared/MapBackground/MapBackgroundSwitch';
+import { mapWithBackgroundSx } from '@components/shared/MapBackground/mapBackground';
+import { useMapBackground } from '@components/shared/MapBackground/useMapBackground';
 
 const wktFormat = new WKT();
 const DATA_PROJ = 'EPSG:4326';

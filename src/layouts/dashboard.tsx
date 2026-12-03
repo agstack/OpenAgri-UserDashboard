@@ -12,7 +12,7 @@ import { Box } from '@mui/material';
 import { ParcelPickerProvider } from '@components/dashboard/ParcelPicker/ParcelPicker';
 import { GuidedTourProvider } from '@components/dashboard/GuidedTour/GuidedTour';
 import MobileBottomNav from '@components/dashboard/MobileBottomNav/MobileBottomNav';
-import { canOpen, pageMetaFor } from '../navigation';
+import { canOpen, pageMetaFor } from '@navigation';
 import { NoAccessPage } from '@pages/errors/ErrorPages.tsx';
 import useFetch from '@hooks/useFetch';
 import { clearUserCaches } from '@utils/pwaCache';

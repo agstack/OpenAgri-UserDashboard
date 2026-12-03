@@ -4,7 +4,7 @@ import { useNavigate, useOutletContext } from "react-router-dom";
 import { useEffect } from "react";
 import { DashboardContextType } from "@layouts/dashboard";
 import { useSession } from "@contexts/SessionContext";
-import { MenuEntry, pathOf, visibleMenu } from "../../../navigation";
+import { MenuEntry, pathOf, visibleMenu } from "@navigation";
 
 /** The whole menu as large touch targets, opened from "More" in the phone bottom bar. */
 const MenuPage = () => {

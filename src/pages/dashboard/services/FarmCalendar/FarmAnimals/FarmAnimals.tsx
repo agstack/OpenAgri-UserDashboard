@@ -1,4 +1,4 @@
-import FarmAssetListPage from "../FarmAssets/FarmAssetListPage";
+import FarmAssetListPage from "@pages/dashboard/services/FarmCalendar/FarmAssets/FarmAssetListPage";
 import { FarmAnimalModel } from "@models/FarmAnimalModel";
 import AddFarmAnimal from "./AddFarmAnimal/AddFarmAnimal";
 

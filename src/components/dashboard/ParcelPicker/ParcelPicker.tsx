@@ -6,7 +6,7 @@ import { useSession } from "@contexts/SessionContext";
 import { FarmParcelModel } from "@models/FarmParcel";
 import { FarmModel } from "@models/Farm";
 import LoadError from "@components/shared/LoadError/LoadError";
-import ParcelSelectionList from "../ParcelSelectionModule/ParcelSelectionList/ParcelSelectionList";
+import ParcelSelectionList from "@components/dashboard/ParcelSelectionModule/ParcelSelectionList/ParcelSelectionList";
 
 interface ParcelPickerContextValue {
     openPicker: () => void;

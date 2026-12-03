@@ -1,5 +1,5 @@
 import type { Session } from '@contexts/SessionContext';
-import { bottomTabs, visibleMenu } from '../../../navigation';
+import { bottomTabs, visibleMenu } from '@navigation';
 
 export type TourPlacement = 'bottom' | 'top' | 'right';
 
