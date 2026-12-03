@@ -147,7 +147,7 @@ const ActivityTypeForm: React.FC<ActivityTypeFormProps> = ({ values, setValues, 
                         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems="flex-start">
                             <MuiColorInput
                                 fullWidth
-                                label="Background color"
+                                label="Background colour"
                                 format="hex"
                                 isAlphaHidden
                                 value={values.background_color ?? ''}
@@ -157,7 +157,7 @@ const ActivityTypeForm: React.FC<ActivityTypeFormProps> = ({ values, setValues, 
                             />
                             <MuiColorInput
                                 fullWidth
-                                label="Border color"
+                                label="Border colour"
                                 format="hex"
                                 isAlphaHidden
                                 value={values.border_color ?? ''}
@@ -167,7 +167,7 @@ const ActivityTypeForm: React.FC<ActivityTypeFormProps> = ({ values, setValues, 
                             />
                             <MuiColorInput
                                 fullWidth
-                                label="Text color"
+                                label="Text colour"
                                 format="hex"
                                 isAlphaHidden
                                 value={values.text_color ?? ''}

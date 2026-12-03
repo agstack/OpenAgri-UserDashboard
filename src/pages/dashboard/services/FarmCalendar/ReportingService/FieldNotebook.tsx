@@ -155,7 +155,7 @@ const FieldNotebookReportPage = () => {
                             <Typography variant="subtitle2">Sections to include</Typography>
                             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} flexWrap="wrap">
                                 <FormControlLabel control={<Checkbox checked={includeIrrigation} onChange={e => setIncludeIrrigation(e.target.checked)} />} label="Irrigation" />
-                                <FormControlLabel control={<Checkbox checked={includeFertilization} onChange={e => setIncludeFertilization(e.target.checked)} />} label="Fertilization" />
+                                <FormControlLabel control={<Checkbox checked={includeFertilization} onChange={e => setIncludeFertilization(e.target.checked)} />} label="Fertilisation" />
                                 <FormControlLabel control={<Checkbox checked={includePesticides} onChange={e => setIncludePesticides(e.target.checked)} />} label="Pesticides" />
                                 <FormControlLabel control={<Checkbox checked={includeObservations} onChange={e => setIncludeObservations(e.target.checked)} />} label="Observations" />
                             </Stack>
