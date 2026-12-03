@@ -5,7 +5,7 @@ import useDialog from "@hooks/useDialog";
 import useFetch from "@hooks/useFetch";
 import useSnackbar from "@hooks/useSnackbar";
 import { Alert, Box, Button, Card, CardContent, Typography } from "@mui/material";
-import { dateRangeProblem } from "@components/shared/DateRangeSelect/dateRangeValidation";
+import { dateRangeProblem } from "@utils/dateRangeValidation";
 import { DateRangeIncomplete } from "@components/shared/DateRangeSelect/DateRangeSelect.types";
 import { useEffect, useState } from "react";
 import InsertDriveFileIcon from '@mui/icons-material/InsertDriveFile';

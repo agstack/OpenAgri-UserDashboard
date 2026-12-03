@@ -1,9 +1,9 @@
 import { ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Box, Button, LinearProgress, Modal, Paper, Stack, Typography, useMediaQuery, useTheme } from '@mui/material';
 import { useSession } from '@contexts/SessionContext';
-import { useParcelPicker } from '@components/dashboard/ParcelPicker/ParcelPicker';
-import { buildTourSteps, isShown, TourPlacement } from './tourSteps';
-import { GuidedTourContext } from './useGuidedTour';
+import { useParcelPicker } from '@contexts/ParcelPickerContext';
+import { buildTourSteps, isShown, TourPlacement } from '@utils/tourSteps';
+import GuidedTourContext from '@contexts/GuidedTourContext';
 
 /** Raise when the tour changes enough that everyone should see it again. */
 const TOUR_VERSION = 1;

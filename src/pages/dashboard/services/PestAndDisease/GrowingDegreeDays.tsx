@@ -1,7 +1,7 @@
 import ContentGuard from "@components/shared/ContentGuard/ContentGuard";
 import LoadError from "@components/shared/LoadError/LoadError";
 import DateRangeSelect from "@components/shared/DateRangeSelect/DateRangeSelect";
-import { dateRangeProblem } from "@components/shared/DateRangeSelect/dateRangeValidation";
+import { dateRangeProblem } from "@utils/dateRangeValidation";
 import { DateRangeIncomplete } from "@components/shared/DateRangeSelect/DateRangeSelect.types";
 import GenericSelect from "@components/shared/GenericSelect/GenericSelect";
 import { useSession } from "@contexts/SessionContext";

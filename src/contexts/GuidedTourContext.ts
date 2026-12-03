@@ -4,7 +4,9 @@ interface GuidedTourContextValue {
     startTour: () => void;
 }
 
-export const GuidedTourContext = createContext<GuidedTourContextValue>({ startTour: () => { } });
+const GuidedTourContext = createContext<GuidedTourContextValue>({ startTour: () => { } });
+
+export default GuidedTourContext;
 
 /** Starts the tour again, e.g. from the account menu. */
 export const useGuidedTour = () => useContext(GuidedTourContext);

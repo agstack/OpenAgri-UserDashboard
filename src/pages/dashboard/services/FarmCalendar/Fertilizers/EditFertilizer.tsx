@@ -9,7 +9,7 @@ import { DeleteSection, DetailHeader, SaveBar } from "@components/shared/DetailP
 import { deleteConsequence } from "@utils/deleteConsequences";
 import { ServiceContextType } from "@layouts/services/FarmCalendarLayout";
 import { failureMessage } from "@utils/formValidation";
-import { useNpkConcentration } from "@hooks/useApiFields";
+import useNpkConcentration from "@hooks/useNpkConcentration";
 import {
     EMPTY_FERTILIZER_FORM, FERTILIZER_REQUIRED_KEYS, FertilizerField, FertilizerFormValues,
     NPK_HINT, fertilizerBody, fertilizerFormFrom, fertilizerProblems,

@@ -8,7 +8,7 @@ import InsertDriveFileIcon from '@mui/icons-material/InsertDriveFile';
 import dayjs, { Dayjs } from "dayjs";
 import { generateFieldNotebook, QualityCertification } from "@utils/generateReport";
 import { countRecords, describeCounts, describePeriod, FIELD_NOTEBOOK_SECTIONS, TO_DATE_NOTE } from "@utils/reportPrecheck";
-import { dateRangeProblem } from "@components/shared/DateRangeSelect/dateRangeValidation";
+import { dateRangeProblem } from "@utils/dateRangeValidation";
 import { DateRangeIncomplete } from "@components/shared/DateRangeSelect/DateRangeSelect.types";
 
 const DATE_RULES = { disableFuture: true };

@@ -28,8 +28,8 @@ import { Circle as CircleStyle, Fill, Stroke, Style } from 'ol/style';
 
 import { WKTPolygonMapProps } from './WKTPolygonMap.types';
 import MapBackgroundSwitch from '@components/shared/MapBackground/MapBackgroundSwitch';
-import { mapWithBackgroundSx } from '@components/shared/MapBackground/mapBackground';
-import { useMapBackground } from '@components/shared/MapBackground/useMapBackground';
+import { mapWithBackgroundSx } from '@utils/mapBackground';
+import useMapBackground from '@hooks/useMapBackground';
 
 const wktFormat = new WKT();
 const DATA_PROJ = 'EPSG:4326';

@@ -13,7 +13,7 @@ import PrepareOfflineButton from "@components/dashboard/PrepareOffline/PrepareOf
 import PrepareOfflineModal from "@components/dashboard/PrepareOffline/PrepareOfflineModal";
 import DownloadForOfflineIcon from '@mui/icons-material/DownloadForOffline';
 import { ParcelPickerButton } from "@components/dashboard/ParcelPicker/ParcelPicker";
-import { useGuidedTour } from "@components/dashboard/GuidedTour/useGuidedTour";
+import { useGuidedTour } from "@contexts/GuidedTourContext";
 
 const ToolbarActions = () => {
     const [isMenuOpen, setIsMenuOpen] = useState(false);

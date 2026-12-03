@@ -13,8 +13,8 @@ import { getCenter, getHeight, getWidth } from 'ol/extent';
 import { Circle, Fill, Stroke, Style, Text } from 'ol/style';
 
 import MapBackgroundSwitch from '@components/shared/MapBackground/MapBackgroundSwitch';
-import { mapWithBackgroundSx } from '@components/shared/MapBackground/mapBackground';
-import { useMapBackground } from '@components/shared/MapBackground/useMapBackground';
+import { mapWithBackgroundSx } from '@utils/mapBackground';
+import useMapBackground from '@hooks/useMapBackground';
 
 export interface MapParcel {
     id: string;

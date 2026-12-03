@@ -2,7 +2,7 @@ import { Box, ToggleButton, ToggleButtonGroup } from '@mui/material';
 import MapOutlinedIcon from '@mui/icons-material/MapOutlined';
 import SatelliteAltOutlinedIcon from '@mui/icons-material/SatelliteAltOutlined';
 
-import { MapBackground } from './mapBackground';
+import { MapBackground } from '@utils/mapBackground';
 
 interface MapBackgroundSwitchProps {
     shown: MapBackground;

@@ -1,21 +1,13 @@
-import { createContext, ReactNode, useContext, useEffect, useMemo, useState } from "react";
+import { ReactNode, useEffect, useMemo, useState } from "react";
 import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Skeleton, Typography, useMediaQuery, useTheme } from "@mui/material";
 import PlaceIcon from '@mui/icons-material/Place';
 import useFetch from "@hooks/useFetch";
 import { useSession } from "@contexts/SessionContext";
+import ParcelPickerContext, { useParcelPicker } from "@contexts/ParcelPickerContext";
 import { FarmParcelModel } from "@models/FarmParcel";
 import { FarmModel } from "@models/Farm";
 import LoadError from "@components/shared/LoadError/LoadError";
 import ParcelSelectionList from "@components/dashboard/ParcelSelectionModule/ParcelSelectionList/ParcelSelectionList";
-
-interface ParcelPickerContextValue {
-    openPicker: () => void;
-}
-
-const ParcelPickerContext = createContext<ParcelPickerContextValue>({ openPicker: () => { } });
-
-/** Opens the one parcel picker, e.g. from a page that needs a parcel. */
-export const useParcelPicker = () => useContext(ParcelPickerContext);
 
 /** Provides the parcel picker to the header and to every page. */
 export const ParcelPickerProvider = ({ children }: { children: ReactNode }) => {

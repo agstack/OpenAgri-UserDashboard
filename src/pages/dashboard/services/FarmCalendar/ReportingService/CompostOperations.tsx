@@ -8,7 +8,7 @@ import useFetch from "@hooks/useFetch";
 import useSnackbar from "@hooks/useSnackbar";
 import { CompostOperationModel } from "@models/CompostOperation";
 import { Alert, Box, Button, Typography } from "@mui/material";
-import { dateRangeProblem } from "@components/shared/DateRangeSelect/dateRangeValidation";
+import { dateRangeProblem } from "@utils/dateRangeValidation";
 import { DateRangeIncomplete } from "@components/shared/DateRangeSelect/DateRangeSelect.types";
 import { useEffect, useMemo, useState } from "react";
 import InsertDriveFileIcon from '@mui/icons-material/InsertDriveFile';

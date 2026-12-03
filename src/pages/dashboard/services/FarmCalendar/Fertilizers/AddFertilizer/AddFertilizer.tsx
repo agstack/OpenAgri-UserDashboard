@@ -5,7 +5,7 @@ import useFetch from "@hooks/useFetch";
 import useSnackbar from "@hooks/useSnackbar";
 import { FertilizerModel } from "@models/Fertilizer";
 import { failureMessage } from "@utils/formValidation";
-import { useNpkConcentration } from "@hooks/useApiFields";
+import useNpkConcentration from "@hooks/useNpkConcentration";
 import {
     AddFertilizerProps, EMPTY_FERTILIZER_FORM, FERTILIZER_REQUIRED_KEYS, FertilizerField, FertilizerFormValues,
     NPK_HINT, fertilizerBody, fertilizerProblems,

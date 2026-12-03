@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { DatePicker } from '@mui/x-date-pickers';
 import { Box, FormHelperText } from '@mui/material';
 import { DateRangeIncomplete, DateRangeSelectProps } from './DateRangeSelect.types';
-import { dateRangeProblems } from './dateRangeValidation';
+import { dateRangeProblems } from '@utils/dateRangeValidation';
 
 /**
  * From and To dates side by side. Each field says what is wrong with it (invalid, in the future,

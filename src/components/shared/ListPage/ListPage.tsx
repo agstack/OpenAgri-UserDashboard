@@ -1,33 +1,14 @@
-import { useState } from "react";
 import { Box, Button, Card, CardContent, Collapse, InputAdornment, LinearProgress, MenuItem, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography } from "@mui/material";
 import AddIcon from '@mui/icons-material/Add';
 import CloseIcon from '@mui/icons-material/Close';
 import SearchIcon from '@mui/icons-material/Search';
-import { useSession } from "@contexts/SessionContext";
+import { ParcelScope } from "@hooks/useParcelScope";
 
 /**
  * Building blocks of the list page template: a toolbar (search, parcel scope, Add button),
  * an add panel that opens below it, and a count line. The table itself is GenericSortableTable,
  * which turns into cards on phones.
  */
-
-export type ParcelScope = 'parcel' | 'all';
-
-/** The parcel chosen in the header, and whether the list shows only its items (the default) or all. */
-export const useParcelScope = () => {
-    const { session } = useSession();
-    const parcel = session?.farm_parcel;
-    const parcelId = parcel?.["@id"]?.split(':').pop() ?? '';
-    const [scope, setScope] = useState<ParcelScope>('parcel');
-    return {
-        scope: parcelId ? scope : 'all' as ParcelScope,
-        setScope,
-        parcelId,
-        parcelName: parcel?.identifier ?? '',
-        /** The parcel to filter by, or '' for all. */
-        filterParcelId: parcelId && scope === 'parcel' ? parcelId : '',
-    };
-};
 
 interface ListToolbarProps {
     search?: { value: string; onChange: (value: string) => void; placeholder: string; label: string };

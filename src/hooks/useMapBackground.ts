@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import BaseLayer from 'ol/layer/Base';
 
-import { BackgroundLayers, createBackgroundLayers, MapBackground, mapboxToken } from './mapBackground';
+import { BackgroundLayers, createBackgroundLayers, MapBackground, mapboxToken } from '@utils/mapBackground';
 
 // After this many satellite tiles fail in a row (no network, a wrong token, or the monthly
 // allowance used up), the map goes back to the street map and says why.
@@ -21,7 +21,7 @@ const readSaved = (key: string): MapBackground | null => {
  * (e.g. 'draw', 'overview'); `preferred` is shown until the person picks one.
  * Call `createLayers` once when building the OpenLayers map and put its layers first.
  */
-export const useMapBackground = (name: string, preferred: MapBackground) => {
+const useMapBackground = (name: string, preferred: MapBackground) => {
     const token = useMemo(() => mapboxToken(), []);
     const storageKey = `oa:map-background:${name}`;
     const [shown, setShown] = useState<MapBackground>(() => (token ? readSaved(storageKey) ?? preferred : 'map'));
@@ -68,3 +68,5 @@ export const useMapBackground = (name: string, preferred: MapBackground) => {
 
     return { available: Boolean(token), shown, choose, notice, dismissNotice: () => setNotice(null), createLayers };
 };
+
+export default useMapBackground;

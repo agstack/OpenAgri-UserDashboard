@@ -1,7 +1,7 @@
 import React from 'react';
 import { Button, Card, CardContent, Stack, Typography } from '@mui/material';
 import PlaceIcon from '@mui/icons-material/Place';
-import { useParcelPicker } from '@components/dashboard/ParcelPicker/ParcelPicker';
+import { useParcelPicker } from '@contexts/ParcelPickerContext';
 import { ContentGuardProps } from './ContentGuard.types';
 
 /** Shows its children only when `condition` holds; otherwise asks for a parcel, with a button to choose one. */

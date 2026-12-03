@@ -1,5 +1,5 @@
 import dayjs, { Dayjs } from "dayjs";
-import { DateRangeIncomplete, DateRangeRules } from "./DateRangeSelect.types";
+import { DateRangeIncomplete, DateRangeRules } from "@components/shared/DateRangeSelect/DateRangeSelect.types";
 
 export const INCOMPLETE_DATE = 'Finish this date (DD/MM/YYYY) or clear it.';
 
