@@ -7,7 +7,7 @@ import ParcelPickerContext, { useParcelPicker } from "@contexts/ParcelPickerCont
 import { FarmParcelModel } from "@models/FarmParcel";
 import { FarmModel } from "@models/Farm";
 import LoadError from "@components/shared/LoadError/LoadError";
-import ParcelSelectionList from "@components/dashboard/ParcelSelectionModule/ParcelSelectionList/ParcelSelectionList";
+import ParcelSelectionList from "@components/dashboard/ParcelPicker/ParcelSelectionList/ParcelSelectionList";
 
 /** Provides the parcel picker to the header and to every page. */
 export const ParcelPickerProvider = ({ children }: { children: ReactNode }) => {

@@ -1,4 +1,3 @@
-import ParcelSelectionModule from "@components/dashboard/ParcelSelectionModule/ParcelSelectionModule";
 import FileChooseButton from "@components/shared/FileChooseButton/FileChooseButton";
 import useFetch from "@hooks/useFetch";
 import { Alert, Box, Button, Card, CardContent, TextField, Typography } from "@mui/material";
@@ -141,7 +140,6 @@ const WKTInputPage = () => {
 
     return (
         <>
-            <ParcelSelectionModule></ParcelSelectionModule>
             <Box display={'flex'} flexDirection={'column'} gap={3}>
                 <Card variant="outlined">
                     <CardContent>
