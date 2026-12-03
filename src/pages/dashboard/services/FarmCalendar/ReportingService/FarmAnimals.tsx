@@ -1,6 +1,5 @@
 import ContentGuard from "@components/shared/ContentGuard/ContentGuard";
 import GenericDialog from "@components/shared/GenericDialog/GenericDialog";
-import GenericSnackbar from "@components/shared/GenericSnackbar/GenericSnackbar";
 import { useSession } from "@contexts/SessionContext";
 import useDialog from "@hooks/useDialog";
 import useFetch from "@hooks/useFetch";
@@ -68,7 +67,7 @@ const FarmAnimalsReportPage = () => {
         }
     );
 
-    const { snackbarState, showSnackbar, closeSnackbar } = useSnackbar();
+    const { showSnackbar } = useSnackbar();
 
     const { dialogProps, showDialog } = useDialog();
 
@@ -279,12 +278,6 @@ const FarmAnimalsReportPage = () => {
                     </Box>
                 </>
             </GenericDialog>
-            <GenericSnackbar
-                type={snackbarState.type}
-                message={snackbarState.message}
-                open={snackbarState.open}
-                onClose={closeSnackbar}
-            />
         </>
     )
 }

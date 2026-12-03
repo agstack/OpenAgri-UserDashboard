@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 import AddIcon from '@mui/icons-material/Add';
 import useFetch from "@hooks/useFetch";
 import useSnackbar from "@hooks/useSnackbar";
-import GenericSnackbar from "@components/shared/GenericSnackbar/GenericSnackbar";
 import { FertilizerModel } from "@models/Fertilizer";
 import { failureMessage } from "@utils/formValidation";
 import { useNpkConcentration } from "@hooks/useApiFields";
@@ -23,7 +22,7 @@ const AddFertilizer: React.FC<AddFertilizerProps> = ({ onAction }) => {
         { method: 'POST' }
     );
 
-    const { snackbarState, showSnackbar, closeSnackbar } = useSnackbar();
+    const { showSnackbar } = useSnackbar();
 
     useEffect(() => {
         if (response) {
@@ -92,7 +91,6 @@ const AddFertilizer: React.FC<AddFertilizerProps> = ({ onAction }) => {
                     Add fertiliser
                 </Button>
             </Box>
-            <GenericSnackbar type={snackbarState.type} message={snackbarState.message} open={snackbarState.open} onClose={closeSnackbar} />
         </Box>
     );
 };

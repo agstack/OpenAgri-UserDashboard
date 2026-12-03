@@ -1,4 +1,3 @@
-import GenericSnackbar from "@components/shared/GenericSnackbar/GenericSnackbar";
 import useFetch from "@hooks/useFetch";
 import useSnackbar from "@hooks/useSnackbar";
 import { FarmModel } from "@models/Farm";
@@ -113,7 +112,7 @@ const FarmPage = () => {
         { method: 'GET' },
     );
 
-    const { snackbarState, showSnackbar, closeSnackbar } = useSnackbar();
+    const { showSnackbar } = useSnackbar();
 
     useEffect(() => {
         fetchData();
@@ -362,12 +361,6 @@ const FarmPage = () => {
                     />
                 </Box>
             }
-            <GenericSnackbar
-                type={snackbarState.type}
-                message={snackbarState.message}
-                open={snackbarState.open}
-                onClose={closeSnackbar}
-            />
         </>
     )
 }

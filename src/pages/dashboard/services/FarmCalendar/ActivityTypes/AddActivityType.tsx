@@ -1,4 +1,3 @@
-import GenericSnackbar from "@components/shared/GenericSnackbar/GenericSnackbar";
 import useFetch from "@hooks/useFetch";
 import useSnackbar from "@hooks/useSnackbar";
 import { ServiceContextType } from "@layouts/services/FarmCalendarLayout";
@@ -23,7 +22,7 @@ const AddActivityTypePage = () => {
     const { actions } = useOutletContext<ServiceContextType>();
     const canEdit = actions.includes('add');
 
-    const { snackbarState, showSnackbar, closeSnackbar } = useSnackbar();
+    const { showSnackbar } = useSnackbar();
     const [values, setValues] = useState<ActivityTypeFormValues>(emptyValues);
 
     const { fetchData, response, error, loading } = useFetch<FarmCalendarActivityTypeModel>(
@@ -59,12 +58,6 @@ const AddActivityTypePage = () => {
                     submitLabel="Create"
                 />
             </Box>
-            <GenericSnackbar
-                type={snackbarState.type}
-                message={snackbarState.message}
-                open={snackbarState.open}
-                onClose={closeSnackbar}
-            />
         </>
     );
 };

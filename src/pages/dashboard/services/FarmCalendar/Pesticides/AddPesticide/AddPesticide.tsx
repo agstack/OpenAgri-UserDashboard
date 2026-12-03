@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 import AddIcon from '@mui/icons-material/Add';
 import useFetch from "@hooks/useFetch";
 import useSnackbar from "@hooks/useSnackbar";
-import GenericSnackbar from "@components/shared/GenericSnackbar/GenericSnackbar";
 import { PesticideModel } from "@models/Pesticide";
 import { failureMessage } from "@utils/formValidation";
 import {
@@ -22,7 +21,7 @@ const AddPesticide: React.FC<AddPesticideProps> = ({ onAction }) => {
         { method: 'POST' }
     );
 
-    const { snackbarState, showSnackbar, closeSnackbar } = useSnackbar();
+    const { showSnackbar } = useSnackbar();
 
     useEffect(() => {
         if (response) {
@@ -88,7 +87,6 @@ const AddPesticide: React.FC<AddPesticideProps> = ({ onAction }) => {
                     Add pesticide
                 </Button>
             </Box>
-            <GenericSnackbar type={snackbarState.type} message={snackbarState.message} open={snackbarState.open} onClose={closeSnackbar} />
         </Box>
     );
 };

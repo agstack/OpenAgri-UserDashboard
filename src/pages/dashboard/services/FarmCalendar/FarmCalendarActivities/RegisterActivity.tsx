@@ -26,7 +26,6 @@ import { useEffect, useMemo, useState } from "react";
 import ActivityDynamicCRUDActions from "@components/dashboard/services/FarmCalendar/ActivityDynamicCRUDActions/ActivityDynamicCRUDActions";
 import { useLocation, useNavigate, useOutletContext } from "react-router-dom";
 import useFetch from "@hooks/useFetch";
-import GenericSnackbar from "@components/shared/GenericSnackbar/GenericSnackbar";
 import useSnackbar from "@hooks/useSnackbar";
 import { ServiceContextType } from "@layouts/services/FarmCalendarLayout";
 
@@ -56,7 +55,7 @@ interface LocationState {
 const RegisterCalendarActivityPage = () => {
     const location = useLocation();
     const navigate = useNavigate();
-    const { snackbarState, showSnackbar, closeSnackbar } = useSnackbar();
+    const { showSnackbar } = useSnackbar();
 
     const state = location.state as LocationState;
     // Opened from a link or after a reload there are no types in the page state: fetch them.
@@ -159,12 +158,6 @@ const RegisterCalendarActivityPage = () => {
 
                 {activityData && renderForm()}
             </Box>
-            <GenericSnackbar
-                type={snackbarState.type}
-                message={snackbarState.message}
-                open={snackbarState.open}
-                onClose={closeSnackbar}
-            />
         </>
     )
 }

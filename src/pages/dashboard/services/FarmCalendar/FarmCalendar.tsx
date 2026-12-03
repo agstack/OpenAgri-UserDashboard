@@ -1,4 +1,3 @@
-import GenericSnackbar from "@components/shared/GenericSnackbar/GenericSnackbar";
 import useSnackbar from "@hooks/useSnackbar";
 import { Box, Button, Chip, Stack } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
@@ -74,7 +73,7 @@ const FarmCalendarPage = () => {
         }
     );
 
-    const { snackbarState, showSnackbar, closeSnackbar } = useSnackbar();
+    const { showSnackbar } = useSnackbar();
 
     useEffect(() => {
         activityTypesFetchData();
@@ -181,12 +180,6 @@ const FarmCalendarPage = () => {
                     )}
                 </>
             </ContentGuard>
-            <GenericSnackbar
-                type={snackbarState.type}
-                message={snackbarState.message}
-                open={snackbarState.open}
-                onClose={closeSnackbar}
-            />
         </>
     )
 }

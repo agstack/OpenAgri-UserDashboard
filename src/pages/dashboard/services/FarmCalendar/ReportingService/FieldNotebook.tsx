@@ -1,6 +1,5 @@
 import ContentGuard from "@components/shared/ContentGuard/ContentGuard";
 import DateRangeSelect from "@components/shared/DateRangeSelect/DateRangeSelect";
-import GenericSnackbar from "@components/shared/GenericSnackbar/GenericSnackbar";
 import { useSession } from "@contexts/SessionContext";
 import useSnackbar from "@hooks/useSnackbar";
 import { Alert, Box, Button, Card, CardContent, Checkbox, Divider, FormControlLabel, FormHelperText, Stack, TextField, Typography } from "@mui/material";
@@ -57,7 +56,7 @@ const FieldNotebookReportPage = () => {
     // Outcome of the last attempt: nothing to report, or what the downloaded notebook contains.
     const [outcome, setOutcome] = useState<{ severity: 'info' | 'success'; text: string } | null>(null);
 
-    const { snackbarState, showSnackbar, closeSnackbar } = useSnackbar();
+    const { showSnackbar } = useSnackbar();
 
     const handleCertChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
         const { name, value } = e.target;
@@ -202,12 +201,6 @@ const FieldNotebookReportPage = () => {
                     </Card>
                 </Box>
             </ContentGuard>
-            <GenericSnackbar
-                type={snackbarState.type}
-                message={snackbarState.message}
-                open={snackbarState.open}
-                onClose={closeSnackbar}
-            />
         </>
     );
 };

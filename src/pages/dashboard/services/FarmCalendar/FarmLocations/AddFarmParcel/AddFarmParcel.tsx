@@ -9,7 +9,6 @@ import { FarmModel } from "@models/Farm";
 import AddIcon from '@mui/icons-material/Add';
 import useFetch from "@hooks/useFetch";
 import useSnackbar from "@hooks/useSnackbar";
-import GenericSnackbar from "@components/shared/GenericSnackbar/GenericSnackbar";
 import WKTPolygonMap from "@components/shared/WKTPolygonMap/WKTPolygonMap";
 import ParcelAreaField from "@components/shared/ParcelAreaField/ParcelAreaField";
 import { wktFirstLatLong } from "@utils/wktPolygon";
@@ -116,7 +115,7 @@ const AddFarmParcel: React.FC<AddFarmParcelProps> = ({ onAction }) => {
         }
     );
 
-    const { snackbarState, showSnackbar, closeSnackbar } = useSnackbar();
+    const { showSnackbar } = useSnackbar();
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
         const { name, value, type } = e.target;
@@ -338,12 +337,6 @@ const AddFarmParcel: React.FC<AddFarmParcelProps> = ({ onAction }) => {
                         Add parcel
                     </Button>
                 </Box>
-                <GenericSnackbar
-                    type={snackbarState.type}
-                    message={snackbarState.message}
-                    open={snackbarState.open}
-                    onClose={closeSnackbar}
-                />
             </Box>
         </>
     )

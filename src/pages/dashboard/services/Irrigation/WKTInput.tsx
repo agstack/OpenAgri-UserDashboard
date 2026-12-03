@@ -1,6 +1,5 @@
 import ParcelSelectionModule from "@components/dashboard/ParcelSelectionModule/ParcelSelectionModule";
 import FileChooseButton from "@components/shared/FileChooseButton/FileChooseButton";
-import GenericSnackbar from "@components/shared/GenericSnackbar/GenericSnackbar";
 import useFetch from "@hooks/useFetch";
 import { Alert, Box, Button, Card, CardContent, TextField, Typography } from "@mui/material";
 import { useEffect, useState } from "react";
@@ -15,7 +14,7 @@ import { failureMessage, fileSizeProblem, fileTypeProblem } from "@utils/formVal
 const MAX_FILE_MB = 1;
 
 const WKTInputPage = () => {
-    const { snackbarState, showSnackbar, closeSnackbar } = useSnackbar();
+    const { showSnackbar } = useSnackbar();
 
     /** File upload */
     const {
@@ -232,12 +231,6 @@ const WKTInputPage = () => {
                     </CardContent>
                 </Card>
             </Box>
-            <GenericSnackbar
-                type={snackbarState.type}
-                message={snackbarState.message}
-                open={snackbarState.open}
-                onClose={closeSnackbar}
-            />
         </>
     )
 }

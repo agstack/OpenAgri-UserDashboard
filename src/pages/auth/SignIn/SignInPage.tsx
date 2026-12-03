@@ -12,7 +12,6 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import useFetch from "@hooks/useFetch";
 import useSnackbar from "@hooks/useSnackbar";
 import { useSession } from "@contexts/SessionContext";
-import GenericSnackbar from "@components/shared/GenericSnackbar/GenericSnackbar";
 import { requiredProblem } from "@utils/formValidation";
 
 
@@ -70,7 +69,7 @@ const SignInPage = () => {
         await fetchData();
     }
 
-    const { snackbarState, showSnackbar, closeSnackbar } = useSnackbar();
+    const { showSnackbar } = useSnackbar();
 
     const { setSession } = useSession();
     const navigate = useNavigate();
@@ -180,12 +179,6 @@ const SignInPage = () => {
                     </Box>
                 </Box>
             </Box>
-            <GenericSnackbar
-                type={snackbarState.type}
-                message={snackbarState.message}
-                open={snackbarState.open}
-                onClose={closeSnackbar}
-            />
         </>
     )
 }

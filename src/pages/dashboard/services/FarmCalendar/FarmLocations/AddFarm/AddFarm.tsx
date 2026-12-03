@@ -5,7 +5,6 @@ import { Box, Button, Stack, TextField } from "@mui/material";
 import AddIcon from '@mui/icons-material/Add';
 import useFetch from "@hooks/useFetch";
 import useSnackbar from "@hooks/useSnackbar";
-import GenericSnackbar from "@components/shared/GenericSnackbar/GenericSnackbar";
 import { failureMessage, maxLengthProblem, problemsOf, requiredProblem } from "@utils/formValidation";
 
 type FarmFieldKey =
@@ -122,7 +121,7 @@ const AddFarm: React.FC<AddFarmProps> = ({ onAction }) => {
         { method: 'POST' }
     );
 
-    const { snackbarState, showSnackbar, closeSnackbar } = useSnackbar();
+    const { showSnackbar } = useSnackbar();
 
     const problems = formatProblems(formData);
     const missing = (key: FarmFieldKey) => isReq(key) && Boolean(requiredProblem(valueAt(formData, key)));
@@ -196,12 +195,6 @@ const AddFarm: React.FC<AddFarmProps> = ({ onAction }) => {
                     Add farm
                 </Button>
             </Box>
-            <GenericSnackbar
-                type={snackbarState.type}
-                message={snackbarState.message}
-                open={snackbarState.open}
-                onClose={closeSnackbar}
-            />
         </>
     )
 }

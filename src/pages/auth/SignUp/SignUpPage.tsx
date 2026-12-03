@@ -9,7 +9,6 @@ import logo from "/logo-color.png";
 import { useNavigate } from "react-router-dom";
 import useFetch from "@hooks/useFetch";
 import useSnackbar from "@hooks/useSnackbar";
-import GenericSnackbar from "@components/shared/GenericSnackbar/GenericSnackbar";
 import { failureMessage, maxLengthProblem, problemsOf, requiredProblem } from "@utils/formValidation";
 
 /** Mirrors the account rules of the sign-up service (Django's user model and password checks). */
@@ -74,7 +73,7 @@ const SignUpPage = () => {
         }
     );
 
-    const { snackbarState, showSnackbar, closeSnackbar } = useSnackbar();
+    const { showSnackbar } = useSnackbar();
 
     const handleSubmit = async () => {
         if (loading) return;
@@ -234,12 +233,6 @@ const SignUpPage = () => {
                     </Box>
                 </Box>
             </Box>
-            <GenericSnackbar
-                type={snackbarState.type}
-                message={snackbarState.message}
-                open={snackbarState.open}
-                onClose={closeSnackbar}
-            />
         </>
     )
 }

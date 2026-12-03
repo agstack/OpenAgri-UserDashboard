@@ -7,7 +7,6 @@ import FileDownloadIcon from '@mui/icons-material/FileDownload';
 import useFetch from "@hooks/useFetch";
 import { DatasetRow } from "@models/SoilMoisture";
 import useSnackbar from "@hooks/useSnackbar";
-import GenericSnackbar from "@components/shared/GenericSnackbar/GenericSnackbar";
 import { failureMessage, fileSizeProblem, fileTypeProblem } from "@utils/formValidation";
 import { MAX_CSV_MB, parseSoilMoistureCsv, summariseProblems } from "./UploadDataset.types";
 
@@ -21,7 +20,7 @@ const UploadDatasetPage = () => {
         { method: 'POST' }
     );
 
-    const { snackbarState, showSnackbar, closeSnackbar } = useSnackbar();
+    const { showSnackbar } = useSnackbar();
 
     useEffect(() => {
         if (response) {
@@ -138,12 +137,6 @@ const UploadDatasetPage = () => {
                     </CardContent>
                 </Card>
             </Box>
-            <GenericSnackbar
-                type={snackbarState.type}
-                message={snackbarState.message}
-                open={snackbarState.open}
-                onClose={closeSnackbar}
-            />
         </>
     )
 }

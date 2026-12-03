@@ -1,6 +1,5 @@
 import ContentGuard from "@components/shared/ContentGuard/ContentGuard";
 import GenericDialog from "@components/shared/GenericDialog/GenericDialog";
-import GenericSnackbar from "@components/shared/GenericSnackbar/GenericSnackbar";
 import StyledFullCalendar from "@components/shared/styled/StyledFullCalendar/StyledFullCalendar";
 import { useSession } from "@contexts/SessionContext";
 import { EventClickArg, EventInput } from "@fullcalendar/core/index.js";
@@ -73,7 +72,7 @@ const IrrigationOperationsReportPage = () => {
         }
     );
 
-    const { snackbarState, showSnackbar, closeSnackbar } = useSnackbar();
+    const { showSnackbar } = useSnackbar();
 
     const { dialogProps, showDialog } = useDialog();
 
@@ -287,12 +286,6 @@ const IrrigationOperationsReportPage = () => {
                     </Box>
                 </>
             </GenericDialog>
-            <GenericSnackbar
-                type={snackbarState.type}
-                message={snackbarState.message}
-                open={snackbarState.open}
-                onClose={closeSnackbar}
-            />
         </>
     )
 }

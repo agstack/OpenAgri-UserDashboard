@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 import AddIcon from '@mui/icons-material/Add';
 import useFetch from "@hooks/useFetch";
 import useSnackbar from "@hooks/useSnackbar";
-import GenericSnackbar from "@components/shared/GenericSnackbar/GenericSnackbar";
 import GenericSelect from "@components/shared/GenericSelect/GenericSelect";
 import { FarmParcelModel } from "@models/FarmParcel";
 import { FarmCropModel } from "@models/FarmCrop";
@@ -30,7 +29,7 @@ const AddFarmCrop: React.FC<AddFarmCropProps> = ({ onAction }) => {
         { method: 'POST' }
     );
 
-    const { snackbarState, showSnackbar, closeSnackbar } = useSnackbar();
+    const { showSnackbar } = useSnackbar();
 
     useEffect(() => {
         if (response) {
@@ -144,12 +143,6 @@ const AddFarmCrop: React.FC<AddFarmCropProps> = ({ onAction }) => {
                     Add crop
                 </Button>
             </Box>
-            <GenericSnackbar
-                type={snackbarState.type}
-                message={snackbarState.message}
-                open={snackbarState.open}
-                onClose={closeSnackbar}
-            />
         </Box>
     );
 };

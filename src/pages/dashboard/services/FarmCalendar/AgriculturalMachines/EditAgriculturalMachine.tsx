@@ -1,4 +1,3 @@
-import GenericSnackbar from "@components/shared/GenericSnackbar/GenericSnackbar";
 import { DeleteSection, DetailHeader, SaveBar } from "@components/shared/DetailPage/DetailPage";
 import { deleteConsequence } from "@utils/deleteConsequences";
 import useFetch from "@hooks/useFetch";
@@ -60,7 +59,7 @@ const EditAgriculturalMachinePage = () => {
         { method: 'DELETE' }
     );
 
-    const { snackbarState, showSnackbar, closeSnackbar } = useSnackbar();
+    const { showSnackbar } = useSnackbar();
     const navigate = useNavigate();
 
     useEffect(() => { fetchData(); }, []);
@@ -218,12 +217,6 @@ const EditAgriculturalMachinePage = () => {
                     />
                 </Box>
             )}
-            <GenericSnackbar
-                type={snackbarState.type}
-                message={snackbarState.message}
-                open={snackbarState.open}
-                onClose={closeSnackbar}
-            />
         </>
     );
 };

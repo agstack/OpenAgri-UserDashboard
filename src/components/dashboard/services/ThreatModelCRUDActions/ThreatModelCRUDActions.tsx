@@ -8,7 +8,6 @@ import { useState, useEffect } from "react";
 import { ThreatModelCRUDActionsProps } from "./ThreatModelCRUDActions.types";
 import { BioParams, FuzzyRule, RISK_LEVELS, RiskLevel, ThreatModel, ThreatModelCreate, ThreatModelUpdate } from "@models/ThreatModel";
 import useFetch from "@hooks/useFetch";
-import GenericSnackbar from "@components/shared/GenericSnackbar/GenericSnackbar";
 import useSnackbar from "@hooks/useSnackbar";
 import useDialog from "@hooks/useDialog";
 import GenericDialog from "@components/shared/GenericDialog/GenericDialog";
@@ -222,7 +221,7 @@ const ThreatModelCRUDActions: React.FC<ThreatModelCRUDActionsProps> = ({ threatM
     }, [threatModel]);
 
     const { dialogProps, showDialog } = useDialog();
-    const { snackbarState, showSnackbar, closeSnackbar } = useSnackbar();
+    const { showSnackbar } = useSnackbar();
 
     const { fetchData: postFetch, response: postResponse, error: postError, loading: postLoading } = useFetch<ThreatModel>(
         `proxy/pdm/api/v1/threat-model/`,
@@ -604,12 +603,6 @@ const ThreatModelCRUDActions: React.FC<ThreatModelCRUDActionsProps> = ({ threatM
                 )}
             </Box>
             <GenericDialog {...dialogProps} onYes={handleDelete} />
-            <GenericSnackbar
-                type={snackbarState.type}
-                message={snackbarState.message}
-                open={snackbarState.open}
-                onClose={closeSnackbar}
-            />
         </>
     );
 };

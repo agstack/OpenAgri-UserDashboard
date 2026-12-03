@@ -13,7 +13,6 @@ import utc from 'dayjs/plugin/utc';
 import DeleteIcon from '@mui/icons-material/Delete';
 import useDialog from '@hooks/useDialog';
 import GenericDialog from '@components/shared/GenericDialog/GenericDialog';
-import GenericSnackbar from '@components/shared/GenericSnackbar/GenericSnackbar';
 import useSnackbar from '@hooks/useSnackbar';
 import { ServiceContextType } from '@layouts/services/IrrigationManagementLayout';
 import { useOutletContext } from 'react-router-dom';
@@ -49,7 +48,7 @@ const SoilMoistureAnalysisPage = () => {
     }, [selectedSoil])
 
 
-    const { snackbarState, showSnackbar, closeSnackbar } = useSnackbar();
+    const { showSnackbar } = useSnackbar();
 
     const { dialogProps, showDialog } = useDialog();
 
@@ -153,12 +152,6 @@ const SoilMoistureAnalysisPage = () => {
                 </CardContent>
             </Card>
             <GenericDialog {...dialogProps} onClose={handleCloseDialog} onYes={handleDelete} />
-            <GenericSnackbar
-                type={snackbarState.type}
-                message={snackbarState.message}
-                open={snackbarState.open}
-                onClose={closeSnackbar}
-            />
         </>
     )
 }

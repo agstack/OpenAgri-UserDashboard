@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 import AddIcon from '@mui/icons-material/Add';
 import useFetch from "@hooks/useFetch";
 import useSnackbar from "@hooks/useSnackbar";
-import GenericSnackbar from "@components/shared/GenericSnackbar/GenericSnackbar";
 import { SoilTypeModel } from "@models/SoilType";
 import { failureMessage } from "@utils/formValidation";
 import { AddSoilTypeProps, SoilTypeForm, soilTypeProblems } from "./AddSoilType.types";
@@ -23,7 +22,7 @@ const AddSoilType: React.FC<AddSoilTypeProps> = ({ onAction, existingNames = [] 
         { method: 'POST' }
     );
 
-    const { snackbarState, showSnackbar, closeSnackbar } = useSnackbar();
+    const { showSnackbar } = useSnackbar();
 
     useEffect(() => {
         if (response) {
@@ -100,12 +99,6 @@ const AddSoilType: React.FC<AddSoilTypeProps> = ({ onAction, existingNames = [] 
                     Add soil type
                 </Button>
             </Box>
-            <GenericSnackbar
-                type={snackbarState.type}
-                message={snackbarState.message}
-                open={snackbarState.open}
-                onClose={closeSnackbar}
-            />
         </Box>
     );
 };

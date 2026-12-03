@@ -2,7 +2,6 @@ import DateRangeSelect from "@components/shared/DateRangeSelect/DateRangeSelect"
 import { dateRangeProblem } from "@components/shared/DateRangeSelect/dateRangeValidation";
 import { DateRangeIncomplete } from "@components/shared/DateRangeSelect/DateRangeSelect.types";
 // import GenericSelect from "@components/shared/GenericSelect/GenericSelect";
-import GenericSnackbar from "@components/shared/GenericSnackbar/GenericSnackbar";
 import useFetch from "@hooks/useFetch";
 import useSnackbar from "@hooks/useSnackbar";
 import { EToCalculation } from "@models/EToCalculation";
@@ -65,7 +64,7 @@ const EToCalculatorPage = () => {
         }
     );
 
-    const { snackbarState, showSnackbar, closeSnackbar } = useSnackbar();
+    const { showSnackbar } = useSnackbar();
 
     const handleSubmit = () => {
         const crop = crops.find((c) => cropId(c) === selectedCropType);
@@ -217,12 +216,6 @@ const EToCalculatorPage = () => {
                     </Box>
                 </CardContent>
             </Card>
-            <GenericSnackbar
-                type={snackbarState.type}
-                message={snackbarState.message}
-                open={snackbarState.open}
-                onClose={closeSnackbar}
-            />
         </>
     )
 }

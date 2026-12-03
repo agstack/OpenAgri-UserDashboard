@@ -1,4 +1,3 @@
-import GenericSnackbar from "@components/shared/GenericSnackbar/GenericSnackbar";
 import useFetch from "@hooks/useFetch";
 import useSnackbar from "@hooks/useSnackbar";
 import { Box, Skeleton, Typography } from "@mui/material";
@@ -90,7 +89,7 @@ const EditCalendarActivityPage = () => {
         { method: 'DELETE' }
     );
 
-    const { snackbarState, showSnackbar, closeSnackbar } = useSnackbar();
+    const { showSnackbar } = useSnackbar();
     const isMutating = editLoading || deleteLoading;
 
     useEffect(() => {
@@ -195,12 +194,6 @@ const EditCalendarActivityPage = () => {
                 )}
             </Box>
 
-            <GenericSnackbar
-                type={snackbarState.type}
-                message={snackbarState.message}
-                open={snackbarState.open}
-                onClose={closeSnackbar}
-            />
         </>
     )
 }

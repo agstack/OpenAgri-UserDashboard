@@ -5,7 +5,6 @@ import { DatePicker } from "@mui/x-date-pickers";
 import dayjs, { Dayjs } from "dayjs";
 import useFetch from "@hooks/useFetch";
 import useSnackbar from "@hooks/useSnackbar";
-import GenericSnackbar from "@components/shared/GenericSnackbar/GenericSnackbar";
 import GenericSelect from "@components/shared/GenericSelect/GenericSelect";
 import { FarmParcelModel } from "@models/FarmParcel";
 import { AgriculturalMachine } from "@models/AgriculturalMachine";
@@ -42,7 +41,7 @@ const AddAgriculturalMachine: React.FC<AddAgriculturalMachineProps> = ({ onActio
         { method: 'POST' }
     );
 
-    const { snackbarState, showSnackbar, closeSnackbar } = useSnackbar();
+    const { showSnackbar } = useSnackbar();
 
     useEffect(() => {
         if (response) {
@@ -154,12 +153,6 @@ const AddAgriculturalMachine: React.FC<AddAgriculturalMachineProps> = ({ onActio
                     Add machine
                 </Button>
             </Box>
-            <GenericSnackbar
-                type={snackbarState.type}
-                message={snackbarState.message}
-                open={snackbarState.open}
-                onClose={closeSnackbar}
-            />
         </Box>
     );
 };

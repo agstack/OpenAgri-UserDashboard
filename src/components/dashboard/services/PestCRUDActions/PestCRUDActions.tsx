@@ -7,7 +7,6 @@ import { useState, useEffect } from "react";
 import { PestCRUDActionsProps } from "./PestCRUDActions.types";
 import { PestModel } from "@models/Pest";
 import useFetch from "@hooks/useFetch";
-import GenericSnackbar from "@components/shared/GenericSnackbar/GenericSnackbar";
 import useSnackbar from "@hooks/useSnackbar";
 import useDialog from "@hooks/useDialog";
 import GenericDialog from "@components/shared/GenericDialog/GenericDialog";
@@ -95,7 +94,7 @@ const PestCRUDActions: React.FC<PestCRUDActionsProps> = ({ pest, onAction, canEd
         dialogProps.onClose();
     };
 
-    const { snackbarState, showSnackbar, closeSnackbar } = useSnackbar();
+    const { showSnackbar } = useSnackbar();
 
     const { fetchData, response, error, loading } = useFetch<PestModel>(
         `proxy/pdm/api/v1/disease/`,
@@ -314,12 +313,6 @@ const PestCRUDActions: React.FC<PestCRUDActionsProps> = ({ pest, onAction, canEd
                 }
             </Box>
             <GenericDialog {...dialogProps} onClose={handleCloseDialog} onYes={handleDelete} />
-            <GenericSnackbar
-                type={snackbarState.type}
-                message={snackbarState.message}
-                open={snackbarState.open}
-                onClose={closeSnackbar}
-            />
         </>
     );
 };
