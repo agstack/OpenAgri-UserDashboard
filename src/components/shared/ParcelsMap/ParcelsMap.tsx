@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Alert, Box } from '@mui/material';
+import { Alert, alpha, Box, Theme, useTheme } from '@mui/material';
 import 'ol/ol.css';
 import Map from 'ol/Map';
 import View from 'ol/View';
@@ -34,18 +34,16 @@ interface ParcelsMapProps {
 }
 
 const wktFormat = new WKT();
-const BLUE = '#2B64A8';
-const DARK = '#1F4C82';
 // On satellite photos the boundaries are yellow with a dark edge, as blue disappears on fields.
 const PHOTO_LINE = '#FFE14D';
-const PHOTO_EDGE = 'rgba(0, 0, 0, 0.65)';
 // Labels appear once zoomed in enough for them not to pile up.
 const LABEL_MAX_RESOLUTION = 40;
 
 // A boundary smaller than this on screen is drawn as a dot, so far-apart parcels stay visible.
 const MIN_SHAPE_PX = 8;
 
-const styleFor = (feature: FeatureLike, resolution: number, selectedId?: string, onPhoto = false) => {
+const styleFor = (theme: Theme, feature: FeatureLike, resolution: number, selectedId?: string, onPhoto = false) => {
+    const { primary, text: textColor, common } = theme.palette;
     const selected = feature.get('parcelId') === selectedId;
     const geometry = feature.getGeometry();
     const extent = geometry?.getExtent();
@@ -55,9 +53,9 @@ const styleFor = (feature: FeatureLike, resolution: number, selectedId?: string,
     const text = resolution < LABEL_MAX_RESOLUTION || selected
         ? new Text({
             text: feature.get('name') ?? '',
-            font: '600 12px Inter, system-ui, sans-serif',
-            fill: new Fill({ color: '#1B232B' }),
-            stroke: new Stroke({ color: '#FFFFFF', width: 3 }),
+            font: `600 12px ${theme.typography.fontFamily}`,
+            fill: new Fill({ color: textColor.primary }),
+            stroke: new Stroke({ color: common.white, width: 3 }),
             offsetY: isPoint ? -14 : 0,
             overflow: true,
         })
@@ -67,15 +65,15 @@ const styleFor = (feature: FeatureLike, resolution: number, selectedId?: string,
             geometry: tooSmall && extent ? new Point(getCenter(extent)) : undefined,
             image: new Circle({
                 radius: selected ? 8 : 6,
-                fill: new Fill({ color: selected ? DARK : BLUE }),
-                stroke: new Stroke({ color: '#FFFFFF', width: 2 }),
+                fill: new Fill({ color: selected ? primary.dark : primary.main }),
+                stroke: new Stroke({ color: common.white, width: 2 }),
             }),
             text,
         });
     }
     if (onPhoto) {
         return [
-            new Style({ stroke: new Stroke({ color: PHOTO_EDGE, width: selected ? 6 : 5 }) }),
+            new Style({ stroke: new Stroke({ color: alpha(common.black, 0.65), width: selected ? 6 : 5 }) }),
             new Style({
                 stroke: new Stroke({ color: PHOTO_LINE, width: selected ? 3.5 : 2.5 }),
                 fill: new Fill({ color: selected ? 'rgba(255, 225, 77, 0.25)' : 'rgba(255, 225, 77, 0.10)' }),
@@ -84,8 +82,8 @@ const styleFor = (feature: FeatureLike, resolution: number, selectedId?: string,
         ];
     }
     return new Style({
-        stroke: new Stroke({ color: selected ? DARK : BLUE, width: selected ? 3 : 2 }),
-        fill: new Fill({ color: selected ? 'rgba(31, 76, 130, 0.30)' : 'rgba(43, 100, 168, 0.15)' }),
+        stroke: new Stroke({ color: selected ? primary.dark : primary.main, width: selected ? 3 : 2 }),
+        fill: new Fill({ color: selected ? alpha(primary.dark, 0.30) : alpha(primary.main, 0.15) }),
         text,
     });
 };
@@ -108,6 +106,7 @@ const toFeatures = (parcels: MapParcel[]): Feature[] => parcels.flatMap((p) => {
 
 /** All parcels on one map; click one to open it. The list next to it offers the same, for keyboards and screen readers. */
 const ParcelsMap = ({ parcels, selectedId, onOpen, height = { xs: 260, sm: 380 } }: ParcelsMapProps) => {
+    const theme = useTheme();
     const targetRef = useRef<HTMLDivElement | null>(null);
     const mapRef = useRef<Map | null>(null);
     const sourceRef = useRef<VectorSource | null>(null);
@@ -148,8 +147,8 @@ const ParcelsMap = ({ parcels, selectedId, onOpen, height = { xs: 260, sm: 380 }
 
     useEffect(() => {
         const onPhoto = background.shown === 'satellite';
-        layerRef.current?.setStyle((feature, resolution) => styleFor(feature, resolution, selectedId, onPhoto));
-    }, [selectedId, background.shown]);
+        layerRef.current?.setStyle((feature, resolution) => styleFor(theme, feature, resolution, selectedId, onPhoto));
+    }, [theme, selectedId, background.shown]);
 
     useEffect(() => {
         const source = sourceRef.current;

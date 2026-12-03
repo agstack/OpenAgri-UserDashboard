@@ -6,7 +6,7 @@ import useFetch from "@hooks/useFetch";
 import useSnackbar from "@hooks/useSnackbar";
 import { EToCalculation } from "@models/EToCalculation";
 // import { Location, LocationResponse } from "@models/Location";
-import { Box, Button, Card, CardContent, Typography } from "@mui/material";
+import { Box, Button, Card, CardContent, Typography, useTheme } from "@mui/material";
 import dayjs, { Dayjs } from "dayjs";
 import { useEffect, useState } from "react";
 
@@ -26,6 +26,7 @@ const STAGES = [
 ];
 
 const EToCalculatorPage = () => {
+    const theme = useTheme();
 
     const { session } = useSession();
 
@@ -201,7 +202,7 @@ const EToCalculatorPage = () => {
                                         {
                                             dataKey: 'y',
                                             label: shownFor ? 'Crop water use' : 'ETo',
-                                            color: '#2B64A8',
+                                            color: theme.palette.primary.main,
                                             valueFormatter: (v: number | null) => (v === null ? 'no figure' : `${v.toFixed(1)} mm`)
                                         },
                                     ]}

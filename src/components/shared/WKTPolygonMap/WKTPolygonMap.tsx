@@ -1,7 +1,7 @@
 import 'ol/ol.css';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Box, Button, Stack, TextField, Typography } from '@mui/material';
+import { Alert, alpha, Box, Button, Palette, Stack, TextField, Typography, useTheme } from '@mui/material';
 import ClearIcon from '@mui/icons-material/Clear';
 import CenterFocusStrongIcon from '@mui/icons-material/CenterFocusStrong';
 import UndoIcon from '@mui/icons-material/Undo';
@@ -49,10 +49,10 @@ const boundaryStyle = (color: string, edge: string, fill: string, drawing: boole
             : undefined,
     }),
 ];
-const STYLES = {
-    map: { done: boundaryStyle('#2B64A8', '#FFFFFF', 'rgba(43, 100, 168, 0.15)', false), drawing: boundaryStyle('#2B64A8', '#FFFFFF', 'rgba(43, 100, 168, 0.10)', true) },
-    satellite: { done: boundaryStyle('#FFE14D', 'rgba(0, 0, 0, 0.65)', 'rgba(255, 225, 77, 0.12)', false), drawing: boundaryStyle('#FFE14D', 'rgba(0, 0, 0, 0.65)', 'rgba(255, 225, 77, 0.08)', true) },
-};
+const boundaryStyles = ({ primary, common }: Palette) => ({
+    map: { done: boundaryStyle(primary.main, common.white, alpha(primary.main, 0.15), false), drawing: boundaryStyle(primary.main, common.white, alpha(primary.main, 0.10), true) },
+    satellite: { done: boundaryStyle('#FFE14D', alpha(common.black, 0.65), 'rgba(255, 225, 77, 0.12)', false), drawing: boundaryStyle('#FFE14D', alpha(common.black, 0.65), 'rgba(255, 225, 77, 0.08)', true) },
+});
 
 const geometryToPolygons = (geom: Geometry): Polygon[] => {
     const type = geom.getType();
@@ -108,6 +108,10 @@ const WKTPolygonMap: React.FC<WKTPolygonMapProps> = ({
     const { createLayers } = background;
     const backgroundRef = useRef(background.shown);
     backgroundRef.current = background.shown;
+    const theme = useTheme();
+    const styles = useMemo(() => boundaryStyles(theme.palette), [theme]);
+    const stylesRef = useRef(styles);
+    stylesRef.current = styles;
     const lastSourceWKTRef = useRef<string>('');
     const onChangeRef = useRef(onChange);
     onChangeRef.current = onChange;
@@ -190,7 +194,7 @@ const WKTPolygonMap: React.FC<WKTPolygonMapProps> = ({
             zoom: hasCenter ? 14 : DEFAULT_ZOOM,
         });
 
-        const vectorLayer = new VectorLayer({ source, style: () => STYLES[backgroundRef.current].done });
+        const vectorLayer = new VectorLayer({ source, style: () => stylesRef.current[backgroundRef.current].done });
         const map = new Map({
             target: containerRef.current,
             layers: [...createLayers(), vectorLayer],
@@ -214,7 +218,7 @@ const WKTPolygonMap: React.FC<WKTPolygonMapProps> = ({
     // Restyle the boundary for the background now shown.
     useEffect(() => {
         vectorLayerRef.current?.changed();
-    }, [background.shown]);
+    }, [background.shown, styles]);
 
     const fitToSource = () => {
         const source = sourceRef.current;
@@ -274,7 +278,7 @@ const WKTPolygonMap: React.FC<WKTPolygonMapProps> = ({
             };
         }
 
-        const draw = new Draw({ source, type: 'Polygon', style: () => STYLES[backgroundRef.current].drawing });
+        const draw = new Draw({ source, type: 'Polygon', style: () => stylesRef.current[backgroundRef.current].drawing });
         drawRef.current = draw;
         // Counts corners while drawing. The finished shape keeps the same geometry, so the listener
         // is removed when drawing ends, or later edits would look like drawing again.

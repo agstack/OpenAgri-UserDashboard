@@ -1,5 +1,5 @@
 import useSnackbar from "@hooks/useSnackbar";
-import { Box, Button, Chip, Stack } from "@mui/material";
+import { Box, Button, Chip, Stack, useTheme } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import { useEffect, useMemo, useState } from "react";
 import { EventInput } from '@fullcalendar/core';
@@ -14,6 +14,7 @@ import { FarmCalendarActivityTypeModel } from "@models/FarmCalendarActivityType"
 import { ServiceContextType } from "@layouts/services/FarmCalendarLayout";
 
 const FarmCalendarPage = () => {
+    const theme = useTheme();
     const { actions } = useOutletContext<ServiceContextType>();
     const canAdd = actions.includes('add');
 
@@ -117,10 +118,10 @@ const FarmCalendarPage = () => {
         for (const activity of activities) {
             const id = activity.activityType?.["@id"]?.split(":")[3];
             const type = id ? activityTypesById[id] : undefined;
-            if (type && !seen.has(id!)) seen.set(id!, { id: id!, name: type.name, colour: type.background_color || '#2B64A8' });
+            if (type && !seen.has(id!)) seen.set(id!, { id: id!, name: type.name, colour: type.background_color || theme.palette.primary.main });
         }
         return [...seen.values()].sort((a, b) => a.name.localeCompare(b.name));
-    }, [activities, activityTypesById]);
+    }, [activities, activityTypesById, theme]);
 
     const calendarEvents = useMemo(() => {
         return activities.map((event): EventInput => {

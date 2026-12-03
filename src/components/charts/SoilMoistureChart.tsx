@@ -17,13 +17,10 @@ const DEPTHS = [10, 20, 30, 40, 50, 60].map((cm) => ({ key: `soil_moisture_${cm}
  * so two depths get the lightest and the darkest blue rather than two neighbouring ones.
  */
 const DEPTH_RAMP = ['#4A8BD4', '#2F72C0', '#2B64A8', '#1F4C82', '#173B66', '#0F2A4A'];
-const depthColour = (index: number, count: number) =>
-    count === 1 ? '#2B64A8' : DEPTH_RAMP[Math.round((index * (DEPTH_RAMP.length - 1)) / (count - 1))];
+const depthColour = (index: number, count: number, single: string) =>
+    count === 1 ? single : DEPTH_RAMP[Math.round((index * (DEPTH_RAMP.length - 1)) / (count - 1))];
 
-const TEXT_COLOR = '#505B66';
-const THRESHOLD_COLOR = '#505B66';
 const IRRIGATION_COLOR = '#1D6FA8'; // the calendar's irrigation colour
-const BAND_COLOR = '#FDF0DC';
 
 type Zone = 'belowWilting' | 'belowStress' | 'enough' | 'aboveCapacity';
 
@@ -49,7 +46,8 @@ const ShadedBand = ({ from, to }: { from: number; to: number }) => {
     const y = useYScale();
     const top = Math.min(y(from) as number, y(to) as number);
     const height = Math.abs((y(from) as number) - (y(to) as number));
-    return <rect x={left} y={top} width={width} height={height} fill={BAND_COLOR} style={{ mixBlendMode: 'multiply' }} />;
+    const theme = useTheme();
+    return <rect x={left} y={top} width={width} height={height} fill={theme.palette.warning.light} style={{ mixBlendMode: 'multiply' }} />;
 };
 
 /** A water drop, its tip at (x, y), 8 px wide and 12 px tall. */
@@ -88,6 +86,7 @@ interface MarginLabel { value: number; text: string; color: string; width: numbe
 const MarginLabels = ({ items }: { items: MarginLabel[] }) => {
     const { left, width, top, height } = useDrawingArea();
     const y = useYScale();
+    const theme = useTheme();
     const gap = 15;
     const placed = items
         .map((item) => ({ ...item, from: y(item.value) as number }))
@@ -112,7 +111,7 @@ const MarginLabels = ({ items }: { items: MarginLabel[] }) => {
                         strokeWidth={item.width}
                         strokeDasharray={item.dash}
                     />
-                    <text x={x0 + 18} y={item.at} dominantBaseline="central" fontSize={12} fontWeight={600} fill={TEXT_COLOR}>
+                    <text x={x0 + 18} y={item.at} dominantBaseline="central" fontSize={12} fontWeight={600} fill={theme.palette.text.secondary}>
                         {item.text}
                     </text>
                 </g>
@@ -143,6 +142,8 @@ const KeyItem = ({ swatch, label }: { swatch: React.ReactNode; label: string }) 
 const SoilMoistureChart = ({ data, soilChosen = false }: { data: DatasetResponse; soilChosen?: boolean }) => {
     const theme = useTheme();
     const isPhone = useMediaQuery(theme.breakpoints.down('sm'));
+    const thresholdColor = theme.palette.text.secondary;
+    const singleDepthColor = theme.palette.primary.main;
 
     const thresholds: Thresholds = {
         capacity: data.field_capacity * 100,
@@ -160,7 +161,7 @@ const SoilMoistureChart = ({ data, soilChosen = false }: { data: DatasetResponse
         const present = DEPTHS
             .map((depth) => ({ ...depth, values: points.map((p) => valueOf(p, depth.key)) }))
             .filter((depth) => depth.values.some((v) => v !== null));
-        const withColours = present.map((depth, i) => ({ ...depth, color: depthColour(i, present.length) }));
+        const withColours = present.map((depth, i) => ({ ...depth, color: depthColour(i, present.length, singleDepthColor) }));
 
         // Each calendar day with readings, and the zones its readings fell in at any depth.
         const byDay = new Map<string, Zone[]>();
@@ -199,7 +200,7 @@ const SoilMoistureChart = ({ data, soilChosen = false }: { data: DatasetResponse
             },
             range: allValues.reduce((r, v) => ({ low: Math.min(r.low, v), high: Math.max(r.high, v) }), { low: Infinity, high: -Infinity }),
         };
-    }, [data]);
+    }, [data, singleDepthColor]);
 
     const irrigationDays = data.high_dose_irrigation_days.map((d) => dayjs.utc(d));
 
@@ -222,7 +223,7 @@ const SoilMoistureChart = ({ data, soilChosen = false }: { data: DatasetResponse
         ...thresholdLines.map((t) => ({
             value: t.value,
             text: isPhone ? `${Math.round(t.value)}%` : `${t.name} ${Math.round(t.value)}%`,
-            color: THRESHOLD_COLOR,
+            color: thresholdColor,
             width: 1.5,
             dash: t.dash,
         })),
@@ -273,10 +274,10 @@ const SoilMoistureChart = ({ data, soilChosen = false }: { data: DatasetResponse
                     <KeyItem key={depth.key} swatch={<LineSwatch color={depth.color} />} label={`${depth.cm} cm`} />
                 ))}
                 {isPhone && thresholdLines.map((t) => (
-                    <KeyItem key={t.name} swatch={<LineSwatch color={THRESHOLD_COLOR} width={1.5} dash={t.dash} />} label={t.name} />
+                    <KeyItem key={t.name} swatch={<LineSwatch color={thresholdColor} width={1.5} dash={t.dash} />} label={t.name} />
                 ))}
                 <KeyItem
-                    swatch={<svg width="18" height="12" aria-hidden="true" style={{ flex: 'none' }}><rect x="1" y="1" width="16" height="10" fill={BAND_COLOR} stroke="#E8D5B5" /></svg>}
+                    swatch={<svg width="18" height="12" aria-hidden="true" style={{ flex: 'none' }}><rect x="1" y="1" width="16" height="10" fill={theme.palette.warning.light} stroke="#E8D5B5" /></svg>}
                     label="Stress band"
                 />
                 {irrigationDays.length > 0 && (
@@ -319,7 +320,7 @@ const SoilMoistureChart = ({ data, soilChosen = false }: { data: DatasetResponse
                         <ChartsReferenceLine
                             key={t.name}
                             y={t.value}
-                            lineStyle={{ stroke: THRESHOLD_COLOR, strokeWidth: 1.5, strokeDasharray: t.dash }}
+                            lineStyle={{ stroke: thresholdColor, strokeWidth: 1.5, strokeDasharray: t.dash }}
                         />
                     ))}
                     <MarginLabels items={marginLabels} />
