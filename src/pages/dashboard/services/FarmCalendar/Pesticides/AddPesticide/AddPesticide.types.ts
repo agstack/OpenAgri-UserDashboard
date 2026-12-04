@@ -1,4 +1,5 @@
 import { PesticideModel } from "@models/Pesticide";
+import { priceUnitProblem } from "@data/treatmentLists";
 import { maxLengthProblem, normaliseNumber, numberProblem, problemsOf, requiredProblem } from "@utils/formValidation";
 
 export interface AddPesticideProps {
@@ -52,9 +53,12 @@ const MAX_WHOLE_NUMBER = 2147483647;
 
 /**
  * Limits mirror Farm Calendar: name at most 100 characters, other texts 255, cost DecimalField(10, 2),
- * preharvest interval a whole number of days (IntegerField).
+ * preharvest interval a whole number of days (IntegerField). "Price per" must name a unit, not a price;
+ * that is checked only for a new or changed value (`saved` holds the stored values), so a pesticide
+ * saved earlier with e.g. "1.58" there can still be edited.
  */
-export const pesticideProblems = (v: PesticideFormValues) => {
+export const pesticideProblems = (v: PesticideFormValues, saved?: PesticideFormValues) => {
+    const unitChanged = v.isPricePer.trim() !== saved?.isPricePer.trim();
     const missing = problemsOf<PesticideField>(
         Object.fromEntries([...PESTICIDE_REQUIRED_KEYS].map(k => [k, requiredProblem(v[k])]))
     );
@@ -62,7 +66,7 @@ export const pesticideProblems = (v: PesticideFormValues) => {
         hasCommercialName: maxLengthProblem(v.hasCommercialName, 100),
         hasActiveSubstance: maxLengthProblem(v.hasActiveSubstance, 255),
         isTargetedTowards: maxLengthProblem(v.isTargetedTowards, 255),
-        isPricePer: maxLengthProblem(v.isPricePer, 255),
+        isPricePer: maxLengthProblem(v.isPricePer, 255) ?? (unitChanged ? priceUnitProblem(v.isPricePer) : undefined),
         hasCost: numberProblem(v.hasCost, { min: 0, decimals: 2, maxDigits: 10 }),
         hasPreharvestInterval: numberProblem(v.hasPreharvestInterval, { min: 0, max: MAX_WHOLE_NUMBER, decimals: 0 }),
     });

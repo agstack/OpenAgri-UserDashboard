@@ -5,6 +5,10 @@ import useFetch from "@hooks/useFetch";
 import useSnackbar from "@hooks/useSnackbar";
 import { PesticideModel } from "@models/Pesticide";
 import { failureMessage } from "@utils/formValidation";
+import SuggestField from "@components/shared/SuggestField/SuggestField";
+import { PESTICIDE_TARGETS, PRICE_UNITS } from "@data/treatmentLists";
+import { ActiveSubstanceField, CommercialNameField, TargetedTowardsField } from "@pages/dashboard/services/FarmCalendar/Catalogue/CatalogueFields";
+import { PESTICIDE_CATALOGUE } from "@pages/dashboard/services/FarmCalendar/Catalogue/catalogueSuggestions";
 import {
     AddPesticideProps, EMPTY_PESTICIDE_FORM, PESTICIDE_REQUIRED_KEYS, PesticideField, PesticideFormValues,
     pesticideBody, pesticideProblems,
@@ -40,6 +44,7 @@ const AddPesticide: React.FC<AddPesticideProps> = ({ onAction }) => {
         const { name, value } = e.target;
         setFormData(prev => ({ ...prev, [name]: value }));
     };
+    const setField = (k: PesticideField) => (value: string) => setFormData(prev => ({ ...prev, [k]: value }));
 
     const { missing, invalid, ok } = pesticideProblems(formData);
     // "Required." waits for the first save attempt; wrong values show as soon as they are typed.
@@ -59,14 +64,14 @@ const AddPesticide: React.FC<AddPesticideProps> = ({ onAction }) => {
         <Box display={'flex'} flexDirection={'column'} gap={2}>
             <Stack direction={'column'} spacing={2}>
                 <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-                    <TextField fullWidth margin="normal" label="Commercial name" name="hasCommercialName"
-                        value={formData.hasCommercialName} onChange={handleChange} {...fieldProps('hasCommercialName')} />
-                    <TextField fullWidth margin="normal" label="Active substance" name="hasActiveSubstance"
-                        value={formData.hasActiveSubstance} onChange={handleChange} {...fieldProps('hasActiveSubstance')} />
+                    <CommercialNameField catalogue={PESTICIDE_CATALOGUE}
+                        value={formData.hasCommercialName} onChange={setField('hasCommercialName')} {...fieldProps('hasCommercialName')} />
+                    <ActiveSubstanceField catalogue={PESTICIDE_CATALOGUE}
+                        value={formData.hasActiveSubstance} onChange={setField('hasActiveSubstance')} {...fieldProps('hasActiveSubstance')} />
                 </Stack>
                 <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-                    <TextField fullWidth margin="normal" label="Targeted towards" name="isTargetedTowards"
-                        value={formData.isTargetedTowards} onChange={handleChange} {...fieldProps('isTargetedTowards')} />
+                    <TargetedTowardsField catalogue={PESTICIDE_CATALOGUE} fixed={PESTICIDE_TARGETS}
+                        value={formData.isTargetedTowards} onChange={setField('isTargetedTowards')} {...fieldProps('isTargetedTowards')} />
                     <TextField fullWidth margin="normal" label="Preharvest interval (days)" name="hasPreharvestInterval"
                         slotProps={{ htmlInput: { inputMode: 'numeric' } }}
                         value={formData.hasPreharvestInterval} onChange={handleChange} {...fieldProps('hasPreharvestInterval')} />
@@ -75,8 +80,8 @@ const AddPesticide: React.FC<AddPesticideProps> = ({ onAction }) => {
                     <TextField fullWidth margin="normal" label="Cost" name="hasCost"
                         slotProps={{ htmlInput: { inputMode: 'decimal' } }}
                         value={formData.hasCost} onChange={handleChange} {...fieldProps('hasCost')} />
-                    <TextField fullWidth margin="normal" label="Price per (unit)" name="isPricePer"
-                        value={formData.isPricePer} onChange={handleChange} {...fieldProps('isPricePer')} />
+                    <SuggestField label="Price per (unit)" name="isPricePer" suggestions={PRICE_UNITS}
+                        value={formData.isPricePer} onChange={setField('isPricePer')} {...fieldProps('isPricePer')} />
                 </Stack>
                 <TextField fullWidth margin="normal" multiline rows={3} label="Description" name="description"
                     value={formData.description} onChange={handleChange} />

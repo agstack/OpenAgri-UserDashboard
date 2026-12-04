@@ -9,6 +9,10 @@ import { DeleteSection, DetailHeader, SaveBar } from "@components/shared/DetailP
 import { deleteConsequence } from "@utils/deleteConsequences";
 import { ServiceContextType } from "@layouts/services/FarmCalendarLayout";
 import { failureMessage } from "@utils/formValidation";
+import SuggestField from "@components/shared/SuggestField/SuggestField";
+import { PESTICIDE_TARGETS, PRICE_UNITS } from "@data/treatmentLists";
+import { ActiveSubstanceField, CommercialNameField, TargetedTowardsField } from "@pages/dashboard/services/FarmCalendar/Catalogue/CatalogueFields";
+import { PESTICIDE_CATALOGUE } from "@pages/dashboard/services/FarmCalendar/Catalogue/catalogueSuggestions";
 import {
     EMPTY_PESTICIDE_FORM, PESTICIDE_REQUIRED_KEYS, PesticideField, PesticideFormValues,
     pesticideBody, pesticideFormFrom, pesticideProblems,
@@ -70,8 +74,12 @@ const EditPesticidePage = () => {
         const { name, value } = e.target;
         setPesticide(prev => prev ? ({ ...prev, [name]: value }) : prev);
     };
+    const setField = (k: PesticideField) => (value: string) => setPesticide(prev => prev ? ({ ...prev, [k]: value }) : prev);
 
-    const { missing, invalid, ok } = pesticideProblems(pesticide ?? EMPTY_PESTICIDE_FORM);
+    // Rules for new values (the price unit) apply only to changed fields, so older entries stay editable;
+    // the catalogue is searched only for changed fields too.
+    const saved = response ? pesticideFormFrom(response) : undefined;
+    const { missing, invalid, ok } = pesticideProblems(pesticide ?? EMPTY_PESTICIDE_FORM, saved);
     // "Required." waits for the first save attempt; wrong values show as soon as they are typed.
     const problemFor = (k: PesticideField) => invalid[k] ?? (showErrors ? missing[k] : undefined);
     const fieldProps = (k: PesticideField) => ({ required: isReq(k), error: Boolean(problemFor(k)), helperText: problemFor(k) });
@@ -105,22 +113,22 @@ const EditPesticidePage = () => {
                         <CardContent>
                             <Stack direction={'column'} spacing={2}>
                                 <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-                                    <TextField slotProps={{ input: { readOnly: !canEdit } }} fullWidth margin="normal" label="Commercial name" name="hasCommercialName"
-                                        value={pesticide.hasCommercialName} onChange={handleChange} {...fieldProps('hasCommercialName')} />
-                                    <TextField slotProps={{ input: { readOnly: !canEdit } }} fullWidth margin="normal" label="Active substance" name="hasActiveSubstance"
-                                        value={pesticide.hasActiveSubstance} onChange={handleChange} {...fieldProps('hasActiveSubstance')} />
+                                    <CommercialNameField catalogue={PESTICIDE_CATALOGUE} canEdit={canEdit} ownId={id} saved={saved?.hasCommercialName}
+                                        value={pesticide.hasCommercialName} onChange={setField('hasCommercialName')} {...fieldProps('hasCommercialName')} />
+                                    <ActiveSubstanceField catalogue={PESTICIDE_CATALOGUE} canEdit={canEdit} saved={saved?.hasActiveSubstance}
+                                        value={pesticide.hasActiveSubstance} onChange={setField('hasActiveSubstance')} {...fieldProps('hasActiveSubstance')} />
                                 </Stack>
                                 <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-                                    <TextField slotProps={{ input: { readOnly: !canEdit } }} fullWidth margin="normal" label="Targeted towards" name="isTargetedTowards"
-                                        value={pesticide.isTargetedTowards} onChange={handleChange} {...fieldProps('isTargetedTowards')} />
+                                    <TargetedTowardsField catalogue={PESTICIDE_CATALOGUE} fixed={PESTICIDE_TARGETS} canEdit={canEdit} saved={saved?.isTargetedTowards}
+                                        value={pesticide.isTargetedTowards} onChange={setField('isTargetedTowards')} {...fieldProps('isTargetedTowards')} />
                                     <TextField slotProps={{ input: { readOnly: !canEdit }, htmlInput: { inputMode: 'numeric' } }} fullWidth margin="normal" label="Preharvest interval (days)" name="hasPreharvestInterval"
                                         value={pesticide.hasPreharvestInterval} onChange={handleChange} {...fieldProps('hasPreharvestInterval')} />
                                 </Stack>
                                 <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
                                     <TextField slotProps={{ input: { readOnly: !canEdit }, htmlInput: { inputMode: 'decimal' } }} fullWidth margin="normal" label="Cost" name="hasCost"
                                         value={pesticide.hasCost} onChange={handleChange} {...fieldProps('hasCost')} />
-                                    <TextField slotProps={{ input: { readOnly: !canEdit } }} fullWidth margin="normal" label="Price per (unit)" name="isPricePer"
-                                        value={pesticide.isPricePer} onChange={handleChange} {...fieldProps('isPricePer')} />
+                                    <SuggestField label="Price per (unit)" name="isPricePer" suggestions={PRICE_UNITS} canEdit={canEdit}
+                                        value={pesticide.isPricePer} onChange={setField('isPricePer')} {...fieldProps('isPricePer')} />
                                 </Stack>
                                 <TextField slotProps={{ input: { readOnly: !canEdit } }} fullWidth margin="normal" multiline rows={3}
                                     label="Description" name="description"

@@ -10,6 +10,10 @@ import { deleteConsequence } from "@utils/deleteConsequences";
 import { ServiceContextType } from "@layouts/services/FarmCalendarLayout";
 import { failureMessage } from "@utils/formValidation";
 import useNpkConcentration from "@hooks/useNpkConcentration";
+import SuggestField from "@components/shared/SuggestField/SuggestField";
+import { FERTILISER_TARGETS, PRICE_UNITS } from "@data/treatmentLists";
+import { ActiveSubstanceField, CommercialNameField, TargetedTowardsField } from "@pages/dashboard/services/FarmCalendar/Catalogue/CatalogueFields";
+import { FERTILISER_CATALOGUE } from "@pages/dashboard/services/FarmCalendar/Catalogue/catalogueSuggestions";
 import {
     EMPTY_FERTILIZER_FORM, FERTILIZER_REQUIRED_KEYS, FertilizerField, FertilizerFormValues,
     NPK_HINT, fertilizerBody, fertilizerFormFrom, fertilizerProblems,
@@ -71,10 +75,14 @@ const EditFertilizerPage = () => {
         const { name, value } = e.target;
         setFertilizer(prev => prev ? ({ ...prev, [name]: value }) : prev);
     };
+    const setField = (k: FertilizerField) => (value: string) => setFertilizer(prev => prev ? ({ ...prev, [k]: value }) : prev);
 
     // Whether the Farm Calendar in use takes the concentration as text (an N-P-K ratio) or a number.
     const npkText = useNpkConcentration();
-    const { missing, invalid, ok } = fertilizerProblems(fertilizer ?? EMPTY_FERTILIZER_FORM, npkText);
+    // The N-P-K form and the price unit are checked only when changed, so older entries stay editable;
+    // the catalogue is searched only for changed fields too.
+    const saved = response ? fertilizerFormFrom(response) : undefined;
+    const { missing, invalid, ok } = fertilizerProblems(fertilizer ?? EMPTY_FERTILIZER_FORM, npkText, saved);
     // "Required." waits for the first save attempt; wrong values show as soon as they are typed.
     const problemFor = (k: FertilizerField) => invalid[k] ?? (showErrors ? missing[k] : undefined);
     const fieldProps = (k: FertilizerField) => ({ required: isReq(k), error: Boolean(problemFor(k)), helperText: problemFor(k) });
@@ -108,14 +116,14 @@ const EditFertilizerPage = () => {
                         <CardContent>
                             <Stack direction={'column'} spacing={2}>
                                 <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-                                    <TextField slotProps={{ input: { readOnly: !canEdit } }} fullWidth margin="normal" label="Commercial name" name="hasCommercialName"
-                                        value={fertilizer.hasCommercialName} onChange={handleChange} {...fieldProps('hasCommercialName')} />
-                                    <TextField slotProps={{ input: { readOnly: !canEdit } }} fullWidth margin="normal" label="Active substance" name="hasActiveSubstance"
-                                        value={fertilizer.hasActiveSubstance} onChange={handleChange} {...fieldProps('hasActiveSubstance')} />
+                                    <CommercialNameField catalogue={FERTILISER_CATALOGUE} canEdit={canEdit} ownId={id} saved={saved?.hasCommercialName}
+                                        value={fertilizer.hasCommercialName} onChange={setField('hasCommercialName')} {...fieldProps('hasCommercialName')} />
+                                    <ActiveSubstanceField catalogue={FERTILISER_CATALOGUE} canEdit={canEdit} saved={saved?.hasActiveSubstance}
+                                        value={fertilizer.hasActiveSubstance} onChange={setField('hasActiveSubstance')} {...fieldProps('hasActiveSubstance')} />
                                 </Stack>
                                 <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-                                    <TextField slotProps={{ input: { readOnly: !canEdit } }} fullWidth margin="normal" label="Targeted towards" name="isTargetedTowards"
-                                        value={fertilizer.isTargetedTowards} onChange={handleChange} {...fieldProps('isTargetedTowards')} />
+                                    <TargetedTowardsField catalogue={FERTILISER_CATALOGUE} fixed={FERTILISER_TARGETS} canEdit={canEdit} saved={saved?.isTargetedTowards}
+                                        value={fertilizer.isTargetedTowards} onChange={setField('isTargetedTowards')} {...fieldProps('isTargetedTowards')} />
                                     <TextField slotProps={{ input: { readOnly: !canEdit }, htmlInput: { inputMode: npkText ? 'text' : 'decimal' } }} fullWidth margin="normal" label="Nutrient concentration" name="hasNutrientConcentration"
                                         value={fertilizer.hasNutrientConcentration} onChange={handleChange} {...fieldProps('hasNutrientConcentration')}
                                         helperText={problemFor('hasNutrientConcentration') ?? (npkText ? NPK_HINT : undefined)} />
@@ -123,8 +131,8 @@ const EditFertilizerPage = () => {
                                 <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
                                     <TextField slotProps={{ input: { readOnly: !canEdit }, htmlInput: { inputMode: 'decimal' } }} fullWidth margin="normal" label="Cost" name="hasCost"
                                         value={fertilizer.hasCost} onChange={handleChange} {...fieldProps('hasCost')} />
-                                    <TextField slotProps={{ input: { readOnly: !canEdit } }} fullWidth margin="normal" label="Price per (unit)" name="isPricePer"
-                                        value={fertilizer.isPricePer} onChange={handleChange} {...fieldProps('isPricePer')} />
+                                    <SuggestField label="Price per (unit)" name="isPricePer" suggestions={PRICE_UNITS} canEdit={canEdit}
+                                        value={fertilizer.isPricePer} onChange={setField('isPricePer')} {...fieldProps('isPricePer')} />
                                 </Stack>
                                 <TextField slotProps={{ input: { readOnly: !canEdit } }} fullWidth margin="normal" multiline rows={3}
                                     label="Description" name="description"

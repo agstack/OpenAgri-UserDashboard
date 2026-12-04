@@ -19,7 +19,8 @@ interface SuggestFieldProps {
     suggestions: Suggestion[];
     required?: boolean;
     error?: boolean;
-    helperText?: string;
+    /** Text, or e.g. a notice with a link. */
+    helperText?: React.ReactNode;
     canEdit?: boolean;
 }
 

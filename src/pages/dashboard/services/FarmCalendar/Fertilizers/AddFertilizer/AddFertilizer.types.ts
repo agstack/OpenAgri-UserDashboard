@@ -1,4 +1,5 @@
 import { FertilizerModel } from "@models/Fertilizer";
+import { priceUnitProblem } from "@data/treatmentLists";
 import { maxLengthProblem, normaliseNumber, numberProblem, problemsOf, requiredProblem } from "@utils/formValidation";
 
 export interface AddFertilizerProps {
@@ -47,18 +48,32 @@ export const FERTILIZER_REQUIRED_KEYS = new Set<FertilizerField>([
     'isPricePer',
 ]);
 
-/**
- * Limits mirror Farm Calendar: name at most 100 characters, other texts 255, cost DecimalField(10, 2)
- * and nutrient concentration DecimalField(5, 2). The concentration is accepted as free text by the
- * API, so anything else ("10%", 1000) would make the server fail instead of answering with a reason.
- */
-/**
- * Newer Farm Calendar versions take the nutrient concentration as text, so an N-P-K ratio such as
- * "15-2-15" fits; older ones take a number. `npkText` says which one is running.
- */
-export const NPK_HINT = 'N-P-K, e.g. 15-2-15';
+export const NPK_HINT = 'N-P-K, e.g. 15-2-15 or 15-15-15 + 10 SO3';
 
-export const fertilizerProblems = (v: FertilizerFormValues, npkText = false) => {
+// N-P-K as on the bag, optionally followed by other nutrients ("+ 10 SO3", "+ 2MgO", "+ 10%"), decimals
+// with a point or a comma. Farm Calendar checks new and changed values with the same rule.
+const NUMBER = '[0-9]+(?:[.,][0-9]+)?';
+const NPK_PATTERN = new RegExp(
+    `^${NUMBER}\\s*-\\s*${NUMBER}\\s*-\\s*${NUMBER}(?:\\s*\\+\\s*${NUMBER}\\s*%?\\s*(?:[A-Za-z][A-Za-z0-9]*)?)*$`,
+);
+
+const npkProblem = (value: string): string | undefined => {
+    const text = value.trim();
+    return text && !NPK_PATTERN.test(text)
+        ? 'Use the N-P-K form, e.g. 15-2-15, optionally followed by other nutrients such as + 10 SO3.'
+        : undefined;
+};
+
+/**
+ * Limits mirror Farm Calendar: name at most 100 characters, other texts 255, cost DecimalField(10, 2).
+ * Newer Farm Calendar versions take the nutrient concentration as text in N-P-K form (`npkText`); older
+ * ones as a number, DecimalField(5, 2). "Price per" must name a unit, not a price. The N-P-K form and
+ * the unit are checked only for a new or changed value (`saved` holds the stored values), so a
+ * fertiliser saved earlier, e.g. with "20.00" as concentration or "1.58" as unit, can still be edited.
+ */
+export const fertilizerProblems = (v: FertilizerFormValues, npkText = false, saved?: FertilizerFormValues) => {
+    const npkChanged = v.hasNutrientConcentration.trim() !== saved?.hasNutrientConcentration.trim();
+    const unitChanged = v.isPricePer.trim() !== saved?.isPricePer.trim();
     const missing = problemsOf<FertilizerField>(
         Object.fromEntries([...FERTILIZER_REQUIRED_KEYS].map(k => [k, requiredProblem(v[k])]))
     );
@@ -66,10 +81,10 @@ export const fertilizerProblems = (v: FertilizerFormValues, npkText = false) => 
         hasCommercialName: maxLengthProblem(v.hasCommercialName, 100),
         hasActiveSubstance: maxLengthProblem(v.hasActiveSubstance, 255),
         isTargetedTowards: maxLengthProblem(v.isTargetedTowards, 255),
-        isPricePer: maxLengthProblem(v.isPricePer, 255),
+        isPricePer: maxLengthProblem(v.isPricePer, 255) ?? (unitChanged ? priceUnitProblem(v.isPricePer) : undefined),
         hasCost: numberProblem(v.hasCost, { min: 0, decimals: 2, maxDigits: 10 }),
         hasNutrientConcentration: npkText
-            ? maxLengthProblem(v.hasNutrientConcentration, 64)
+            ? maxLengthProblem(v.hasNutrientConcentration, 64) ?? (npkChanged ? npkProblem(v.hasNutrientConcentration) : undefined)
             : numberProblem(v.hasNutrientConcentration, { min: 0, decimals: 2, maxDigits: 5 }),
     });
     return { missing, invalid, ok: !Object.keys(missing).length && !Object.keys(invalid).length };
