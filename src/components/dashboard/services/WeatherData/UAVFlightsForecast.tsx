@@ -80,13 +80,19 @@ const DayCard = ({ day, steps, models }: { day: string; steps: FlightStep[]; mod
 );
 
 /** Flying conditions for the farm's own drones, per three-hour step. */
+/** The ID part of a Farm Calendar URN (after the last colon). */
+const idOf = (urn?: string) => urn?.split(':').pop() ?? '';
+
+/** A drone model name without case or extra spaces. */
+const normaliseModel = (name: string) => name.split(/\s+/).filter(Boolean).join(' ').toLowerCase();
+
 const UAVFlightsForecast = () => {
     const { session } = useSession();
     const [farmModels, setFarmModels] = useState<string[]>([]);
 
     const { fetchData: fetchForecast, loading: forecastLoading, response: forecastResponse, error: forecastError } = useFetch<UAVFlightForecastModel[]>(
-        // No uavmodels filter: the service rejects the whole request (404) if any named model is not a
-        // drone it knows, and farms also register tractors etc. We keep the farm's own drones below.
+        // No uavmodels filter: older Weather services reject the whole request (404) if any named model
+        // is not a drone they know. We ask for every known drone and keep this parcel's own below.
         `proxy/weather_data/api/data/flight-forecast5/?lat=${session?.farm_parcel?.location.lat}&lon=${session?.farm_parcel?.location.long}`,
         { method: 'GET' }
     );
@@ -101,22 +107,26 @@ const UAVFlightsForecast = () => {
 
     useEffect(() => {
         if (Array.isArray(machinesResponse)) {
+            const parcelId = idOf(session?.farm_parcel?.["@id"]);
             // Machines marked as something other than a drone are left out. Those without a type
             // (saved before Farm Calendar had types) still count, so existing drones keep their forecast.
-            const drones = machinesResponse.filter((m) => !m.machine_type || m.machine_type === DRONE_TYPE || m.machine_type === UNSPECIFIED_TYPE);
+            // Only this parcel's machines count, plus machines not tied to any parcel.
+            const drones = machinesResponse.filter((m) => (!m.machine_type || m.machine_type === DRONE_TYPE || m.machine_type === UNSPECIFIED_TYPE)
+                && (!m.hasAgriParcel?.["@id"] || idOf(m.hasAgriParcel["@id"]) === parcelId));
             setFarmModels([...new Set(drones.map((m) => m.model).filter(Boolean))].sort((a, b) => a.localeCompare(b)));
         }
-    }, [machinesResponse]);
+    }, [machinesResponse, session?.farm_parcel]);
 
     useEffect(() => {
         if (farmModels.length) fetchForecast();
     }, [farmModels]);
 
     const { days, models } = useMemo(() => {
-        const own = new Set(farmModels);
+        // Names match regardless of case and extra spaces, as in the Weather service: "mavic pro" is "Mavic Pro".
+        const own = new Set(farmModels.map(normaliseModel));
         const steps = new Map<string, FlightStep>();
         for (const item of Array.isArray(forecastResponse) ? forecastResponse : []) {
-            if (!own.has(item.uav_model)) continue;
+            if (!own.has(normaliseModel(item.uav_model))) continue;
             const step = steps.get(item.timestamp) ?? { time: forecastLocalTime(item.timestamp), status: {}, weather: item.weather_params };
             step.status[item.uav_model] = item.status;
             steps.set(item.timestamp, step);
@@ -130,7 +140,7 @@ const UAVFlightsForecast = () => {
     const loading = machinesLoading || forecastLoading;
     const error = machinesError ?? forecastError;
     const noMachines = Array.isArray(machinesResponse) && machinesResponse.length === 0;
-    // There are machines, but all are marked as something other than a drone.
+    // There are machines, but none on this parcel (or without a parcel) that could be a drone.
     const noDrones = Array.isArray(machinesResponse) && machinesResponse.length > 0 && farmModels.length === 0;
 
     return (
@@ -143,10 +153,10 @@ const UAVFlightsForecast = () => {
                 <Typography color="text.secondary">No machines are registered, so there are no drone flight forecasts. Add your drone under My farm › Machinery.</Typography>
             )}
             {!loading && !error && noDrones && (
-                <Typography color="text.secondary">None of your machines is marked as a drone. To see flight forecasts, set your drone's type to Drone under My farm › Machinery.</Typography>
+                <Typography color="text.secondary">There is no drone on this parcel. To see flight forecasts, add the drone under My farm › Machinery with this parcel and the type Drone.</Typography>
             )}
             {!loading && !error && forecastResponse && models.length === 0 && !noMachines && !noDrones && (
-                <Typography color="text.secondary">None of the registered machines is a drone model the forecast knows, so there is nothing to show.</Typography>
+                <Typography color="text.secondary">The flight forecast doesn't know this parcel's {farmModels.length > 1 ? 'machines' : 'machine'} ({farmModels.join(', ')}) as a drone model, so there is nothing to show.</Typography>
             )}
             {!loading && !error && models.length > 0 && (
                 <Stack spacing={2}>
