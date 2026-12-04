@@ -9,16 +9,50 @@ import GenericSortableTable from "@components/shared/GenericSortableTable/Generi
 import { HeadCell } from "@components/shared/GenericSortableTable/GenericSortableTable.types";
 import LoadError from "@components/shared/LoadError/LoadError";
 import { AddPanel, ListCount, ListToolbar, matchesSearch } from "@components/shared/ListPage/ListPage";
+import { useSession } from "@contexts/SessionContext";
 import useDialog from "@hooks/useDialog";
 import useFetch from "@hooks/useFetch";
 import useSnackbar from "@hooks/useSnackbar";
 import { ServiceContextType } from "@layouts/services/PestAndDiseaseLayout";
 import { Crop } from "@models/Crop";
 import { ThreatModel } from "@models/ThreatModel";
-import { MAX_UPLOAD_MB, failureMessage, fileSizeProblem, fileTypeProblem } from "@utils/formValidation";
+import { MAX_UPLOAD_MB, fileSizeProblem, fileTypeProblem } from "@utils/formValidation";
+import { SESSION_EXPIRED_MESSAGE, messageForStatus, messageFromErrorBody } from "@utils/httpError";
+import { refreshSession } from "@utils/tokenRefresh";
 
 /** Upload limit, shared with GateKeeper (see MAX_UPLOAD_MB). */
 const MAX_EXCEL_MB = MAX_UPLOAD_MB;
+
+/** A problem the service found in an imported file; while there are any, it imports nothing. */
+interface ImportProblem {
+    row?: number;
+    column?: string | null;
+    message: string;
+}
+
+interface ImportFailure {
+    message: string;
+    problems: ImportProblem[];
+}
+
+/** The service refuses a file with {detail: {message, errors: [{row, column, message}]}}; other failures are plain. */
+const importFailure = (status: number, body: unknown): ImportFailure => {
+    if (status === 401) return { message: SESSION_EXPIRED_MESSAGE, problems: [] };
+    const detail = (body as { detail?: unknown } | undefined)?.detail;
+    if (detail && typeof detail === 'object' && !Array.isArray(detail)) {
+        const { message, errors } = detail as { message?: unknown; errors?: unknown };
+        if (typeof message === 'string') {
+            return { message, problems: Array.isArray(errors) ? errors as ImportProblem[] : [] };
+        }
+    }
+    return { message: messageFromErrorBody(body) ?? messageForStatus(status), problems: [] };
+};
+
+/** "Row 3, Humidity (%): Can't read '>abc'. …" */
+const problemLine = ({ row, column, message }: ImportProblem) => {
+    const where = [row ? `Row ${row}` : '', column ?? ''].filter(Boolean).join(', ');
+    return where ? `${where}: ${message}` : message;
+};
 
 interface ThreatModelRow {
     id: string;
@@ -43,6 +77,10 @@ const ThreatModelsPage = () => {
 
     const [selectedFile, setSelectedFile] = useState<File | null>(null);
     const [fileProblem, setFileProblem] = useState<string | null>(null);
+    const [uploadLoading, setUploadLoading] = useState(false);
+    const [importError, setImportError] = useState<ImportFailure | null>(null);
+
+    const { session, setSession } = useSession();
 
     const { showSnackbar } = useSnackbar();
     const { dialogProps, showDialog } = useDialog();
@@ -57,11 +95,6 @@ const ThreatModelsPage = () => {
         { method: 'GET' }
     );
 
-    const { fetchData: uploadFetchData, response: uploadResponse, error: uploadError, loading: uploadLoading } = useFetch<unknown>(
-        `proxy/pdm/api/v1/threat-model/import-excel/`,
-        { method: 'POST' }
-    );
-
     useEffect(() => {
         getFetchData();
         getCropsFetch();
@@ -74,21 +107,6 @@ const ThreatModelsPage = () => {
     useEffect(() => {
         if (Array.isArray(cropsResponse)) setCrops(cropsResponse);
     }, [cropsResponse]);
-
-    useEffect(() => {
-        if (uploadResponse) {
-            getFetchData();
-            showSnackbar('success', 'Risk models imported.');
-            setAdding(false);
-            setSelectedFile(null);
-        }
-    }, [uploadResponse]);
-
-    useEffect(() => {
-        if (uploadError) {
-            showSnackbar('error', failureMessage("Couldn't import the risk models.", uploadError));
-        }
-    }, [uploadError]);
 
     const cropNameById = useMemo(() => {
         const map = new Map<string, string>();
@@ -138,6 +156,34 @@ const ThreatModelsPage = () => {
             ?? (file.size === 0 ? 'The file is empty.' : undefined);
         setFileProblem(problem ? `${file.name}: ${problem}` : null);
         setSelectedFile(problem ? null : file);
+        setImportError(null);
+    };
+
+    /**
+     * Sends the file with fetch rather than useFetch, which keeps only one flattened message,
+     * so the problems listed in a refusal can be shown. Renews the session once on a 401, like useFetch.
+     */
+    const uploadExcel = async (file: File) => {
+        const apiUrl = window.env?.VITE_API_URL ? window.env.VITE_API_URL : import.meta.env.VITE_API_URL;
+        const send = (token?: string) => {
+            const body = new FormData();
+            body.append('file', file);
+            return fetch(`${apiUrl}proxy/pdm/api/v1/threat-model/import-excel/`, {
+                method: 'POST',
+                body,
+                headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+            });
+        };
+        const token = session?.user?.token;
+        let res = await send(token);
+        if (res.status === 401 && token) {
+            const tokens = await refreshSession(apiUrl, { access: token, refresh: session?.user?.refresh_token });
+            if (tokens) {
+                setSession(prev => prev ? { ...prev, user: { ...prev.user, token: tokens.access, refresh_token: tokens.refresh } } : null);
+                res = await send(tokens.access);
+            }
+        }
+        return res;
     };
 
     const handleSubmit = async () => {
@@ -146,9 +192,26 @@ const ThreatModelsPage = () => {
             showSnackbar('error', fileProblem ?? 'Choose an .xlsx file first.');
             return;
         }
-        const formData = new FormData();
-        formData.append('file', selectedFile);
-        await uploadFetchData({ body: formData });
+        setUploadLoading(true);
+        setImportError(null);
+        try {
+            const res = await uploadExcel(selectedFile);
+            if (res.ok) {
+                getFetchData();
+                showSnackbar('success', 'Risk models imported.');
+                setAdding(false);
+                setSelectedFile(null);
+                return;
+            }
+            const failure = importFailure(res.status, await res.json().catch(() => undefined));
+            setImportError(failure);
+            showSnackbar('error', `Couldn't import the risk models. ${failure.message}`);
+        } catch {
+            // No answer at all (offline, server down).
+            showSnackbar('error', `Couldn't import the risk models. ${messageForStatus(0)}`);
+        } finally {
+            setUploadLoading(false);
+        }
     };
 
     const onAfterEdit = () => {
@@ -192,6 +255,16 @@ const ThreatModelsPage = () => {
                                     </Button>
                                 </Box>
                             </Box>
+                            {importError && (
+                                <Alert severity="error" sx={{ mt: 1 }}>
+                                    {importError.message}
+                                    {importError.problems.length > 0 && (
+                                        <Box component="ul" sx={{ m: 0, mt: 1, pl: 2.5, maxHeight: 240, overflowY: 'auto' }}>
+                                            {importError.problems.map((problem, i) => <li key={i}>{problemLine(problem)}</li>)}
+                                        </Box>
+                                    )}
+                                </Alert>
+                            )}
                         </Box>
                         <Divider />
                         <Box>

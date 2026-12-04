@@ -16,8 +16,8 @@ import { failureMessage, numberProblem, problemsOf, requiredProblem } from "@uti
 const EPPO_CODE = /^[A-Z0-9]{5,6}$/;
 /** Base temperature (°C) below which the pest doesn't develop; the service stores whole degrees. */
 const BASE_TEMP_RULES = { min: -10, max: 40, decimals: 0 };
-/** GDD thresholds are whole, non-negative numbers on the service. */
-const GDD_RULES = { min: 0, decimals: 0 };
+/** GDD thresholds are whole numbers from 0 to 100000 on the service (its MAX_GDD). */
+const GDD_RULES = { min: 0, max: 100000, decimals: 0 };
 
 /** Empty number fields are held as NaN. */
 const asText = (n: number) => (Number.isNaN(n) ? '' : n);
