@@ -22,7 +22,11 @@ import {
     IrrigationOperationModel,
     SprayingRecommendationModel,
     VigorEstimationModel,
-    YieldPredictionModel
+    YieldPredictionModel,
+    CropPlantingActivityModel,
+    CropHarvestActivityModel,
+    StartCultivationActivityModel,
+    EndCultivationActivityModel
 } from '@models/FarmCalendarActivities';
 import ActivityDynamicCRUDActions from "@components/dashboard/services/FarmCalendar/ActivityDynamicCRUDActions/ActivityDynamicCRUDActions";
 import { FarmCalendarActivityTypeModel } from "@models/FarmCalendarActivityType";
@@ -46,6 +50,10 @@ const ActivityFormComponentMap: { [key: string]: React.FC<any> } = {
     'YieldPrediction': (props) => <ActivityDynamicCRUDActions<YieldPredictionModel> {...props} />,
     'AnimalActivity': (props) => <ActivityDynamicCRUDActions<AnimalActivityModel> {...props} />,
     'AnimalLactatingActivity': (props) => <ActivityDynamicCRUDActions<AnimalLactatingActivityModel> {...props} />,
+    'CropPlantingActivity': (props) => <ActivityDynamicCRUDActions<CropPlantingActivityModel> {...props} />,
+    'CropHarvestActivity': (props) => <ActivityDynamicCRUDActions<CropHarvestActivityModel> {...props} />,
+    'StartCultivationActivity': (props) => <ActivityDynamicCRUDActions<StartCultivationActivityModel> {...props} />,
+    'EndCultivationActivity': (props) => <ActivityDynamicCRUDActions<EndCultivationActivityModel> {...props} />,
 };
 
 interface LocationState {

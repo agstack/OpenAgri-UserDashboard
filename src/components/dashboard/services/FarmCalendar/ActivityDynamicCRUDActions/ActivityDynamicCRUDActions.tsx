@@ -97,6 +97,20 @@ const REQUIRED_KEYS_BY_TYPE: Record<string, Set<string>> = {
         'hasProtein.hasValue', 'hasProtein.unit',
         'hasDryMatter.hasValue', 'hasDryMatter.unit',
     ]),
+    CropPlantingActivity: new Set([
+        'title', 'responsibleAgent', 'hasStartDatetime', 'hasAgriCrop',
+        'hasAppliedAmount.numericValue', 'hasAppliedAmount.unit',
+    ]),
+    CropHarvestActivity: new Set([
+        'title', 'responsibleAgent', 'hasStartDatetime', 'hasAgriCrop',
+        'productionAmount.hasValue', 'productionAmount.unit',
+    ]),
+    StartCultivationActivity: new Set([
+        'title', 'hasStartDatetime', 'hasAgriCrop',
+    ]),
+    EndCultivationActivity: new Set([
+        'title', 'hasStartDatetime', 'hasAgriCrop',
+    ]),
 };
 
 /** Date fields that end what another one starts, keyed by the start: Start/End, and Valid from/Valid to on alerts. */
@@ -858,7 +872,7 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                     <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
                         <TextField
                             slotProps={{ input: { readOnly: !canEdit } }}
-                            fullWidth label="Amount"
+                            fullWidth label={formData['@type'] === 'CropPlantingActivity' ? 'Amount planted' : 'Amount'}
                             name="hasAppliedAmount.numericValue"
                             type="number"
                             required={isReq('hasAppliedAmount.numericValue')}
@@ -895,6 +909,64 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                 )}
             </>
         )
+    }
+
+    /** A field of the activity by name, for the fields only some activity types have. */
+    const fieldValue = (name: string): unknown => (formData as unknown as Record<string, unknown>)[name];
+    type QuantityShape = { unit?: string | null, hasValue?: string | number | null };
+    const productionAmount = () => (fieldValue('productionAmount') ?? {}) as QuantityShape;
+    const isBlank = (value: unknown) => !(value ?? '').toString().trim();
+
+    const renderPlantingFrom = () => {
+        if (!('plantingFrom' in formData)) return null;
+        return (
+            <TextField
+                slotProps={{ input: { readOnly: !canEdit } }}
+                fullWidth label="Planted from"
+                name="plantingFrom"
+                value={(fieldValue('plantingFrom') as string | null) ?? ''}
+                onChange={handleChange}
+                helperText="For example seed, seedlings, cuttings or tubers" />
+        );
+    }
+
+    const renderProductionAmount = () => {
+        if (!('productionAmount' in formData)) return null;
+        const amount = productionAmount();
+        return (
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+                <TextField
+                    slotProps={{ input: { readOnly: !canEdit } }}
+                    fullWidth label="Amount harvested"
+                    name="productionAmount.hasValue"
+                    type="number"
+                    required={isReq('productionAmount.hasValue')}
+                    value={amount.hasValue ?? ''}
+                    onChange={handleChange}
+                    error={showErrors && isReq('productionAmount.hasValue') && isBlank(amount.hasValue)} />
+                <UnitField
+                    margin="none"
+                    readOnly={!canEdit}
+                    name="productionAmount.unit"
+                    required={isReq('productionAmount.unit')}
+                    value={amount.unit ?? ''}
+                    onChange={handleChange}
+                    error={showErrors && isReq('productionAmount.unit') && isBlank(amount.unit)} />
+            </Stack>
+        );
+    }
+
+    const renderCultivationSeason = () => {
+        if (!('cultivationSeason' in formData)) return null;
+        return (
+            <TextField
+                slotProps={{ input: { readOnly: !canEdit } }}
+                fullWidth label="Season"
+                name="cultivationSeason"
+                value={(fieldValue('cultivationSeason') as string | null) ?? ''}
+                onChange={handleChange}
+                helperText="For example 2026, or 2026/2027 for a crop that grows over winter" />
+        );
     }
 
     const renderPesticide = () => {
@@ -1076,6 +1148,8 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
         'hasArea': () => !isNaN((formData as any).hasArea as number),
         'hasAppliedAmount.numericValue': () => !isNaN(((formData as any).hasAppliedAmount?.numericValue) as number),
         'hasAppliedAmount.unit': () => !!((formData as any).hasAppliedAmount?.unit ?? '').toString().trim(),
+        'productionAmount.hasValue': () => !isBlank(productionAmount().hasValue),
+        'productionAmount.unit': () => !isBlank(productionAmount().unit),
         'hasResult.hasValue': () => !!((formData as any).hasResult?.hasValue ?? '').toString().trim(),
         'hasResult.unit': () => !!((formData as any).hasResult?.unit ?? '').toString().trim(),
         'observedProperty': () => !!((formData as any).observedProperty ?? '').toString().trim(),
@@ -1175,6 +1249,9 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
         if ('usesIrrigationSystem' in body) {
             body.usesIrrigationSystem = usesIrrigationSystem;
         }
+        if ('hasArea' in body && (body.hasArea === '' || Number.isNaN(body.hasArea))) {
+            (body as Record<string, unknown>).hasArea = null;
+        }
         return body;
     }
 
@@ -1260,11 +1337,14 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                         {renderSeverity()}
                         {renderSensorResultAndObservedProperty()}
                         {renderSelectedCrop()}
+                        {renderPlantingFrom()}
+                        {renderCultivationSeason()}
                         {renderSelectedAnimal()}
                         {renderLactationFields()}
                         {renderHasArea()}
                         {renderOperatedOnCompostPile()}
                         {renderAppliedAmount()}
+                        {renderProductionAmount()}
                         {renderUsesIrrigationSystem()}
                         {renderApplicationMethod()}
                         {renderPesticide()}

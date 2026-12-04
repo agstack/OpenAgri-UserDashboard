@@ -462,3 +462,49 @@ export interface AnimalLactatingActivityModel extends AnimalActivityBase {
     hasProtein: MeasurementValue;
     hasDryMatter: MeasurementValue;
 }
+/** Farm Calendar's crop activities (built-in types 15 to 18): each is tied to one crop. */
+interface CropActivityBase extends BaseActivityModel {
+    hasStartDatetime: string;
+    hasEndDatetime: string;
+    hasAgriParcel: {
+        "@id": string;
+        "@type": string;
+    };
+    hasAgriCrop: {
+        "@id": string;
+        "@type": string;
+    };
+    responsibleAgent: string | null;
+    usesAgriculturalMachinery: {
+        "@id": string;
+        "@type": string;
+    }[];
+    isPartOfActivity: {
+        "@id": string;
+        "@type": string;
+    } | null;
+}
+
+export interface CropPlantingActivityModel extends CropActivityBase {
+    plantingFrom: string;
+    hasAppliedAmount: {
+        "@id": string;
+        "@type": string;
+        unit: string;
+        numericValue: number;
+    };
+    hasArea: number;
+}
+
+export interface CropHarvestActivityModel extends CropActivityBase {
+    productionAmount: MeasurementValue;
+    hasArea: number;
+}
+
+export interface StartCultivationActivityModel extends CropActivityBase {
+    cultivationSeason: string;
+}
+
+export interface EndCultivationActivityModel extends CropActivityBase {
+    cultivationSeason: string;
+}

@@ -12,6 +12,7 @@ import GenericSelect from "@components/shared/GenericSelect/GenericSelect";
 import { ServiceContextType } from "@layouts/services/FarmCalendarLayout";
 import { failureMessage } from "@utils/formValidation";
 import { capitalise } from "@utils/text";
+import CropCultivation from "./CropCultivation";
 import { CropField, CropFormValues, EMPTY_CROP_FORM, cropBody, cropFormFrom, cropProblems } from "./AddFarmCrop/AddFarmCrop.types";
 
 interface CropChoice { value: number; display_name: string }
@@ -193,6 +194,7 @@ const EditFarmCropPage = () => {
                             Save changes
                         </Button>
                     </SaveBar>
+                    <CropCultivation cropId={cropId} parcelId={selectedParcel} canAdd={actions.includes('add')} />
                     <DeleteSection
                         thing="crop"
                         name={capitalise(formData.name) || undefined}

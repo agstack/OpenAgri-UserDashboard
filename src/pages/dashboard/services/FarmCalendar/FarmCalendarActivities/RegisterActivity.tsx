@@ -1,4 +1,3 @@
-import GenericSelect from "@components/shared/GenericSelect/GenericSelect";
 import { FarmCalendarActivityTypeModel } from "@models/FarmCalendarActivityType";
 import {
     BaseActivityModel,
@@ -18,12 +17,17 @@ import {
     IrrigationOperationModel,
     SprayingRecommendationModel,
     VigorEstimationModel,
-    YieldPredictionModel
+    YieldPredictionModel,
+    CropPlantingActivityModel,
+    CropHarvestActivityModel,
+    StartCultivationActivityModel,
+    EndCultivationActivityModel
 } from '@models/FarmCalendarActivities';
 import { Box, Typography } from "@mui/material";
 import { activityModelFactory } from "@utils/activityModelFactory";
 import { useEffect, useMemo, useState } from "react";
 import ActivityDynamicCRUDActions from "@components/dashboard/services/FarmCalendar/ActivityDynamicCRUDActions/ActivityDynamicCRUDActions";
+import ActivityTypePicker from "@components/dashboard/services/FarmCalendar/ActivityTypePicker/ActivityTypePicker";
 import { useLocation, useNavigate, useOutletContext } from "react-router-dom";
 import useFetch from "@hooks/useFetch";
 import useSnackbar from "@hooks/useSnackbar";
@@ -47,9 +51,17 @@ const ActivityFormComponentMap: { [key: string]: React.FC<any> } = {
     'YieldPrediction': (props) => <ActivityDynamicCRUDActions<YieldPredictionModel> {...props} />,
     'AnimalActivity': (props) => <ActivityDynamicCRUDActions<AnimalActivityModel> {...props} />,
     'AnimalLactatingActivity': (props) => <ActivityDynamicCRUDActions<AnimalLactatingActivityModel> {...props} />,
+    'CropPlantingActivity': (props) => <ActivityDynamicCRUDActions<CropPlantingActivityModel> {...props} />,
+    'CropHarvestActivity': (props) => <ActivityDynamicCRUDActions<CropHarvestActivityModel> {...props} />,
+    'StartCultivationActivity': (props) => <ActivityDynamicCRUDActions<StartCultivationActivityModel> {...props} />,
+    'EndCultivationActivity': (props) => <ActivityDynamicCRUDActions<EndCultivationActivityModel> {...props} />,
 };
 interface LocationState {
-    activityTypes: FarmCalendarActivityTypeModel[] | undefined;
+    activityTypes?: FarmCalendarActivityTypeModel[];
+    /** Chosen in advance, e.g. "Log start of cultivation" on a crop page: the type's ID, the part after the last colon. */
+    activityTypeId?: string;
+    cropId?: string;
+    parcelId?: string;
 }
 
 const RegisterCalendarActivityPage = () => {
@@ -73,6 +85,14 @@ const RegisterCalendarActivityPage = () => {
     );
 
     const [selectedActivityType, setSelectedActivityType] = useState<string>('');
+    const idOf = (typeRef: string) => typeRef.split(':').pop() ?? '';
+
+    // A type chosen in advance is matched by its ID once the types are here.
+    useEffect(() => {
+        if (!state?.activityTypeId || selectedActivityType) return;
+        const match = activityTypes.find((type) => idOf(type['@id'] ?? '') === state.activityTypeId);
+        if (match) setSelectedActivityType(match['@id']);
+    }, [activityTypes]); // eslint-disable-line react-hooks/exhaustive-deps
     const [api, setAPI] = useState<string>('');
 
     const [activityData, setActivityData] = useState<BaseActivityModel | null>(null);
@@ -91,7 +111,14 @@ const RegisterCalendarActivityPage = () => {
             const getEmptyModel = activityModelFactory[api];
 
             if (getEmptyModel && selectedActivityTypeObject) {
-                setActivityData(getEmptyModel(selectedActivityTypeObject["@id"].split(':')[3]));
+                const emptyModel = getEmptyModel(selectedActivityTypeObject["@id"].split(':')[3]);
+                // Opened for one crop: start with that crop and its parcel filled in.
+                if (state?.activityTypeId && idOf(selectedActivityType) === state.activityTypeId) {
+                    const prefill = emptyModel as unknown as Record<string, { "@id": string } | undefined>;
+                    if (state?.cropId && prefill.hasAgriCrop) prefill.hasAgriCrop["@id"] = `urn:farmcalendar:FarmCrop:${state.cropId}`;
+                    if (state?.parcelId && prefill.hasAgriParcel) prefill.hasAgriParcel["@id"] = `urn:farmcalendar:Parcel:${state.parcelId}`;
+                }
+                setActivityData(emptyModel);
             } else {
                 console.warn(`No empty model factory found for endpoint: ${api}`);
                 setActivityData(null);
@@ -99,7 +126,7 @@ const RegisterCalendarActivityPage = () => {
         } else {
             setActivityData(null);
         }
-    }, [selectedActivityType]);
+    }, [selectedActivityType, activityTypes]);
 
     const handlePost = (activityToSave: BaseActivityModel) => {
         console.log({ body: activityToSave });
@@ -146,14 +173,10 @@ const RegisterCalendarActivityPage = () => {
             <Box display={'flex'} flexDirection={'column'} gap={2}>
                 <Typography variant={'h4'} component="h1">Log activity</Typography>
 
-                <GenericSelect<FarmCalendarActivityTypeModel>
-                    endpoint=''
-                    data={activityTypes}
-                    label='What did you do?'
-                    selectedValue={selectedActivityType}
-                    setSelectedValue={setSelectedActivityType}
-                    getOptionLabel={item => `${item.name}`}
-                    getOptionValue={item => item["@id"]}
+                <ActivityTypePicker
+                    types={activityTypes}
+                    value={selectedActivityType}
+                    onChange={setSelectedActivityType}
                 />
 
                 {activityData && renderForm()}

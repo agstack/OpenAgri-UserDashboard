@@ -8,13 +8,17 @@ import {
     CropGrowthStageObservationModel,
     CropProtectionOperationModel,
     CropStressIndicatorObservationModel,
+    CropHarvestActivityModel,
+    CropPlantingActivityModel,
     DiseaseDetectionModel,
+    EndCultivationActivityModel,
     FertilizationOperationModel,
     GenericActivityModel,
     GenericAlertModel,
     GenericObservationModel,
     IrrigationOperationModel,
     SprayingRecommendationModel,
+    StartCultivationActivityModel,
     VigorEstimationModel,
     YieldPredictionModel
 } from '@models/FarmCalendarActivities';
@@ -418,6 +422,56 @@ const getEmptyAnimalLactatingActivity = (id: string): AnimalLactatingActivityMod
     hasDryMatter: emptyMeasurement(),
 });
 
+/** What every crop activity starts with: a parcel, a crop, the start date and the usual operation fields. */
+const emptyCropActivity = (id: string) => ({
+    ...getEmptyBaseActivity(id),
+    hasStartDatetime: dayjs().toISOString(),
+    hasEndDatetime: dayjs().toISOString(),
+    hasAgriParcel: {
+        "@id": "",
+        "@type": "Parcel"
+    },
+    hasAgriCrop: {
+        "@id": "",
+        "@type": "FarmCrop"
+    },
+    responsibleAgent: null,
+    usesAgriculturalMachinery: [],
+    isPartOfActivity: null,
+});
+
+const getEmptyCropPlantingActivity = (id: string): CropPlantingActivityModel => ({
+    ...emptyCropActivity(id),
+    "@type": "CropPlantingActivity",
+    plantingFrom: "",
+    hasAppliedAmount: {
+        "@id": "",
+        "@type": "",
+        unit: "",
+        numericValue: NaN // empty until filled in, so a forgotten amount is not saved as 0
+    },
+    hasArea: NaN, // optional: sent as null when left empty
+});
+
+const getEmptyCropHarvestActivity = (id: string): CropHarvestActivityModel => ({
+    ...emptyCropActivity(id),
+    "@type": "CropHarvestActivity",
+    productionAmount: emptyMeasurement(),
+    hasArea: NaN,
+});
+
+const getEmptyStartCultivationActivity = (id: string): StartCultivationActivityModel => ({
+    ...emptyCropActivity(id),
+    "@type": "StartCultivationActivity",
+    cultivationSeason: "",
+});
+
+const getEmptyEndCultivationActivity = (id: string): EndCultivationActivityModel => ({
+    ...emptyCropActivity(id),
+    "@type": "EndCultivationActivity",
+    cultivationSeason: "",
+});
+
 export const activityModelFactory: Record<string, (id: string) => BaseActivityModel> = {
     "/api/v1/YieldPrediction/": getEmptyYieldPrediction,
     "/api/v1/VigorEstimation/": getEmptyVigorEstimation,
@@ -436,4 +490,8 @@ export const activityModelFactory: Record<string, (id: string) => BaseActivityMo
     "/api/v1/AddRawMaterialOperations/": getEmptyAddRawMaterialOperation,
     "/api/v1/AnimalActivities/": getEmptyAnimalActivity,
     "/api/v1/AnimalLactatingActivities/": getEmptyAnimalLactatingActivity,
+    "/api/v1/CropPlantingActivities/": getEmptyCropPlantingActivity,
+    "/api/v1/CropHarvestActivities/": getEmptyCropHarvestActivity,
+    "/api/v1/StartCultivationActivities/": getEmptyStartCultivationActivity,
+    "/api/v1/EndCultivationActivities/": getEmptyEndCultivationActivity,
 };
