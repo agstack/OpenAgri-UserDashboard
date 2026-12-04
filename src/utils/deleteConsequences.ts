@@ -3,9 +3,10 @@
  *
  * Farm Calendar erases records for good (no recycle bin) and follows its database links:
  * a farm takes its parcels with it, a parcel takes every activity recorded on it, and a crop
- * takes its growth-stage and crop-stress observations. Other links are only cleared: the
- * activity or asset stays, without the deleted item. Checked against Farm Calendar's models
- * on 2026-12-02; update these texts if those links change.
+ * takes everything recorded for it (planting, harvest, start and end of cultivation, growth
+ * stages, crop stress). Other links are only cleared: the activity or asset stays, without
+ * the deleted item. Checked against Farm Calendar's models on 2026-12-04 (main 5487253);
+ * update these texts if those links change.
  */
 export type DeletableThing = 'farm' | 'parcel' | 'crop' | 'animal' | 'machine' | 'fertiliser' | 'pesticide';
 
@@ -21,7 +22,7 @@ export const deleteConsequence = (thing: DeletableThing, parcelCount?: number): 
         case 'parcel':
             return 'Every activity recorded on this parcel is deleted too. Its crops, animals and machines are kept, without a parcel.';
         case 'crop':
-            return 'Its growth-stage and crop-stress observations are deleted too. Other activities are kept.';
+            return 'Everything recorded for this crop is deleted too: planting, harvest, start and end of cultivation, growth stages and crop stress. Other activities on the parcel are kept.';
         case 'animal':
             return 'Activities recorded for this animal are kept, but will no longer say which animal.';
         case 'machine':
