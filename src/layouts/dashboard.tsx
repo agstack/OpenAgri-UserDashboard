@@ -15,6 +15,7 @@ import MobileBottomNav from '@components/dashboard/MobileBottomNav/MobileBottomN
 import { canOpen, pageMetaFor } from '@navigation';
 import { NoAccessPage } from '@pages/errors/ErrorPages.tsx';
 import useFetch from '@hooks/useFetch';
+import useSnackbar from '@hooks/useSnackbar';
 import { clearUserCaches } from '@utils/pwaCache';
 import { HttpError } from '@utils/httpError';
 
@@ -27,6 +28,8 @@ export default function DashLayout() {
   const { session, setSession } = useSession();
   const navigate = useNavigate();
   const location = useLocation();
+
+  const { showSnackbar } = useSnackbar();
 
   const [pageTitle, setPageTitle] = useState<string | undefined>(undefined);
   const [breadcrumbs, setBreadcrumbs] = useState<Breadcrumb[] | undefined>(undefined);
@@ -67,10 +70,14 @@ export default function DashLayout() {
 
   useEffect(() => {
     if (error) {
-      // Sign out only when the server rejects the session. A server error or a dropped
-      // connection must not throw the user out (and clear their offline data).
+      // Sign out only when the server rejects the session. A server error, a busy GateKeeper
+      // (429, also while renewing the session) or a dropped connection must not throw the user
+      // out (and clear their offline data): say what went wrong and keep the session.
       const status = error instanceof HttpError ? error.status : undefined;
-      if (status !== 401 && status !== 403) return;
+      if (status !== 401 && status !== 403) {
+        showSnackbar('error', error.message);
+        return;
+      }
       clearUserCaches().finally(() => {
         setSession(null);
         navigate("/");

@@ -9,7 +9,7 @@ import logo from "/logo-color.png";
 import { useNavigate } from "react-router-dom";
 import useSnackbar from "@hooks/useSnackbar";
 import { maxLengthProblem, problemsOf, requiredProblem } from "@utils/formValidation";
-import { messageForStatus, messageFromErrorBody } from "@utils/httpError";
+import { messageForFailure, messageForStatus, messageFromErrorBody } from "@utils/httpError";
 
 /** Mirrors the account rules of the sign-up service (Django's user model and password checks). */
 const NAME_MAX = 150;
@@ -140,7 +140,7 @@ const SignUpPage = () => {
             setServerProblems(fieldProblems);
             showSnackbar("error", "Couldn't create the account. Check the highlighted fields.");
         } else {
-            showSnackbar("error", `Couldn't create the account. ${messageFromErrorBody(body) ?? messageForStatus(res.status)}`);
+            showSnackbar("error", `Couldn't create the account. ${messageForFailure(res.status, messageFromErrorBody(body), res)}`);
         }
     };
 

@@ -56,7 +56,9 @@ const SignInPage = () => {
             method: 'POST',
             body: {
                 ...credentials
-            }
+            },
+            // Without a token left from an earlier visit, so a wrong password reads as one.
+            noAuth: true,
         }
     );
 

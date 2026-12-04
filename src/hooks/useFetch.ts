@@ -1,5 +1,5 @@
 import { useSession } from "@contexts/SessionContext";
-import { HttpError, SESSION_EXPIRED_MESSAGE, messageForStatus, messageFromErrorBody } from "@utils/httpError";
+import { HttpError, SESSION_EXPIRED_MESSAGE, messageForFailure, messageForStatus, messageFromErrorBody } from "@utils/httpError";
 import { refreshSession } from "@utils/tokenRefresh";
 import { useState } from "react";
 
@@ -10,11 +10,17 @@ interface FetchOptions {
     responseType?: 'json' | 'blob';
     url?: string;
     noCache?: boolean;
+    /**
+     * Send without the session's token and never renew the session, e.g. for sign-in: there a 401
+     * means wrong credentials, and a token left from an earlier visit must not turn it into
+     * "Your session has expired".
+     */
+    noAuth?: boolean;
 }
 
 const useFetch = <FetchResponse = any>(
     url: string,
-    { method = 'GET', headers = {}, body = null, responseType = 'json' }: FetchOptions = {}
+    { method = 'GET', headers = {}, body = null, responseType = 'json', noAuth = false }: FetchOptions = {}
 ) => {
     const [response, setResponse] = useState<FetchResponse | undefined>();
     const [loading, setLoading] = useState(false);
@@ -28,7 +34,7 @@ const useFetch = <FetchResponse = any>(
         setResponse(undefined);
         setError(null);
 
-        const currentOptions = { method, headers, body, responseType, ...dynamicOptions };
+        const currentOptions = { method, headers, body, responseType, noAuth, ...dynamicOptions };
 
         try {
             const getFetchOptions = (token: string | undefined) => {
@@ -63,7 +69,7 @@ const useFetch = <FetchResponse = any>(
                 return opts;
             };
 
-            const initialToken = session?.user?.token;
+            const initialToken = currentOptions.noAuth ? undefined : session?.user?.token;
             let fetchOptions = getFetchOptions(initialToken);
             const send = async (options: RequestInit) => {
                 try {
@@ -79,6 +85,7 @@ const useFetch = <FetchResponse = any>(
             // (e.g. sign-in with a wrong password) the server's own message is shown below.
             if (response.status === 401 && initialToken) {
                 // One shared refresh for all requests and tabs; keeps a rotated refresh token.
+                // A busy or failing GateKeeper rejects with an HttpError (429, 5xx, 0): the session stays.
                 const tokens = await refreshSession(apiUrl, { access: initialToken, refresh: session?.user?.refresh_token });
                 if (!tokens) {
                     throw new HttpError(SESSION_EXPIRED_MESSAGE, 401);
@@ -105,7 +112,7 @@ const useFetch = <FetchResponse = any>(
                 // A 401 that still fails after a token refresh means the session is gone.
                 const message = response.status === 401 && initialToken
                     ? SESSION_EXPIRED_MESSAGE
-                    : serverMessage ?? messageForStatus(response.status);
+                    : messageForFailure(response.status, serverMessage, response);
                 throw new HttpError(message, response.status);
             }
             if (response.status === 202) {
