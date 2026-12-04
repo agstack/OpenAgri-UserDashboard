@@ -7,7 +7,7 @@ export interface AgriculturalMachine {
         "@id": string;
         "@type": string;
     };
-    purchase_date: string;
+    purchase_date: string | null;
     manufacturer: string;
     model: string;
     seria_number: string;

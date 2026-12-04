@@ -32,7 +32,8 @@ export interface MachineBody {
     model: string;
     seria_number: string;
     status: number;
-    purchase_date: string;
+    /** Null when unknown (Farm Calendar versions that accept it). */
+    purchase_date: string | null;
     hasAgriParcel: { '@id': string; '@type': 'Parcel' };
     /** Only sent to Farm Calendar versions that have machine types. */
     machine_type?: string;
@@ -41,16 +42,19 @@ export interface MachineBody {
 /**
  * Limits mirror Farm Calendar: name at most 100 characters; manufacturer, model and serial number 255.
  * `machineType` is undefined when the Farm Calendar in use has no machine types (then it isn't asked).
+ * `detailsOptional`: the Farm Calendar in use accepts a machine without manufacturer, model, serial
+ * number and purchase date (trailers and simple tools often have none). A drone still needs its
+ * model, which the Weather service uses to find its flight limits.
  */
-export const machineProblems = (v: MachineTextValues, purchaseDate: Dayjs | null, parcel: string, machineType?: string) => {
+export const machineProblems = (v: MachineTextValues, purchaseDate: Dayjs | null, parcel: string, machineType?: string, detailsOptional = false) => {
     const missing = problemsOf<MachineField>({
         machineType: machineType === undefined ? undefined : requiredProblem(machineType),
         name: requiredProblem(v.name),
-        manufacturer: requiredProblem(v.manufacturer),
-        model: requiredProblem(v.model),
-        seria_number: requiredProblem(v.seria_number),
+        manufacturer: detailsOptional ? undefined : requiredProblem(v.manufacturer),
+        model: detailsOptional && machineType !== 'uav' ? undefined : requiredProblem(v.model),
+        seria_number: detailsOptional ? undefined : requiredProblem(v.seria_number),
         parcel: requiredProblem(parcel),
-        purchaseDate: purchaseDate ? undefined : requiredProblem(''),
+        purchaseDate: purchaseDate || detailsOptional ? undefined : requiredProblem(''),
     });
     const invalid = problemsOf<MachineField>({
         name: maxLengthProblem(v.name, 100),
@@ -65,14 +69,14 @@ export const machineProblems = (v: MachineTextValues, purchaseDate: Dayjs | null
 };
 
 /** Call only when machineProblems reports no problems. */
-export const machineBody = (v: MachineTextValues, other: { purchaseDate: Dayjs; parcel: string; status: string; machineType?: string }): MachineBody => ({
+export const machineBody = (v: MachineTextValues, other: { purchaseDate: Dayjs | null; parcel: string; status: string; machineType?: string }): MachineBody => ({
     name: v.name.trim(),
     description: v.description.trim(),
     manufacturer: v.manufacturer.trim(),
     model: v.model.trim(),
     seria_number: v.seria_number.trim(),
     status: parseInt(other.status, 10),
-    purchase_date: other.purchaseDate.format('YYYY-MM-DD'),
+    purchase_date: other.purchaseDate ? other.purchaseDate.format('YYYY-MM-DD') : null,
     hasAgriParcel: { '@id': `urn:farmcalendar:Parcel:${other.parcel}`, '@type': 'Parcel' },
     ...(other.machineType ? { machine_type: other.machineType } : {}),
 });

@@ -2,7 +2,7 @@ import { Box, Button, Stack, TextField } from "@mui/material";
 import { useEffect, useState } from "react";
 import AddIcon from '@mui/icons-material/Add';
 import { DatePicker } from "@mui/x-date-pickers";
-import dayjs, { Dayjs } from "dayjs";
+import { Dayjs } from "dayjs";
 import useFetch from "@hooks/useFetch";
 import useSnackbar from "@hooks/useSnackbar";
 import GenericSelect from "@components/shared/GenericSelect/GenericSelect";
@@ -15,6 +15,7 @@ import {
 import { useSession } from "@contexts/SessionContext";
 import useApiFields from "@hooks/useApiFields";
 import MachineTypeField from "@components/shared/MachineTypeField/MachineTypeField";
+import MachineMakerModel from "../MachineMakerModel";
 
 interface MachineChoice { value: number; display_name: string }
 interface MachineOptionsResponse {
@@ -26,14 +27,18 @@ const AddAgriculturalMachine: React.FC<AddAgriculturalMachineProps> = ({ onActio
     const preselectedParcelId = session?.farm_parcel?.["@id"].split(':').pop() ?? '';
 
     const [formData, setFormData] = useState<MachineTextValues>({ ...EMPTY_MACHINE_TEXT });
-    const [purchaseDate, setPurchaseDate] = useState<Dayjs | null>(dayjs());
+    // Empty until chosen: a second-hand machine's purchase date is often unknown.
+    const [purchaseDate, setPurchaseDate] = useState<Dayjs | null>(null);
     const [selectedParcel, setSelectedParcel] = useState<string>(preselectedParcelId);
     const [statusStr, setStatusStr] = useState<string>('1');
     const [machineType, setMachineType] = useState('');
     const [showErrors, setShowErrors] = useState(false);
 
     // The type is asked only once the Farm Calendar in use has machine types.
-    const typeChoices = useApiFields('AgriculturalMachines')?.machine_type?.choices ?? [];
+    const apiFields = useApiFields('AgriculturalMachines');
+    const typeChoices = apiFields?.machine_type?.choices ?? [];
+    // Newer Farm Calendar versions accept a machine without manufacturer, model, serial number and purchase date.
+    const detailsOptional = apiFields?.manufacturer?.required === false;
     const hasTypes = typeChoices.length > 0;
 
     const { fetchData, response, error, loading } = useFetch<AgriculturalMachine>(
@@ -47,7 +52,7 @@ const AddAgriculturalMachine: React.FC<AddAgriculturalMachineProps> = ({ onActio
         if (response) {
             showSnackbar('success', 'Machine added.');
             setFormData({ ...EMPTY_MACHINE_TEXT });
-            setPurchaseDate(dayjs());
+            setPurchaseDate(null);
             setSelectedParcel(preselectedParcelId);
             setStatusStr('1');
             setMachineType('');
@@ -65,14 +70,14 @@ const AddAgriculturalMachine: React.FC<AddAgriculturalMachineProps> = ({ onActio
         setFormData(prev => ({ ...prev, [name]: value }));
     };
 
-    const { missing, invalid, ok } = machineProblems(formData, purchaseDate, selectedParcel, hasTypes ? machineType : undefined);
+    const { missing, invalid, ok } = machineProblems(formData, purchaseDate, selectedParcel, hasTypes ? machineType : undefined, detailsOptional);
     // "Required." waits for the first save attempt; wrong values show as soon as they are typed.
     const problemFor = (k: MachineField) => invalid[k] ?? (showErrors ? missing[k] : undefined);
     const fieldProps = (k: MachineField) => ({ error: Boolean(problemFor(k)), helperText: problemFor(k) });
 
     const handlePost = () => {
         setShowErrors(true);
-        if (!ok || !purchaseDate) {
+        if (!ok) {
             showSnackbar('error', 'Check the highlighted fields.');
             return;
         }
@@ -90,30 +95,31 @@ const AddAgriculturalMachine: React.FC<AddAgriculturalMachineProps> = ({ onActio
                     value={formData.name} onChange={handleChange}
                     {...fieldProps('name')}
                 />
+                <MachineMakerModel
+                    manufacturer={formData.manufacturer} model={formData.model}
+                    onChange={(field, value) => setFormData(prev => ({ ...prev, [field]: value }))}
+                    machineType={machineType} optional={detailsOptional} problemFor={problemFor}
+                />
                 <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
                     <TextField
-                        fullWidth margin="normal" label="Manufacturer" name="manufacturer" required
-                        value={formData.manufacturer} onChange={handleChange}
-                        {...fieldProps('manufacturer')}
-                    />
-                    <TextField
-                        fullWidth margin="normal" label="Model" name="model" required
-                        value={formData.model} onChange={handleChange}
-                        {...fieldProps('model')}
-                    />
-                </Stack>
-                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-                    <TextField
-                        fullWidth margin="normal" label="Serial number" name="seria_number" required
+                        fullWidth margin="normal" label="Serial number" name="seria_number" required={!detailsOptional}
                         value={formData.seria_number} onChange={handleChange}
-                        {...fieldProps('seria_number')}
+                        error={Boolean(problemFor('seria_number'))}
+                        helperText={problemFor('seria_number') ?? (detailsOptional ? 'If it has one' : undefined)}
                     />
                     <DatePicker
                         label="Purchase date"
                         value={purchaseDate}
                         onChange={setPurchaseDate}
                         disableFuture
-                        slotProps={{ textField: { fullWidth: true, required: true, margin: 'normal', ...fieldProps('purchaseDate') } }}
+                        slotProps={{
+                            field: { clearable: true },
+                            textField: {
+                                fullWidth: true, required: !detailsOptional, margin: 'normal',
+                                error: Boolean(problemFor('purchaseDate')),
+                                helperText: problemFor('purchaseDate') ?? (detailsOptional ? 'Leave empty if unknown' : undefined),
+                            },
+                        }}
                     />
                 </Stack>
                 <GenericSelect<FarmParcelModel>

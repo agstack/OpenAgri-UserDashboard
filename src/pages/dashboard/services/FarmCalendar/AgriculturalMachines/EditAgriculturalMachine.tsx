@@ -14,6 +14,7 @@ import GenericSelect from "@components/shared/GenericSelect/GenericSelect";
 import { ServiceContextType } from "@layouts/services/FarmCalendarLayout";
 import { failureMessage } from "@utils/formValidation";
 import useApiFields from "@hooks/useApiFields";
+import MachineMakerModel from "./MachineMakerModel";
 import MachineTypeField from "@components/shared/MachineTypeField/MachineTypeField";
 import { UNSPECIFIED_TYPE } from "@utils/machineTypes";
 import {
@@ -41,7 +42,10 @@ const EditAgriculturalMachinePage = () => {
     const [showErrors, setShowErrors] = useState(false);
 
     // The type is asked only once the Farm Calendar in use has machine types.
-    const typeChoices = useApiFields('AgriculturalMachines')?.machine_type?.choices ?? [];
+    const apiFields = useApiFields('AgriculturalMachines');
+    const typeChoices = apiFields?.machine_type?.choices ?? [];
+    // Newer Farm Calendar versions accept a machine without manufacturer, model, serial number and purchase date.
+    const detailsOptional = apiFields?.manufacturer?.required === false;
     const hasTypes = typeChoices.length > 0;
 
     const { fetchData, loading, response, error } = useFetch<AgriculturalMachine>(
@@ -101,7 +105,7 @@ const EditAgriculturalMachinePage = () => {
         setFormData(prev => prev ? { ...prev, [name]: value } : undefined);
     };
 
-    const { missing, invalid, ok } = machineProblems(formData ?? EMPTY_MACHINE_TEXT, purchaseDate, selectedParcel, hasTypes ? machineType : undefined);
+    const { missing, invalid, ok } = machineProblems(formData ?? EMPTY_MACHINE_TEXT, purchaseDate, selectedParcel, hasTypes ? machineType : undefined, detailsOptional);
     // "Required." waits for the first save attempt; wrong values show as soon as they are typed.
     const problemFor = (k: MachineField) => invalid[k] ?? (showErrors ? missing[k] : undefined);
     const fieldProps = (k: MachineField) => ({ error: Boolean(problemFor(k)), helperText: problemFor(k) });
@@ -109,7 +113,7 @@ const EditAgriculturalMachinePage = () => {
     const handleSave = () => {
         if (!formData) return;
         setShowErrors(true);
-        if (!ok || !purchaseDate) {
+        if (!ok) {
             showSnackbar('error', 'Check the highlighted fields.');
             return;
         }
@@ -134,26 +138,19 @@ const EditAgriculturalMachinePage = () => {
                                     value={formData.name} onChange={handleChange}
                                     {...fieldProps('name')}
                                 />
+                                <MachineMakerModel
+                                    canEdit={canEdit}
+                                    manufacturer={formData.manufacturer} model={formData.model}
+                                    onChange={(field, value) => setFormData(prev => prev ? { ...prev, [field]: value } : undefined)}
+                                    machineType={machineType} optional={detailsOptional} problemFor={problemFor}
+                                />
                                 <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
                                     <TextField
                                         slotProps={{ input: { readOnly: !canEdit } }}
-                                        fullWidth margin="normal" label="Manufacturer" name="manufacturer" required
-                                        value={formData.manufacturer} onChange={handleChange}
-                                        {...fieldProps('manufacturer')}
-                                    />
-                                    <TextField
-                                        slotProps={{ input: { readOnly: !canEdit } }}
-                                        fullWidth margin="normal" label="Model" name="model" required
-                                        value={formData.model} onChange={handleChange}
-                                        {...fieldProps('model')}
-                                    />
-                                </Stack>
-                                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-                                    <TextField
-                                        slotProps={{ input: { readOnly: !canEdit } }}
-                                        fullWidth margin="normal" label="Serial number" name="seria_number" required
+                                        fullWidth margin="normal" label="Serial number" name="seria_number" required={!detailsOptional}
                                         value={formData.seria_number} onChange={handleChange}
-                                        {...fieldProps('seria_number')}
+                                        error={Boolean(problemFor('seria_number'))}
+                                        helperText={problemFor('seria_number') ?? (detailsOptional && canEdit ? 'If it has one' : undefined)}
                                     />
                                     <DatePicker
                                         readOnly={!canEdit}
@@ -161,7 +158,7 @@ const EditAgriculturalMachinePage = () => {
                                         value={purchaseDate}
                                         onChange={setPurchaseDate}
                                         disableFuture
-                                        slotProps={{ textField: { fullWidth: true, required: true, margin: 'normal', ...fieldProps('purchaseDate') } }}
+                                        slotProps={{ field: { clearable: canEdit }, textField: { fullWidth: true, required: !detailsOptional, margin: 'normal', error: Boolean(problemFor('purchaseDate')), helperText: problemFor('purchaseDate') ?? (detailsOptional && canEdit ? 'Leave empty if unknown' : undefined) } }}
                                     />
                                 </Stack>
                                 <GenericSelect<FarmParcelModel>
