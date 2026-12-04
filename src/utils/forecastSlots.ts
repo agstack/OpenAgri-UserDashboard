@@ -79,3 +79,10 @@ export const goodWindows = <T extends { time: Dayjs }>(steps: T[], isGood: (step
     }
     return windows;
 };
+
+/**
+ * A window on a day card: "13:00–19:00", or "all day" when it covers a whole day
+ * (eight good three-hour steps run from 01:00 to 01:00, which read as no time at all).
+ */
+export const windowText = (window: TimeWindow): string =>
+    window.end.diff(window.start, 'hour') >= 24 ? 'all day' : `${window.start.format('HH:mm')}–${window.end.format('HH:mm')}`;

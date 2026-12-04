@@ -10,7 +10,7 @@ import { AgriculturalMachine } from "@models/AgriculturalMachine";
 import { UAVFlightForecastModel, UAVStatus } from "@models/UAVFlightForecast";
 import { DRONE_TYPE, UNSPECIFIED_TYPE } from "@utils/machineTypes";
 import { forecastLocalTime, windMsToKmh } from "@utils/weatherFormat";
-import { byDay, goodWindows } from "@utils/forecastSlots";
+import { byDay, goodWindows, windowText } from "@utils/forecastSlots";
 
 interface FlightStep {
     time: Dayjs;
@@ -49,7 +49,7 @@ const DayCard = ({ day, steps, models }: { day: string; steps: FlightStep[]; mod
                             {models.length > 1 ? `${model}: ` : ''}
                             {(() => {
                                 const text = windows.length
-                                    ? `good to fly ${windows.map((w) => `${w.start.format('HH:mm')}–${w.end.format('HH:mm')}`).join(', ')}`
+                                    ? `good to fly ${windows.map(windowText).join(', ')}`
                                     : 'no good flying window this day';
                                 return models.length > 1 ? text : text.charAt(0).toUpperCase() + text.slice(1);
                             })()}

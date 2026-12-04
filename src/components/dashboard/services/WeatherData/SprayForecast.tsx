@@ -8,7 +8,7 @@ import { useSession } from "@contexts/SessionContext";
 import useFetch from "@hooks/useFetch";
 import { SprayForecastModel, SprayStatus } from "@models/SprayForecast";
 import { forecastLocalTime } from "@utils/weatherFormat";
-import { byDay, goodWindows } from "@utils/forecastSlots";
+import { byDay, goodWindows, windowText } from "@utils/forecastSlots";
 
 interface SprayStep {
     time: Dayjs;
@@ -49,7 +49,7 @@ const DayCard = ({ day, steps }: { day: string; steps: SprayStep[] }) => {
                     <Typography variant="h6" component="h2">{dayjs(day).format('dddd D MMMM')}</Typography>
                     <Typography color="text.secondary">
                         {windows.length
-                            ? `Good for spraying ${windows.map((w) => `${w.start.format('HH:mm')}–${w.end.format('HH:mm')}`).join(', ')}`
+                            ? `Good for spraying ${windows.map(windowText).join(', ')}`
                             : 'No good spraying window this day'}
                     </Typography>
                 </div>
