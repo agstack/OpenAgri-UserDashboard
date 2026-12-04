@@ -17,26 +17,7 @@ import {
     endBeforeStartProblem, failureMessage, latitudeProblem, longitudeProblem, maxLengthProblem,
     normaliseNumber, numberProblem, problemsOf, requiredProblem, urlProblem,
 } from "@utils/formValidation";
-
-type ParcelFieldKey =
-    | 'farm' | 'identifier' | 'category' | 'validFrom' | 'validTo' | 'inRegion' | 'hasToponym'
-    | 'area' | 'depiction' | 'hasIrrigationFlow' | 'location.lat' | 'location.long' | 'hasGeometry.asWKT';
-
-const REQUIRED_KEYS = new Set<ParcelFieldKey>([
-    'identifier',
-    'category',
-    'farm',
-    'hasGeometry.asWKT',
-    'location.lat',
-    'location.long',
-    'validFrom',
-    'validTo',
-    'inRegion',
-    'hasToponym',
-    'area',
-]);
-
-const isReq = (key: ParcelFieldKey) => REQUIRED_KEYS.has(key);
+import { OPEN_ENDED_HINT, ParcelFieldKey, requiredParcelKeys, useParcelDetailsOptional } from "../parcelFields";
 
 // Area and irrigation flow are DecimalField(max_digits=15, decimal_places=2) on the server.
 const AMOUNT_RULES = { min: 0, decimals: 2, maxDigits: 15 };
@@ -99,15 +80,22 @@ const emptyParcel = (): FarmParcelModel => ({
     }
 });
 
+/** Valid from starts today; valid to stays empty, so a new parcel is not already expired. */
+const initialDates = (): ParcelDates => ({ validFrom: dayjs(), validTo: null });
+
 const AddFarmParcel: React.FC<AddFarmParcelProps> = ({ onAction }) => {
 
     const [selectedFarm, setSelectedFarm] = useState<string>('');
     const [formData, setFormData] = useState<FarmParcelModel>(emptyParcel);
     // Dates and coordinates are kept as typed, so half-typed or wrong input can be pointed out instead of lost.
-    const [dates, setDates] = useState<ParcelDates>(() => ({ validFrom: dayjs(), validTo: dayjs() }));
+    const [dates, setDates] = useState<ParcelDates>(initialDates);
     const [coords, setCoords] = useState<Coordinates>({ lat: '', long: '' });
     // "Required." shows only after the first save attempt; format and range problems show while typing.
     const [showErrors, setShowErrors] = useState(false);
+    // The validity dates, region and toponym are optional when Farm Calendar allows it; older versions need them.
+    const detailsOptional = useParcelDetailsOptional();
+    const requiredKeys = requiredParcelKeys(detailsOptional);
+    const isReq = (key: ParcelFieldKey) => requiredKeys.has(key);
 
     const { fetchData, response, error, loading } = useFetch<FarmParcelModel>(
         `proxy/farmcalendar/api/v1/FarmParcels/`,
@@ -170,7 +158,7 @@ const AddFarmParcel: React.FC<AddFarmParcelProps> = ({ onAction }) => {
         'hasGeometry.asWKT': boundaryProblem(formData.hasGeometry?.asWKT),
     });
 
-    const hasProblems = Array.from(REQUIRED_KEYS).some(fieldEmpty) || Object.keys(problems).length > 0;
+    const hasProblems = Array.from(requiredKeys).some(fieldEmpty) || Object.keys(problems).length > 0;
 
     const problemFor = (key: ParcelFieldKey) =>
         (showErrors && isReq(key) && fieldEmpty(key) ? 'Required.' : undefined) ?? problems[key];
@@ -201,8 +189,10 @@ const AddFarmParcel: React.FC<AddFarmParcelProps> = ({ onAction }) => {
         fetchData({
             body: {
                 ...formData,
-                validFrom: validFrom?.toISOString() ?? '',
-                validTo: validTo?.toISOString() ?? '',
+                // Not sent: Farm Calendar makes a new parcel Active.
+                status: undefined,
+                validFrom: validFrom?.toISOString() ?? null,
+                validTo: validTo?.toISOString() ?? null,
                 area: normaliseNumber(formData.area),
                 hasIrrigationFlow: normaliseNumber(formData.hasIrrigationFlow) || null,
                 depiction: formData.depiction?.trim() || null,
@@ -216,7 +206,7 @@ const AddFarmParcel: React.FC<AddFarmParcelProps> = ({ onAction }) => {
         if (response) {
             setFormData(emptyParcel());
             setSelectedFarm('');
-            setDates({ validFrom: dayjs(), validTo: dayjs() });
+            setDates(initialDates());
             setCoords({ lat: '', long: '' });
             setShowErrors(false);
             onAction?.();
@@ -261,6 +251,7 @@ const AddFarmParcel: React.FC<AddFarmParcelProps> = ({ onAction }) => {
                                 value={validFrom}
                                 onChange={handleValidDateChange('validFrom')}
                                 slotProps={{
+                                    field: { clearable: detailsOptional },
                                     textField: {
                                         fullWidth: true,
                                         margin: 'normal',
@@ -275,10 +266,12 @@ const AddFarmParcel: React.FC<AddFarmParcelProps> = ({ onAction }) => {
                                 value={validTo}
                                 onChange={handleValidDateChange('validTo')}
                                 slotProps={{
+                                    field: { clearable: detailsOptional },
                                     textField: {
                                         fullWidth: true,
                                         margin: 'normal',
                                         ...validation('validTo'),
+                                        helperText: problemFor('validTo') ?? (detailsOptional ? OPEN_ENDED_HINT : undefined),
                                     },
                                 }}
                             />

@@ -40,17 +40,24 @@ export interface CropBody {
     kc_end: string;
 }
 
-/** Crop coefficients lie between 0 and 2; Farm Calendar keeps two decimal places. */
+/** Crop coefficients lie between 0 and 2 (Farm Calendar refuses values outside 0 to 2) with two decimal places. */
 const KC_RULES: NumberRules = { min: 0, minExclusive: true, max: 2, maxExclusive: true, decimals: 2 };
 
-/** Limits mirror Farm Calendar: name at most 100 characters; variety and growth stage 255. */
+/** Shown while a Kc value is empty. */
+export const KC_OPTIONAL_NOTE =
+    "Kc values are optional, but Crop water need can show this crop's own water use only for growth stages with a Kc value.";
+
+export const anyKcEmpty = (v: CropFormValues) => [v.kc_init, v.kc_mid, v.kc_end].some(kc => !kc.trim());
+
+/**
+ * Limits mirror Farm Calendar: name at most 100 characters; variety and growth stage 255.
+ * The Kc values are optional: the irrigation service only needs one when asked for this crop's water
+ * use at that growth stage, and then says it is missing instead of guessing.
+ */
 export const cropProblems = (v: CropFormValues, parcel: string) => {
     const missing = problemsOf<CropField>({
         name: requiredProblem(v.name),
         variety: requiredProblem(v.variety),
-        kc_init: requiredProblem(v.kc_init),
-        kc_mid: requiredProblem(v.kc_mid),
-        kc_end: requiredProblem(v.kc_end),
         parcel: requiredProblem(parcel),
     });
     const invalid = problemsOf<CropField>({

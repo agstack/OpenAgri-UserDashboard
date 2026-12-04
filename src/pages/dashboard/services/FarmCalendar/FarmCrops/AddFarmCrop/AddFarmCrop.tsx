@@ -1,4 +1,4 @@
-import { Box, Button, Stack, TextField } from "@mui/material";
+import { Box, Button, Stack, TextField, Typography } from "@mui/material";
 import { useEffect, useState } from "react";
 import AddIcon from '@mui/icons-material/Add';
 import useFetch from "@hooks/useFetch";
@@ -7,7 +7,9 @@ import GenericSelect from "@components/shared/GenericSelect/GenericSelect";
 import { FarmParcelModel } from "@models/FarmParcel";
 import { FarmCropModel } from "@models/FarmCrop";
 import { failureMessage } from "@utils/formValidation";
-import { AddFarmCropProps, CropField, CropFormValues, EMPTY_CROP_FORM, cropBody, cropProblems } from "./AddFarmCrop.types";
+import {
+    AddFarmCropProps, CropField, CropFormValues, EMPTY_CROP_FORM, KC_OPTIONAL_NOTE, anyKcEmpty, cropBody, cropProblems,
+} from "./AddFarmCrop.types";
 import { useSession } from "@contexts/SessionContext";
 import { CropNameField, GrowthStageField, KcNote, VarietyField } from "../CropFields";
 import { useCropKc, useYourCrops } from "../cropPicks";
@@ -102,19 +104,19 @@ const AddFarmCrop: React.FC<AddFarmCropProps> = ({ onAction }) => {
                 />
                 <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems="flex-start">
                     <TextField
-                        fullWidth margin="normal" label="Kc init (0 < x < 2)" name="kc_init" required
+                        fullWidth margin="normal" label="Kc init (0 < x < 2)" name="kc_init"
                         slotProps={{ htmlInput: { inputMode: 'decimal' } }}
                         value={formData.kc_init} onChange={handleChange}
                         {...fieldProps('kc_init')}
                     />
                     <TextField
-                        fullWidth margin="normal" label="Kc mid (0 < x < 2)" name="kc_mid" required
+                        fullWidth margin="normal" label="Kc mid (0 < x < 2)" name="kc_mid"
                         slotProps={{ htmlInput: { inputMode: 'decimal' } }}
                         value={formData.kc_mid} onChange={handleChange}
                         {...fieldProps('kc_mid')}
                     />
                     <TextField
-                        fullWidth margin="normal" label="Kc end (0 < x < 2)" name="kc_end" required
+                        fullWidth margin="normal" label="Kc end (0 < x < 2)" name="kc_end"
                         slotProps={{ htmlInput: { inputMode: 'decimal' } }}
                         value={formData.kc_end} onChange={handleChange}
                         {...fieldProps('kc_end')}
@@ -126,6 +128,9 @@ const AddFarmCrop: React.FC<AddFarmCropProps> = ({ onAction }) => {
                     onUse={takeValues}
                     yourCrops={yourCrops}
                 />
+                {anyKcEmpty(formData) && (
+                    <Typography variant="body2" color="text.secondary">{KC_OPTIONAL_NOTE}</Typography>
+                )}
                 <GenericSelect<CropChoice, CropOptionsResponse>
                     endpoint='proxy/farmcalendar/api/v1/FarmCrops/?format=json'
                     method="OPTIONS"

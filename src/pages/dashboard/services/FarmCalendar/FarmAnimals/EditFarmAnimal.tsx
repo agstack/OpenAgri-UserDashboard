@@ -13,7 +13,9 @@ import dayjs, { Dayjs } from "dayjs";
 import GenericSelect from "@components/shared/GenericSelect/GenericSelect";
 import { ServiceContextType } from "@layouts/services/FarmCalendarLayout";
 import { failureMessage } from "@utils/formValidation";
-import { AnimalField, AnimalTextValues, EMPTY_ANIMAL_TEXT, animalTextFrom, farmAnimalBody, farmAnimalProblems } from "./AddFarmAnimal/AddFarmAnimal.types";
+import {
+    AnimalField, AnimalTextValues, EMPTY_ANIMAL_TEXT, animalTextFrom, farmAnimalBody, farmAnimalProblems, useAnimalIdsClearable,
+} from "./AddFarmAnimal/AddFarmAnimal.types";
 import SuggestField from "@components/shared/SuggestField/SuggestField";
 import { breedSuggestions, groupSuggestions, speciesSuggestions, useYourAnimals } from "./animalSuggestions";
 import { catalogueSpecies } from "@data/animalCatalogue";
@@ -99,9 +101,10 @@ const EditFarmAnimalPage = () => {
         setFormData(prev => prev ? { ...prev, [name]: value } : undefined);
     };
 
-    // The stored national ID and group can't be cleared through the API, only changed.
+    // Older Farm Calendar versions can't clear a stored national ID or group, only change it.
+    const clearable = useAnimalIdsClearable();
     const saved = response ? animalTextFrom(response) : undefined;
-    const { missing, invalid, ok } = farmAnimalProblems(formData ?? EMPTY_ANIMAL_TEXT, birthdate, selectedParcel, saved);
+    const { missing, invalid, ok } = farmAnimalProblems(formData ?? EMPTY_ANIMAL_TEXT, birthdate, selectedParcel, saved, clearable);
     // "Required." waits for the first save attempt; wrong values show as soon as they are typed.
     const problemFor = (k: AnimalField) => invalid[k] ?? (showErrors ? missing[k] : undefined);
     const fieldProps = (k: AnimalField) => ({ error: Boolean(problemFor(k)), helperText: problemFor(k) });
@@ -114,7 +117,7 @@ const EditFarmAnimalPage = () => {
             return;
         }
         patchFetchData({
-            body: farmAnimalBody(formData, { birthdate, parcel: selectedParcel, sex: sexStr, status: statusStr, isCastrated }),
+            body: farmAnimalBody(formData, { birthdate, parcel: selectedParcel, sex: sexStr, status: statusStr, isCastrated }, clearable),
         });
     };
 

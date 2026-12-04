@@ -4,7 +4,7 @@ import useFetch from "@hooks/useFetch";
 import useSnackbar from "@hooks/useSnackbar";
 import { FarmCropModel } from "@models/FarmCrop";
 import { FarmParcelModel } from "@models/FarmParcel";
-import { Box, Button, Card, CardContent, Skeleton, Stack, TextField } from "@mui/material";
+import { Box, Button, Card, CardContent, Skeleton, Stack, TextField, Typography } from "@mui/material";
 import { useEffect, useState } from "react";
 import { useNavigate, useOutletContext, useParams } from "react-router-dom";
 import SaveIcon from '@mui/icons-material/Save';
@@ -15,7 +15,9 @@ import { capitalise } from "@utils/text";
 import CropCultivation from "./CropCultivation";
 import { CropNameField, GrowthStageField, KcNote, VarietyField } from "./CropFields";
 import { useCropKc, useYourCrops } from "./cropPicks";
-import { CropField, CropFormValues, EMPTY_CROP_FORM, cropBody, cropFormFrom, cropProblems } from "./AddFarmCrop/AddFarmCrop.types";
+import {
+    CropField, CropFormValues, EMPTY_CROP_FORM, KC_OPTIONAL_NOTE, anyKcEmpty, cropBody, cropFormFrom, cropProblems,
+} from "./AddFarmCrop/AddFarmCrop.types";
 
 interface CropChoice { value: number; display_name: string }
 interface CropOptionsResponse {
@@ -149,19 +151,19 @@ const EditFarmCropPage = () => {
                                 <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems="flex-start">
                                     <TextField
                                         slotProps={{ input: { readOnly: !canEdit }, htmlInput: { inputMode: 'decimal' } }}
-                                        fullWidth margin="normal" label="Kc init (0 < x < 2)" name="kc_init" required
+                                        fullWidth margin="normal" label="Kc init (0 < x < 2)" name="kc_init"
                                         value={formData.kc_init} onChange={handleChange}
                                         {...fieldProps('kc_init')}
                                     />
                                     <TextField
                                         slotProps={{ input: { readOnly: !canEdit }, htmlInput: { inputMode: 'decimal' } }}
-                                        fullWidth margin="normal" label="Kc mid (0 < x < 2)" name="kc_mid" required
+                                        fullWidth margin="normal" label="Kc mid (0 < x < 2)" name="kc_mid"
                                         value={formData.kc_mid} onChange={handleChange}
                                         {...fieldProps('kc_mid')}
                                     />
                                     <TextField
                                         slotProps={{ input: { readOnly: !canEdit }, htmlInput: { inputMode: 'decimal' } }}
-                                        fullWidth margin="normal" label="Kc end (0 < x < 2)" name="kc_end" required
+                                        fullWidth margin="normal" label="Kc end (0 < x < 2)" name="kc_end"
                                         value={formData.kc_end} onChange={handleChange}
                                         {...fieldProps('kc_end')}
                                     />
@@ -173,6 +175,9 @@ const EditFarmCropPage = () => {
                                     onUse={takeValues}
                                     yourCrops={yourCrops}
                                 />
+                                {canEdit && anyKcEmpty(formData) && (
+                                    <Typography variant="body2" color="text.secondary">{KC_OPTIONAL_NOTE}</Typography>
+                                )}
                                 <GenericSelect<CropChoice, CropOptionsResponse>
                                     canEdit={canEdit}
                                     endpoint='proxy/farmcalendar/api/v1/FarmCrops/?format=json'

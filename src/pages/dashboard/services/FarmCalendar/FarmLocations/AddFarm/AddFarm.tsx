@@ -93,7 +93,8 @@ const AddFarm: React.FC<AddFarmProps> = ({ onAction }) => {
             setTimeout(() => document.querySelector('.Mui-error')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
             return;
         }
-        fetchData({ body: formData });
+        // Status is not sent: Farm Calendar makes a new farm Active.
+        fetchData({ body: { ...formData, status: undefined } });
     };
 
     useEffect(() => {

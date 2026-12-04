@@ -25,26 +25,7 @@ import {
     endBeforeStartProblem, failureMessage, latitudeProblem, longitudeProblem, maxLengthProblem,
     normaliseNumber, numberProblem, problemsOf, requiredProblem, urlProblem,
 } from "@utils/formValidation";
-
-type ParcelFieldKey =
-    | 'farm' | 'identifier' | 'category' | 'validFrom' | 'validTo' | 'inRegion' | 'hasToponym'
-    | 'area' | 'depiction' | 'hasIrrigationFlow' | 'location.lat' | 'location.long' | 'hasGeometry.asWKT';
-
-const REQUIRED_KEYS = new Set<ParcelFieldKey>([
-    'identifier',
-    'category',
-    'farm',
-    'hasGeometry.asWKT',
-    'location.lat',
-    'location.long',
-    'validFrom',
-    'validTo',
-    'inRegion',
-    'hasToponym',
-    'area',
-]);
-
-const isReq = (key: ParcelFieldKey) => REQUIRED_KEYS.has(key);
+import { OPEN_ENDED_HINT, ParcelFieldKey, requiredParcelKeys, useParcelDetailsOptional } from "./parcelFields";
 
 // Area and irrigation flow are DecimalField(max_digits=15, decimal_places=2) on the server.
 const AMOUNT_RULES = { min: 0, decimals: 2, maxDigits: 15 };
@@ -85,6 +66,10 @@ const FarmParcelPage = () => {
     const [coords, setCoords] = useState<Coordinates>({ lat: '', long: '' });
     // "Required." shows only after the first save attempt; format and range problems show while typing.
     const [showErrors, setShowErrors] = useState(false);
+    // The validity dates, region and toponym are optional when Farm Calendar allows it; older versions need them.
+    const detailsOptional = useParcelDetailsOptional();
+    const requiredKeys = requiredParcelKeys(detailsOptional);
+    const isReq = (key: ParcelFieldKey) => requiredKeys.has(key);
 
     const { id } = useParams();
     const { fetchData, loading, response, error } = useFetch<FarmParcelModel>(
@@ -217,7 +202,7 @@ const FarmParcelPage = () => {
         'hasGeometry.asWKT': boundaryProblem(parcel?.hasGeometry?.asWKT),
     });
 
-    const hasProblems = Array.from(REQUIRED_KEYS).some(fieldEmpty) || Object.keys(problems).length > 0;
+    const hasProblems = Array.from(requiredKeys).some(fieldEmpty) || Object.keys(problems).length > 0;
 
     const problemFor = (key: ParcelFieldKey) =>
         (showErrors && isReq(key) && fieldEmpty(key) ? 'Required.' : undefined) ?? problems[key];
@@ -249,8 +234,8 @@ const FarmParcelPage = () => {
         editFetchData({
             body: {
                 ...parcel,
-                validFrom: validFrom?.toISOString() ?? '',
-                validTo: validTo?.toISOString() ?? '',
+                validFrom: validFrom?.toISOString() ?? null,
+                validTo: validTo?.toISOString() ?? null,
                 area: normaliseNumber(parcel.area),
                 hasIrrigationFlow: normaliseNumber(parcel.hasIrrigationFlow) || null,
                 depiction: parcel.depiction?.trim() || null,
@@ -302,6 +287,7 @@ const FarmParcelPage = () => {
                                             value={validFrom}
                                             onChange={handleValidDateChange('validFrom')}
                                             slotProps={{
+                                                field: { clearable: detailsOptional && canEdit },
                                                 textField: {
                                                     fullWidth: true,
                                                     margin: 'normal',
@@ -317,10 +303,12 @@ const FarmParcelPage = () => {
                                             value={validTo}
                                             onChange={handleValidDateChange('validTo')}
                                             slotProps={{
+                                                field: { clearable: detailsOptional && canEdit },
                                                 textField: {
                                                     fullWidth: true,
                                                     margin: 'normal',
                                                     ...validation('validTo'),
+                                                    helperText: problemFor('validTo') ?? (detailsOptional && canEdit ? OPEN_ENDED_HINT : undefined),
                                                 },
                                             }}
                                         />
