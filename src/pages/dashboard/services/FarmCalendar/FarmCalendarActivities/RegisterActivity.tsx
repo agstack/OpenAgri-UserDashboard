@@ -159,6 +159,9 @@ const RegisterCalendarActivityPage = () => {
 
         return (
             <FormComponent
+                // A new form for each type: two types can share a form (e.g. two types of your own),
+                // and the form keeps what it was first given, so it would save the type picked first.
+                key={activityData.activityType["@id"]}
                 activity={activityData}
                 activityTypes={activityTypes}
                 onAdd={handlePost}

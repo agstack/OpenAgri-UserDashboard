@@ -136,7 +136,7 @@ export interface CropProtectionOperationModel extends BaseActivityModel {
     usesPesticide: {
         "@id": string;
         "@type": string;
-    };
+    } | null;
     operatedOn: {
         "@id": string;
         "@type": string;
@@ -216,11 +216,11 @@ export interface FertilizationOperationModel extends BaseActivityModel {
         unit: string;
         numericValue: number;
     };
-    hasApplicationMethod: string;
+    hasApplicationMethod: string | null;
     usesFertilizer: {
         "@id": string;
         "@type": string;
-    };
+    } | null;
     operatedOn: {
         "@id": string;
         "@type": string;
@@ -364,7 +364,7 @@ export interface SprayingRecommendationModel extends BaseActivityModel {
     usesPesticide: {
         "@id": string;
         "@type": string;
-    };
+    } | null;
 }
 
 export interface VigorEstimationModel extends BaseActivityModel {
@@ -429,7 +429,7 @@ interface AnimalActivityBase extends BaseActivityModel {
     hasAnimal: {
         "@id": string;
         "@type": string;
-    };
+    } | null;
     responsibleAgent: string | null;
     usesAgriculturalMachinery: {
         "@id": string;

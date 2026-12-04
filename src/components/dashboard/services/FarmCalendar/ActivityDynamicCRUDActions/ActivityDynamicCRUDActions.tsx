@@ -2,7 +2,7 @@ import { AddRawMaterialOperationModel, BaseActivityModel, GenericAlertOptions, I
 import { ActivityDynamicCRUDActionsProps } from "./ActivityDynamicCRUDActions.types";
 import { Box, Button, Card, CardContent, IconButton, List, ListItem, ListItemButton, ListItemText, MenuItem, Stack, TextField, Typography } from "@mui/material";
 import dayjs, { Dayjs } from "dayjs";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { DateTimePicker } from "@mui/x-date-pickers";
 import GenericSelect from "@components/shared/GenericSelect/GenericSelect";
 import { FarmParcelModel } from "@models/FarmParcel";
@@ -25,8 +25,12 @@ import { useNotify } from "@contexts/NotificationContext";
 import SearchableSelect from "@components/shared/SearchableSelect/SearchableSelect";
 import UnitField from "@components/shared/UnitField/UnitField";
 import { capitalise } from "@utils/text";
-import { maxLengthProblem, numberProblem, type NumberRules } from "@utils/formValidation";
+import { maxLengthProblem, normaliseNumber, numberProblem, type NumberRules } from "@utils/formValidation";
 
+/**
+ * Fields each activity type requires, as Farm Calendar does. "Measured by" and the result's unit are
+ * optional on observations (a growth stage like "BBCH 65" has no unit), as is an alert's related observation.
+ */
 const REQUIRED_KEYS_BY_TYPE: Record<string, Set<string>> = {
     AddRawMaterialOperation: new Set([
         'title', 'responsibleAgent', 'hasStartDatetime', 'operatedOn', 'hasCompostMaterial',
@@ -38,20 +42,20 @@ const REQUIRED_KEYS_BY_TYPE: Record<string, Set<string>> = {
         'title', 'responsibleAgent', 'hasStartDatetime', 'operatedOn',
     ]),
     CropGrowthStageObservation: new Set([
-        'title', 'phenomenonTime', 'madeBySensor.name', 'hasAgriCrop',
-        'hasResult.hasValue', 'hasResult.unit', 'observedProperty',
+        'title', 'phenomenonTime', 'hasAgriCrop',
+        'hasResult.hasValue', 'observedProperty',
     ]),
     CropProtectionOperation: new Set([
         'title', 'responsibleAgent', 'hasStartDatetime', 'operatedOn',
         'hasAppliedAmount.numericValue', 'hasAppliedAmount.unit', 'usesPesticide',
     ]),
     CropStressIndicatorObservation: new Set([
-        'title', 'phenomenonTime', 'madeBySensor.name', 'hasAgriCrop',
-        'hasResult.hasValue', 'hasResult.unit', 'observedProperty',
+        'title', 'phenomenonTime', 'hasAgriCrop',
+        'hasResult.hasValue', 'observedProperty',
     ]),
     DiseaseDetection: new Set([
-        'title', 'phenomenonTime', 'madeBySensor.name', 'hasArea',
-        'hasResult.hasValue', 'hasResult.unit', 'observedProperty',
+        'title', 'phenomenonTime', 'hasArea',
+        'hasResult.hasValue', 'observedProperty',
     ]),
     FertilizationOperation: new Set([
         'title', 'responsibleAgent', 'hasStartDatetime', 'operatedOn',
@@ -62,27 +66,27 @@ const REQUIRED_KEYS_BY_TYPE: Record<string, Set<string>> = {
         'title', 'responsibleAgent', 'hasStartDatetime',
     ]),
     Alert: new Set([
-        'title', 'validFrom', 'validTo', 'relatedObservation', 'severity',
+        'title', 'validFrom', 'validTo', 'severity',
     ]),
     Observation: new Set([
-        'title', 'phenomenonTime', 'madeBySensor.name',
-        'hasResult.hasValue', 'hasResult.unit', 'observedProperty',
+        'title', 'phenomenonTime',
+        'hasResult.hasValue', 'observedProperty',
     ]),
     IrrigationOperation: new Set([
         'title', 'responsibleAgent', 'hasStartDatetime', 'operatedOn',
         'hasAppliedAmount.numericValue', 'hasAppliedAmount.unit', 'usesIrrigationSystem',
     ]),
     SprayingRecommendation: new Set([
-        'title', 'phenomenonTime', 'madeBySensor.name', 'hasArea',
-        'hasResult.hasValue', 'hasResult.unit', 'observedProperty', 'usesPesticide',
+        'title', 'phenomenonTime', 'hasArea',
+        'hasResult.hasValue', 'observedProperty', 'usesPesticide',
     ]),
     VigorEstimation: new Set([
-        'title', 'phenomenonTime', 'madeBySensor.name', 'hasArea',
-        'hasResult.hasValue', 'hasResult.unit', 'observedProperty',
+        'title', 'phenomenonTime', 'hasArea',
+        'hasResult.hasValue', 'observedProperty',
     ]),
     YieldPrediction: new Set([
-        'title', 'phenomenonTime', 'madeBySensor.name', 'hasArea',
-        'hasResult.hasValue', 'hasResult.unit', 'observedProperty',
+        'title', 'phenomenonTime', 'hasArea',
+        'hasResult.hasValue', 'observedProperty',
     ]),
     AnimalActivity: new Set([
         'title', 'responsibleAgent', 'hasStartDatetime', 'hasAnimal',
@@ -114,11 +118,24 @@ const REQUIRED_KEYS_BY_TYPE: Record<string, Set<string>> = {
     ]),
 };
 
-/** Date fields that end what another one starts, keyed by the start: Start/End, and Valid from/Valid to on alerts. */
-const END_OF: Record<string, string> = { hasStartDatetime: 'hasEndDatetime', validFrom: 'validTo' };
+/**
+ * Date fields that end what another one starts, keyed by the start: Start/End, Observed at/End on
+ * observations, and Valid from/Valid to on alerts.
+ */
+const END_OF: Record<string, string> = { hasStartDatetime: 'hasEndDatetime', phenomenonTime: 'hasEndDatetime', validFrom: 'validTo' };
 
 /** Amounts are DecimalField(max_digits=10, decimal_places=2) in Farm Calendar: 0 up to 99,999,999.99. */
 const AMOUNT_RULES: NumberRules = { min: 0, decimals: 2, maxDigits: 10 };
+
+/** Areas are DecimalField(max_digits=15, decimal_places=2) in Farm Calendar, and never negative. */
+const AREA_RULES: NumberRules = { min: 0, decimals: 2, maxDigits: 15 };
+
+/** A value whose unit is "%" is a percentage: a number from 0 to 100. */
+const PERCENT_RULES: NumberRules = { min: 0, max: 100 };
+const isPercent = (unit: unknown) => String(unit ?? '').trim() === '%';
+
+/** A number's rules, narrowed to 0-100 when its unit is "%". */
+const withUnit = (rules: NumberRules, unit: unknown): NumberRules => (isPercent(unit) ? { ...rules, ...PERCENT_RULES } : rules);
 
 /** The measurements of a lactating animal, each a value (an amount) with its unit. */
 const MEASUREMENTS: { key: string; label: string }[] = [
@@ -137,8 +154,13 @@ const NUMBER_RULES: Record<string, NumberRules> = {
     'productionAmount.hasValue': AMOUNT_RULES,
     hasDaysInMilk: { min: 0, decimals: 0, maxDigits: 8 },
     hasLactationNumber: { min: 1, decimals: 0, maxDigits: 8 },
+    hasArea: AREA_RULES,
     ...Object.fromEntries(MEASUREMENTS.map(m => [`${m.key}.hasValue`, AMOUNT_RULES])),
 };
+
+/** The unit field of a value with a unit, e.g. "hasResult.unit" for "hasResult.hasValue". */
+const unitFieldOf = (name: string): string | undefined =>
+    /\.(hasValue|numericValue)$/.test(name) ? name.replace(/\.(hasValue|numericValue)$/, '.unit') : undefined;
 
 /** Most characters per text field: the length of its column in Farm Calendar. */
 const MAX_LENGTHS: Record<string, number> = {
@@ -178,12 +200,22 @@ const valueAt = (data: object, name: string): unknown =>
 const pileProblem = (pile: string): string | undefined =>
     pile.includes(':') ? "Can't contain a colon (:)." : maxLengthProblem(pile, 355);
 
+/** A reference to something chosen in the form, as Farm Calendar takes it; null when nothing is chosen. */
+const reference = (kind: string, id: string) => (id ? { '@id': `urn:farmcalendar:${kind}:${id}`, '@type': kind } : null);
+
 /** What is wrong with a compost material: its name may have up to 100 characters, its unit 255. */
 const materialProblems = (material: CompostMaterial) => ({
     typeName: maxLengthProblem(material.typeName, 100),
-    numericValue: numberProblem(asText(material.quantityValue?.numericValue), AMOUNT_RULES),
+    numericValue: numberProblem(asText(material.quantityValue?.numericValue), withUnit(AMOUNT_RULES, material.quantityValue?.unit)),
     unit: maxLengthProblem(material.quantityValue?.unit, 255),
 });
+
+/** The ID of an activity's parcel (the part after the last colon), or '' when it has none. */
+const parcelIdOf = (activity: object): string => {
+    const fields = activity as Record<string, { '@id'?: string } | null | undefined>;
+    const parcel = 'hasAgriParcel' in fields ? fields.hasAgriParcel : fields.operatedOn;
+    return parcel?.['@id']?.split(':').pop() ?? '';
+};
 
 /** A stored date field, or null when it's empty or not a date (dayjs(undefined) would be "now"). */
 const dateIn = (data: object, name: string): Dayjs | null => {
@@ -204,7 +236,9 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
     // Fields turn red only after a first save attempt, not while someone is still filling the form in.
     const [showErrors, setShowErrors] = useState(false);
     const notify = useNotify();
-    const [selectedParcel, setSelectedParcel] = useState<string>(preselectedParcelId);
+    // The activity's own parcel from the start (else the one chosen for the session), so the lists that
+    // depend on it aren't first loaded for another parcel, whose answer might arrive last.
+    const [selectedParcel, setSelectedParcel] = useState<string>(() => parcelIdOf(activity) || preselectedParcelId);
     const [selectedAgriCrop, setSelectedAgriCrop] = useState<string>('');
     const [selectedAgriMachines, setSelectedAgriMachines] = useState<string[]>([]);
     const [operatedOnCompostPile, setOperatedOnCompostPile] = useState<string>('');
@@ -244,101 +278,78 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
             setAllObservations(responseAllObservations);
         }
     }, [responseAllObservations])
-    useEffect(() => {
-        if (!('isPartOfActivity' in formData) || !selectedParcel) return;
-        fetchDataAllActivities({ url: `proxy/farmcalendar/api/v1/FarmCalendarActivities/?format=json&parcel=${selectedParcel}` });
-    }, [selectedParcel]);
     /** All calendar activities section end */
 
-    /** Parcel-scoped machines section start */
+    /** Parcel-scoped machines, animals and crops section start */
     const [parcelMachines, setParcelMachines] = useState<AgriculturalMachine[]>([]);
-    const prevParcelForMachines = useRef<string>('');
-
     const { fetchData: fetchParcelMachines, response: parcelMachinesResponse } = useFetch<AgriculturalMachine[]>(
         '',
         { method: 'GET' }
     );
-
     useEffect(() => {
         if (Array.isArray(parcelMachinesResponse)) {
             setParcelMachines(parcelMachinesResponse);
         }
     }, [parcelMachinesResponse]);
 
-    useEffect(() => {
-        if (!('usesAgriculturalMachinery' in formData)) return;
-        const prev = prevParcelForMachines.current;
-        prevParcelForMachines.current = selectedParcel;
-
-        if (!selectedParcel) {
-            setParcelMachines([]);
-            if (prev) setSelectedAgriMachines([]);
-            return;
-        }
-        // Clear saved selection only on user-initiated switch, not on hydration
-        if (prev && prev !== selectedParcel) {
-            setSelectedAgriMachines([]);
-            setParcelMachines([]);
-        }
-        fetchParcelMachines({
-            url: `proxy/farmcalendar/api/v1/AgriculturalMachines/?format=json&parcel=${selectedParcel}`
-        });
-    }, [selectedParcel]);
-    /** Parcel-scoped machines section end */
-
-    /** Parcel-scoped animals section start */
     const [parcelAnimals, setParcelAnimals] = useState<FarmAnimalModel[]>([]);
-    const prevParcelForAnimals = useRef<string>('');
-
     const { fetchData: fetchParcelAnimals, response: parcelAnimalsResponse } = useFetch<FarmAnimalModel[]>(
         '',
         { method: 'GET' }
     );
-
     useEffect(() => {
         if (Array.isArray(parcelAnimalsResponse)) {
             setParcelAnimals(parcelAnimalsResponse);
         }
     }, [parcelAnimalsResponse]);
 
+    const [parcelCrops, setParcelCrops] = useState<FarmCropModel[]>([]);
+    const { fetchData: fetchParcelCrops, response: parcelCropsResponse } = useFetch<FarmCropModel[]>(
+        '',
+        { method: 'GET' }
+    );
     useEffect(() => {
-        if (!('hasAnimal' in formData)) return;
-        const prev = prevParcelForAnimals.current;
-        prevParcelForAnimals.current = selectedParcel;
+        if (Array.isArray(parcelCropsResponse)) {
+            setParcelCrops(parcelCropsResponse);
+        }
+    }, [parcelCropsResponse]);
 
+    // What the form offers to refer to is what is on its parcel: Farm Calendar refuses a crop, machine,
+    // animal or activity from another parcel.
+    useEffect(() => {
+        setParcelMachines([]);
+        setParcelAnimals([]);
+        setParcelCrops([]);
         if (!selectedParcel) {
-            setParcelAnimals([]);
-            if (prev) setSelectedAnimal('');
+            setAllActivities([]);
+            setAllObservations([]);
             return;
         }
-        if (prev && prev !== selectedParcel) {
-            setSelectedAnimal('');
-            setParcelAnimals([]);
-        }
-        fetchParcelAnimals({
-            url: `proxy/farmcalendar/api/v1/FarmAnimals/?format=json&parcel=${selectedParcel}`
-        });
-    }, [selectedParcel]);
-    /** Parcel-scoped animals section end */
+        const onParcel = (list: string) => ({ url: `proxy/farmcalendar/api/v1/${list}/?format=json&parcel=${selectedParcel}` });
+        if ('isPartOfActivity' in formData) fetchDataAllActivities(onParcel('FarmCalendarActivities'));
+        if ('relatedObservation' in formData) fetchDataAllObservations(onParcel('Observations'));
+        if ('usesAgriculturalMachinery' in formData) fetchParcelMachines(onParcel('AgriculturalMachines'));
+        if ('hasAnimal' in formData) fetchParcelAnimals(onParcel('FarmAnimals'));
+        if ('hasAgriCrop' in formData) fetchParcelCrops(onParcel('FarmCrops'));
+    }, [selectedParcel]); // eslint-disable-line react-hooks/exhaustive-deps
+
+    /**
+     * Picking another parcel clears what was chosen on the old one (crop, animal, machines, the activity this
+     * is part of): it would be refused, and the lists no longer show it. Only a choice made here does
+     * this, not filling the form in with a saved activity.
+     */
+    const chooseParcel: React.Dispatch<React.SetStateAction<string>> = (value) => {
+        const parcel = typeof value === 'function' ? value(selectedParcel) : value;
+        if (parcel === selectedParcel) return;
+        setSelectedParcel(parcel);
+        setSelectedAgriCrop('');
+        setSelectedAnimal('');
+        setSelectedAgriMachines([]);
+        setParentActivity('');
+    };
+    /** Parcel-scoped machines, animals and crops section end */
 
     useEffect(() => {
-        if ('relatedObservation' in formData) {
-            fetchDataAllObservations();
-        }
-
-        let parcelID: string | undefined;
-        if ('hasAgriParcel' in formData) {
-            if (formData.hasAgriParcel)
-                parcelID = (formData as any).hasAgriParcel["@id"];
-        } else if ('operatedOn' in formData) {
-            if (formData.operatedOn)
-                parcelID = (formData as any).operatedOn["@id"];
-        }
-        if (parcelID) {
-            const idParts = parcelID.split(':');
-            setSelectedParcel(idParts[idParts.length - 1]);
-        }
-
         let parentActivityID: string | undefined;
         if ('isPartOfActivity' in formData) {
             if (formData.isPartOfActivity)
@@ -560,15 +571,23 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
 
     /** The earliest end the picker offers: the start's minute. */
     const earliestEnd = (startName: string) => (canEdit ? dateIn(formData, startName)?.startOf('minute') : undefined);
+    /** What End can't be before: Observed at on observations, otherwise Start. */
+    const endStartName = 'phenomenonTime' in formData ? 'phenomenonTime' : 'hasStartDatetime';
 
     /** Whether a field has a value; a number left empty is NaN, which doesn't count. */
     const filled = (name: string) => Boolean(asText(valueAt(formData, name)).trim());
 
-    /** What is wrong with a field's value (too long, not a number, out of range), whether it is required or not. */
+    /**
+     * What is wrong with a field's value (too long, not a number, out of range), whether it is required or not.
+     * A value in "%" is a number from 0 to 100, also an observation's result, which may otherwise be any text.
+     */
     const valueProblem = (name: string): string | undefined => {
         if (!(name.split('.')[0] in formData)) return undefined;
         const text = asText(valueAt(formData, name));
-        if (name in NUMBER_RULES) return numberProblem(text, NUMBER_RULES[name]);
+        const unitName = unitFieldOf(name);
+        const unit = unitName ? valueAt(formData, unitName) : undefined;
+        if (name in NUMBER_RULES) return numberProblem(text, withUnit(NUMBER_RULES[name], unit));
+        if (isPercent(unit)) return numberProblem(text, PERCENT_RULES);
         if (name in MAX_LENGTHS) return maxLengthProblem(text, MAX_LENGTHS[name]);
         return undefined;
     };
@@ -635,13 +654,15 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                         readOnly={!canEdit}
                         label="End"
                         value={dayjs(formData.hasEndDatetime as string | Date | null)}
-                        minDateTime={earliestEnd('hasStartDatetime')}
+                        minDateTime={earliestEnd(endStartName)}
                         onChange={(val) => handleDateChange(val, 'hasEndDatetime')}
                         slotProps={{
                             textField: {
                                 // Undefined lets the picker mark a half-typed date itself.
-                                error: (canEdit && endsBeforeStart('hasStartDatetime')) || undefined,
-                                helperText: canEdit && endsBeforeStart('hasStartDatetime') ? "Can't be before the start" : undefined,
+                                error: (canEdit && endsBeforeStart(endStartName)) || undefined,
+                                helperText: canEdit && endsBeforeStart(endStartName)
+                                    ? (endStartName === 'phenomenonTime' ? "Can't be before Observed at" : "Can't be before the start")
+                                    : undefined,
                             },
                         }}
                     />
@@ -797,14 +818,14 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
     }
 
     const renderSelectedCrop = () => {
-        // NTH: filter if parcel is selected
         return (
             <>
                 {'hasAgriCrop' in formData && (
                     <GenericSelect<FarmCropModel>
-                        canEdit={canEdit}
-                        endpoint='proxy/farmcalendar/api/v1/FarmCrops/?format=json'
-                        label='Crop'
+                        canEdit={canEdit && !!selectedParcel}
+                        endpoint=''
+                        data={parcelCrops}
+                        label={selectedParcel ? 'Crop' : 'Crop (choose a parcel first)'}
                         selectedValue={selectedAgriCrop}
                         setSelectedValue={setSelectedAgriCrop}
                         getOptionLabel={item => [capitalise(item.name), capitalise(item.cropSpecies?.name), item.growth_stage].filter(Boolean).join(' · ')}
@@ -916,9 +937,10 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                         name="hasArea"
                         type="number"
                         required={isReq('hasArea')}
-                        value={isNaN(formData.hasArea as number) ? '' : formData.hasArea}
+                        value={shownNumber(valueAt(formData, 'hasArea'))}
                         onChange={handleChange}
-                        error={showErrors && (isReq('hasArea') && isNaN(formData.hasArea as number))} />
+                        error={fieldError('hasArea')}
+                        helperText={fieldMessage('hasArea')} />
                 )}
             </>
         )
@@ -951,7 +973,7 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                         fullWidth margin="normal" label="Application method"
                         name="hasApplicationMethod"
                         required={isReq('hasApplicationMethod')}
-                        value={formData.hasApplicationMethod}
+                        value={formData.hasApplicationMethod ?? ''}
                         onChange={handleChange}
                         error={fieldError('hasApplicationMethod')}
                         helperText={fieldMessage('hasApplicationMethod')} />
@@ -1250,7 +1272,8 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
         'usesIrrigationSystem': () => !!usesIrrigationSystem,
         'relatedObservation': () => !!parentActivity,
         'isOperatedOn': () => !!operatedOnCompostPile.trim(),
-        'hasArea': () => !isNaN((formData as any).hasArea as number),
+        // An area observation's area starts as "" (isNaN('') is false), a planting's as NaN: both are empty.
+        'hasArea': () => filled('hasArea'),
         'hasAppliedAmount.numericValue': () => !isNaN(((formData as any).hasAppliedAmount?.numericValue) as number),
         'hasAppliedAmount.unit': () => !!((formData as any).hasAppliedAmount?.unit ?? '').toString().trim(),
         'productionAmount.hasValue': () => filled('productionAmount.hasValue'),
@@ -1284,11 +1307,15 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
 
     /** Button handler functions start */
     const prepPostAndPatch = () => {
-        let body = { ...formData };
+        const body = { ...formData };
+        /** Sets one of the fields only some activity types have. */
+        const set = (name: string, value: unknown) => { (body as Record<string, unknown>)[name] = value; };
+        // New objects rather than filling in the old ones: a parcel, pesticide, fertiliser or animal that was
+        // deleted comes back as null.
         if ('hasAgriParcel' in body) {
-            (body.hasAgriParcel as { '@id': string })['@id'] = `urn:farmcalendar:Parcel:${selectedParcel}`;
+            set('hasAgriParcel', reference('Parcel', selectedParcel));
         } else if ('operatedOn' in body) {
-            (body.operatedOn as { '@id': string })['@id'] = `urn:farmcalendar:Parcel:${selectedParcel}`;
+            set('operatedOn', reference('Parcel', selectedParcel));
         }
         if ('isPartOfActivity' in body) {
             if (!body.isPartOfActivity) {
@@ -1310,10 +1337,10 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
             }
         }
         if ('hasAgriCrop' in body) {
-            (body.hasAgriCrop as { '@id': string })['@id'] = `urn:farmcalendar:FarmCrop:${selectedAgriCrop}`;
+            set('hasAgriCrop', reference('FarmCrop', selectedAgriCrop));
         }
         if ('hasAnimal' in body) {
-            (body.hasAnimal as { '@id': string })['@id'] = `urn:farmcalendar:Animal:${selectedAnimal}`;
+            set('hasAnimal', reference('Animal', selectedAnimal));
         }
         if ('usesAgriculturalMachinery' in body) {
             (body.usesAgriculturalMachinery as string[]) = selectedAgriMachines;
@@ -1322,13 +1349,17 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
             (body.isOperatedOn as { '@id': string })['@id'] = `urn:farmcalendar:CompostPile:${operatedOnCompostPile}`;
         }
         if ('usesPesticide' in body) {
-            (body.usesPesticide as { '@id': string })['@id'] = `urn:farmcalendar:Pesticide:${selectedPesticide}`;
+            set('usesPesticide', reference('Pesticide', selectedPesticide));
         }
         if ('usesFertilizer' in body) {
-            if (!body.usesFertilizer) {
-                body.usesFertilizer = { '@id': '', '@type': 'Fertilizer' };
-            }
-            (body.usesFertilizer as { '@id': string })['@id'] = `urn:farmcalendar:Fertilizer:${selectedFertilizer}`;
+            set('usesFertilizer', reference('Fertilizer', selectedFertilizer));
+        }
+        // Left empty, "Measured by" and the result's unit go as null: Farm Calendar refuses them blank.
+        if ('madeBySensor' in body && !filled('madeBySensor.name')) {
+            set('madeBySensor', { name: null });
+        }
+        if ('hasResult' in body && body.hasResult && !filled('hasResult.unit')) {
+            set('hasResult', { ...(body.hasResult as object), unit: null });
         }
         if ('severity' in body) {
             body.severity = severity;
@@ -1340,8 +1371,9 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
         if ('usesIrrigationSystem' in body) {
             body.usesIrrigationSystem = usesIrrigationSystem;
         }
-        if ('hasArea' in body && (body.hasArea === '' || Number.isNaN(body.hasArea))) {
-            (body as Record<string, unknown>).hasArea = null;
+        if ('hasArea' in body) {
+            const area = normaliseNumber(asText(body.hasArea));
+            set('hasArea', area === '' ? null : area);
         }
         return body;
     }
@@ -1399,7 +1431,7 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                             endpoint='proxy/farmcalendar/api/v1/FarmParcels/?format=json'
                             label='Parcel'
                             selectedValue={selectedParcel}
-                            setSelectedValue={setSelectedParcel}
+                            setSelectedValue={chooseParcel}
                             getOptionLabel={item => `${item.identifier} (${item.category})`}
                             getOptionValue={item => item["@id"].split(':')[3]}
                             required
@@ -1410,7 +1442,7 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                             canEdit={canEdit}
                             endpoint=''
                             data={'relatedObservation' in formData ? allObservations : allActivities}
-                            label={'relatedObservation' in formData ? 'Related observation' : 'Part of another activity (optional)'}
+                            label={'relatedObservation' in formData ? 'Related observation (optional)' : 'Part of another activity (optional)'}
                             // Filtering out the current activity to avoid recursive links
                             transformResponse={resp => {
                                 return resp.filter(fa => {
