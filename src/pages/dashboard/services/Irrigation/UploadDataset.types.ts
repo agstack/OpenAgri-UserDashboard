@@ -1,5 +1,35 @@
-import { MAX_UPLOAD_MB } from "@utils/formValidation";
+import { MAX_UPLOAD_MB, maxLengthProblem, requiredProblem } from "@utils/formValidation";
 import { DatasetRow } from "@models/SoilMoisture";
+
+/** Longest dataset name the irrigation service accepts. */
+export const DATASET_NAME_MAX = 64;
+/**
+ * Letters and digits (any script), spaces, _ and -, as the irrigation service allows: the name goes into
+ * addresses such as .../dataset/{name}/analysis/, where ".", "#", "?", "%" or "/" would break them.
+ */
+const DATASET_NAME = /^[\p{L}\p{N}_ -]+$/u;
+const NOT_IN_DATASET_NAME = /[^\p{L}\p{N}_ -]+/gu;
+/** Addresses of the service under .../dataset/ that would answer instead of a dataset with this name. */
+const RESERVED_DATASET_NAMES = ['weights', 'soil-types', 'soil-moisture'];
+
+/**
+ * A suggested dataset name for a file: its name without the extension, with characters a name can't have
+ * replaced by "_" (e.g. "plot.v2.csv" gives "plot_v2"). Empty when nothing usable is left (e.g. ".csv").
+ */
+export const datasetNameFromFile = (fileName: string): string =>
+    fileName.replace(/\.[^.]*$/, '').replace(NOT_IN_DATASET_NAME, '_').trim().slice(0, DATASET_NAME_MAX).trim();
+
+/**
+ * What is wrong with a dataset name, as the irrigation service checks it (after trimming).
+ * "Required." only when showRequired is set (after a first attempt to send).
+ */
+export const datasetNameProblem = (name: string, showRequired: boolean): string | undefined => {
+    const trimmed = name.trim();
+    if (!trimmed) return showRequired ? requiredProblem(trimmed) : undefined;
+    return maxLengthProblem(trimmed, DATASET_NAME_MAX)
+        ?? (!DATASET_NAME.test(trimmed) ? 'Use only letters, digits, spaces, _ and -.' : undefined)
+        ?? (RESERVED_DATASET_NAMES.includes(trimmed.toLowerCase()) ? `"${trimmed}" is used by the service itself; choose another name.` : undefined);
+};
 
 type NumberKey = Exclude<keyof DatasetRow, 'dataset_id' | 'date'> & string;
 
@@ -67,9 +97,9 @@ export interface SoilMoistureParseResult {
  * date and time, soil moisture at 10-60 cm, rain, temperature and humidity. The time is sent as written;
  * the irrigation service stores it, so several readings a day are all kept. Files saved by a spreadsheet with ";" between
  * values and a decimal comma are read too. Nothing is guessed: a missing or non-numeric value is a problem,
- * never a 0.
+ * never a 0. The rows' dataset_id is left empty: the dataset name is chosen in the form and added when sending.
  */
-export const parseSoilMoistureCsv = (text: string, datasetId: string): SoilMoistureParseResult => {
+export const parseSoilMoistureCsv = (text: string): SoilMoistureParseResult => {
     const lines = text.replace(/^\uFEFF/, '').split(/\r\n|\n|\r/);
     const firstLine = lines.findIndex(line => line.trim() !== '');
     if (firstLine === -1) return { rows: [], problems: ['The file is empty.'] };
@@ -113,7 +143,7 @@ export const parseSoilMoistureCsv = (text: string, datasetId: string): SoilMoist
             return;
         }
 
-        const row = { dataset_id: datasetId } as DatasetRow;
+        const row = { dataset_id: '' } as DatasetRow;
         let rowOk = true;
         SOIL_MOISTURE_COLUMNS.forEach((c, col) => {
             const raw = cells[col];
@@ -151,7 +181,8 @@ export const parseSoilMoistureCsv = (text: string, datasetId: string): SoilMoist
 
     if (!problems.length && !rows.length) problems.push('The file has a header but no data rows.');
     if (!problems.length) {
-        const bytes = new TextEncoder().encode(JSON.stringify(rows)).length;
+        // With room for the longest dataset name in every row, as it is added when sending.
+        const bytes = new TextEncoder().encode(JSON.stringify(rows)).length + rows.length * DATASET_NAME_MAX;
         if (bytes > MAX_BODY_BYTES) {
             const rowsPerFile = Math.floor(rows.length * MAX_BODY_BYTES / bytes);
             problems.push(`The data is too large to send at once (${(bytes / 1024 / 1024).toFixed(1)} MB once prepared; the limit is ${MAX_UPLOAD_MB} MB). Split the file into parts of at most ${rowsPerFile} rows.`);

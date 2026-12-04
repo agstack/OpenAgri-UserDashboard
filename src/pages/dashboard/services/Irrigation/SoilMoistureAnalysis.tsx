@@ -27,7 +27,8 @@ const SoilMoistureAnalysisPage = () => {
     const [selectedSoil, setSelectedSoil] = useState<string>('');
 
     const { fetchData: datapointsFetchData, loading: datapointsLoading, response: datapointsResponse, error: datapointsError } = useFetch<DatasetResponse>(
-        `proxy/irrigation/api/v1/dataset/${selectedDataset}/irrigation-datapoints/?formatting=JSON${selectedSoil && '&soil=' + selectedSoil}`,
+        // Names are encoded: ones saved before the service checked them may hold characters such as "#" or "?".
+        `proxy/irrigation/api/v1/dataset/${encodeURIComponent(selectedDataset)}/irrigation-datapoints/?formatting=JSON${selectedSoil && '&soil=' + encodeURIComponent(selectedSoil)}`,
         {
             method: 'GET'
         }
@@ -57,7 +58,7 @@ const SoilMoistureAnalysisPage = () => {
     };
 
     const { fetchData: deleteFetchData, response: deleteResponse, error: deleteError } = useFetch<unknown>(
-        `proxy/irrigation/api/v1/dataset/${selectedDataset}/`,
+        `proxy/irrigation/api/v1/dataset/${encodeURIComponent(selectedDataset)}/`,
         {
             method: 'DELETE'
         }

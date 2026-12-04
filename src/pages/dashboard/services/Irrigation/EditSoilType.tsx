@@ -20,7 +20,7 @@ const EditSoilTypePage = () => {
     const [showErrors, setShowErrors] = useState(false);
 
     const { fetchData, loading, response, error } = useFetch<SoilTypeModel>(
-        `proxy/irrigation/api/v1/dataset/soil-types/${soilId}/`,
+        `proxy/irrigation/api/v1/dataset/soil-types/${encodeURIComponent(soilId)}/`,
         { method: 'GET', noCache: true }
     );
 
@@ -31,7 +31,7 @@ const EditSoilTypePage = () => {
     );
 
     const { fetchData: putFetchData, response: putResponse, error: putError, loading: putLoading } = useFetch<SoilTypeModel>(
-        `proxy/irrigation/api/v1/dataset/soil-types/${soilId}/`,
+        `proxy/irrigation/api/v1/dataset/soil-types/${encodeURIComponent(soilId)}/`,
         { method: 'PUT' }
     );
 

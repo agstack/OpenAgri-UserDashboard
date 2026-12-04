@@ -198,11 +198,13 @@ const buildCreatePayload = (form: FormState): ThreatModelCreate => ({
     },
 });
 
-const buildUpdatePayload = (form: FormState): ThreatModelUpdate => ({
+/** The crop is sent too, so choosing another crop while editing moves the risk model to it. */
+const buildUpdatePayload = (form: FormState): ThreatModelUpdate & { crop_id: string } => ({
     scientific_name: form.scientific_name.trim(),
     common_name: form.common_name.trim(),
     label: form.label.trim() === '' ? null : form.label.trim(),
     note: form.note.trim() === '' ? null : form.note.trim(),
+    crop_id: form.crop_id,
     definition: {
         bio_params: sanitizeBioParams(form.bio_params),
         fuzzy_rules: form.fuzzy_rules.map(toRulePayload),

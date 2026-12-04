@@ -32,7 +32,7 @@ const pestProblems = (form: PestModel, showRequired: boolean, savedEppo = '') =>
     const fields = problemsOf<PestField>({
         name: required(form.name ?? ''),
         description: required(form.description ?? ''),
-        // The service accepts any text, so a pest saved earlier with another code can still be edited.
+        // The service checks a changed code only, so a pest saved earlier with another code can still be edited.
         eppo_code: required(eppo) ?? (eppo && eppo !== savedEppo && !EPPO_CODE.test(eppo) ? 'Use the 5- or 6-character EPPO code, e.g. VENTIN.' : undefined),
         base_gdd: required(asText(form.base_gdd)) ?? numberProblem(asText(form.base_gdd), BASE_TEMP_RULES),
     });
@@ -45,6 +45,15 @@ const pestProblems = (form: PestModel, showRequired: boolean, savedEppo = '') =>
     const any = Object.keys(fields).length > 0 || points.some(p => Object.keys(p).length > 0);
     return { fields, points, any };
 };
+
+/** The form as it is sent: text without spaces around it, as the service stores it (it refuses text of only spaces). */
+const toPayload = (form: PestModel): PestModel => ({
+    ...form,
+    name: (form.name ?? '').trim(),
+    description: (form.description ?? '').trim(),
+    eppo_code: (form.eppo_code ?? '').trim(),
+    gdd_points: form.gdd_points.map(p => ({ ...p, descriptor: (p.descriptor ?? '').trim() })),
+});
 
 const createEmptyPest = () => ({
     id: '',
@@ -98,18 +107,12 @@ const PestCRUDActions: React.FC<PestCRUDActionsProps> = ({ pest, onAction, canEd
 
     const { fetchData, response, error, loading } = useFetch<PestModel>(
         `proxy/pdm/api/v1/disease/`,
-        {
-            method: 'POST',
-            body: formData
-        }
+        { method: 'POST' }
     );
 
     const { fetchData: patchFetchData, response: patchResponse, error: patchError, loading: patchLoading } = useFetch<unknown>(
         `proxy/pdm/api/v1/disease/${pest?.id}/`,
-        {
-            method: 'PATCH',
-            body: formData
-        }
+        { method: 'PATCH' }
     );
 
     const { fetchData: deleteFetchData, response: deleteResponse, error: deleteError, loading: deleteLoading } = useFetch<unknown>(
@@ -198,13 +201,13 @@ const PestCRUDActions: React.FC<PestCRUDActionsProps> = ({ pest, onAction, canEd
     };
 
     const handlePost = () => {
-        if (loading || !readyToSave()) return;
-        fetchData();
+        if (loading || !readyToSave() || !formData) return;
+        fetchData({ body: toPayload(formData) });
     };
 
     const handlePatch = () => {
-        if (patchLoading || !readyToSave()) return;
-        patchFetchData();
+        if (patchLoading || !readyToSave() || !formData) return;
+        patchFetchData({ body: toPayload(formData) });
     };
 
     const handleDelete = () => {
