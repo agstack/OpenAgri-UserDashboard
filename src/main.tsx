@@ -1,7 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
-import { createBrowserRouter, RouterProvider } from 'react-router';
+import { createBrowserRouter, RouterProvider, useParams } from 'react-router';
 
 import Redirect from '@components/shared/Redirect/Redirect.tsx';
 import { NotFoundPage, RouteErrorPage } from '@pages/errors/ErrorPages.tsx';
@@ -28,7 +28,17 @@ import WeatherDataLayout from './layouts/services/WeatherDataLayout.tsx';
  * Pages load on demand: the first visit downloads only the shell and the page opened,
  * not every page, chart library, map and calendar at once.
  */
-const page = (load: () => Promise<{ default: React.ComponentType }>) => async () => ({ Component: (await load()).default });
+// A page is rebuilt when its :id changes. Detail pages load their item once when they open, so
+// moving straight from one item's page to another's (e.g. with Back and Forward) would otherwise
+// keep showing the first item while saving to the second. Pages without an id are unaffected.
+const page = (load: () => Promise<{ default: React.ComponentType }>) => async () => {
+  const Page = (await load()).default;
+  const PageForId = () => {
+    const { id } = useParams();
+    return <Page key={id ?? ''} />;
+  };
+  return { Component: PageForId };
+};
 
 const router = createBrowserRouter([
   {
