@@ -2,7 +2,7 @@ import useFetch from "@hooks/useFetch";
 import useSnackbar from "@hooks/useSnackbar";
 import { FarmModel } from "@models/Farm";
 import { FarmParcelModel } from "@models/FarmParcel";
-import { Box, Button, Card, CardActionArea, CardContent, Chip, Grid, Skeleton, Stack, TextField, Tooltip, Typography } from "@mui/material";
+import { Box, Button, Card, CardActionArea, CardContent, Chip, Grid, Skeleton, Stack, Tooltip, Typography } from "@mui/material";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useOutletContext, useParams } from "react-router-dom";
 
@@ -12,72 +12,16 @@ import { ServiceContextType } from "@layouts/services/FarmCalendarLayout";
 import ParcelThumbnail from "@components/shared/ParcelThumbnail/ParcelThumbnail";
 import { DeleteSection, DetailHeader, SaveBar } from "@components/shared/DetailPage/DetailPage";
 import { deleteConsequence } from "@utils/deleteConsequences";
-import { failureMessage, maxLengthProblem, problemsOf, requiredProblem } from "@utils/formValidation";
-
-type FarmFieldKey =
-    | 'name' | 'description' | 'administrator'
-    | 'contactPerson.firstname' | 'contactPerson.lastname'
-    | 'telephone' | 'vatID'
-    | 'address.adminUnitL1' | 'address.adminUnitL2' | 'address.addressArea'
-    | 'address.municipality' | 'address.community' | 'address.locatorName';
-
-// The Farm Calendar API requires every field (apis/serializers/farm_parcels.py, FarmSerializer).
-const REQUIRED_KEYS = new Set<FarmFieldKey>([
-    'name', 'description', 'administrator',
-    'contactPerson.firstname', 'contactPerson.lastname',
-    'telephone', 'vatID',
-    'address.adminUnitL1', 'address.adminUnitL2', 'address.addressArea',
-    'address.municipality', 'address.community', 'address.locatorName',
-]);
-
-const isReq = (key: FarmFieldKey) => REQUIRED_KEYS.has(key);
-
-// Column sizes of the Farm model; longer text makes the server fail. The description has no limit.
-const MAX_LENGTH: Partial<Record<FarmFieldKey, number>> = {
-    name: 255, administrator: 255,
-    'contactPerson.firstname': 255, 'contactPerson.lastname': 255,
-    telephone: 20, vatID: 50,
-    'address.adminUnitL1': 255, 'address.adminUnitL2': 255, 'address.addressArea': 255,
-    'address.municipality': 255, 'address.community': 255, 'address.locatorName': 255,
-};
-
-const valueAt = (farm: FarmModel | undefined, key: FarmFieldKey): string => {
-    let current: unknown = farm;
-    for (const part of key.split('.')) current = (current as Record<string, unknown> | undefined)?.[part];
-    return typeof current === 'string' ? current : '';
-};
-
-/** Digits, spaces, + ( ) - and dots, with 6 to 15 digits (the most a phone number can have). */
-const telephoneProblem = (value: string): string | undefined => {
-    const text = value.trim();
-    if (!text) return undefined;
-    if (!/^\+?[0-9 ().-]+$/.test(text)) return 'Use only digits, spaces, brackets, dashes or dots, with an optional + at the start.';
-    const digits = text.replace(/\D/g, '').length;
-    if (digits < 6 || digits > 15) return 'Enter a phone number with 6 to 15 digits.';
-    return undefined;
-};
-
-/** Letters and digits, with spaces, dots or dashes between them (e.g. "EL 123456789"). */
-const vatIdProblem = (value: string): string | undefined => {
-    const text = value.trim();
-    return text && !/^[A-Za-z0-9 .-]+$/.test(text) ? 'Use only letters, digits, spaces, dots and dashes.' : undefined;
-};
-
-/** The format rules apply to new or changed values only, so a farm saved earlier can still be edited. */
-const formatProblems = (farm: FarmModel | undefined, saved?: FarmModel) => problemsOf<FarmFieldKey>({
-    ...Object.fromEntries(Array.from(REQUIRED_KEYS).map(key => {
-        const max = MAX_LENGTH[key];
-        return [key, max ? maxLengthProblem(valueAt(farm, key), max) : undefined];
-    })),
-    telephone: maxLengthProblem(valueAt(farm, 'telephone'), 20)
-        ?? (valueAt(farm, 'telephone').trim() === valueAt(saved, 'telephone').trim() ? undefined : telephoneProblem(valueAt(farm, 'telephone'))),
-    vatID: maxLengthProblem(valueAt(farm, 'vatID'), 50)
-        ?? (valueAt(farm, 'vatID').trim() === valueAt(saved, 'vatID').trim() ? undefined : vatIdProblem(valueAt(farm, 'vatID'))),
-});
+import { failureMessage, requiredProblem } from "@utils/formValidation";
+import { FarmFieldKey, farmFormatProblems, requiredFarmKeys, useFarmDetailsOptional, valueAt } from "./farmFields";
+import FarmDetailsFields from "./FarmDetailsFields";
 
 const FarmPage = () => {
     const { actions } = useOutletContext<ServiceContextType>();
     const canEdit = actions.includes('edit');
+    // Only the name is required when Farm Calendar allows it; older versions need every field.
+    const detailsOptional = useFarmDetailsOptional();
+    const requiredKeys = requiredFarmKeys(detailsOptional);
     const canDelete = actions.includes('delete');
 
     const [farm, setFarm] = useState<FarmModel>();
@@ -193,9 +137,9 @@ const FarmPage = () => {
     };
 
 
-    const problems = formatProblems(farm, response ?? undefined);
-    const missing = (key: FarmFieldKey) => isReq(key) && Boolean(requiredProblem(valueAt(farm, key)));
-    const hasProblems = Array.from(REQUIRED_KEYS).some(missing) || Object.keys(problems).length > 0;
+    const problems = farmFormatProblems(farm, response ?? undefined);
+    const missing = (key: FarmFieldKey) => requiredKeys.has(key) && Boolean(requiredProblem(valueAt(farm, key)));
+    const hasProblems = Array.from(requiredKeys).some(missing) || Object.keys(problems).length > 0;
 
     const fieldProps = (key: FarmFieldKey) => {
         const problem = (showErrors && missing(key) ? 'Required.' : undefined) ?? problems[key];
@@ -204,7 +148,7 @@ const FarmPage = () => {
             name: key,
             value: valueAt(farm, key),
             onChange: handleChange,
-            required: isReq(key),
+            required: requiredKeys.has(key),
             error: Boolean(problem),
             helperText: problem,
         };
@@ -230,29 +174,7 @@ const FarmPage = () => {
                     <DetailHeader title={title || 'Farm'} />
                     <Card>
                         <CardContent>
-                            <Stack direction={'column'} spacing={2} >
-                                <TextField fullWidth margin="normal" label="Farm name" {...fieldProps('name')} />
-                                <TextField fullWidth margin="normal" label="Farm administrator" {...fieldProps('administrator')} />
-                                <TextField fullWidth margin="normal" multiline rows={3} label="Farm description" {...fieldProps('description')} />
-                                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems="flex-start">
-                                    <TextField fullWidth margin="normal" label="Contact person first name" {...fieldProps('contactPerson.firstname')} />
-                                    <TextField fullWidth margin="normal" label="Contact person last name" {...fieldProps('contactPerson.lastname')} />
-                                </Stack>
-                                <TextField fullWidth margin="normal" type="tel" label="Contact telephone" {...fieldProps('telephone')} />
-                                <TextField fullWidth margin="normal" label="VAT ID" {...fieldProps('vatID')} />
-                                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems="flex-start">
-                                    <TextField fullWidth margin="normal" label="Region" {...fieldProps('address.adminUnitL1')} />
-                                    <TextField fullWidth margin="normal" label="Subregion" {...fieldProps('address.adminUnitL2')} />
-                                </Stack>
-                                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems="flex-start">
-                                    <TextField fullWidth margin="normal" label="Address area" {...fieldProps('address.addressArea')} />
-                                    <TextField fullWidth margin="normal" label="Municipality" {...fieldProps('address.municipality')} />
-                                </Stack>
-                                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems="flex-start">
-                                    <TextField fullWidth margin="normal" label="Community" {...fieldProps('address.community')} />
-                                    <TextField fullWidth margin="normal" label="Locator name" {...fieldProps('address.locatorName')} />
-                                </Stack>
-                            </Stack>
+                            <FarmDetailsFields fieldProps={fieldProps} detailsOptional={detailsOptional} />
                         </CardContent>
                     </Card>
                     <SaveBar>
