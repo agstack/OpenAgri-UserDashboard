@@ -55,6 +55,9 @@ const SuggestField = ({ label, name, value, onChange, suggestions, required, err
         <Autocomplete<Suggestion, false, false, true>
             freeSolo
             fullWidth
+            // The outer margin sits on the root, like a plain TextField's, so rows and stacks that
+            // reset their children's margins line this field up with the fields beside it.
+            sx={{ mt: 2, mb: 1 }}
             readOnly={!canEdit}
             options={suggestions}
             groupBy={grouped && !searching ? (s) => s.group ?? '' : undefined}
@@ -76,7 +79,7 @@ const SuggestField = ({ label, name, value, onChange, suggestions, required, err
                 );
             }}
             renderInput={(params) => (
-                <TextField {...params} margin="normal" label={label} name={name} required={required} error={error} helperText={helperText} />
+                <TextField {...params} label={label} name={name} required={required} error={error} helperText={helperText} />
             )}
         />
     );
