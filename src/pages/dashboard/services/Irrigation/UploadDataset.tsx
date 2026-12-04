@@ -80,8 +80,9 @@ const UploadDatasetPage = () => {
                         <Box display={"flex"} flexDirection={"column"} gap={2}>
                             <Typography variant="body1">
                                 Upload a CSV file with soil moisture readings, laid out like the example file:
-                                a header row, then one row per reading with the date, soil moisture at 10 to 60 cm (%),
-                                rain, temperature (°C) and humidity (%).
+                                a header row, then one row per reading with the date and time (e.g. 2024-09-20 03:00:00),
+                                soil moisture at 10 to 60 cm (%), rain, temperature (°C) and humidity (%).
+                                Include every reading, for example one per hour; each one is kept.
                             </Typography>
                             <Typography variant="body1">
                                 The file needs to have <b>.csv</b> as its extension and be at most {MAX_CSV_MB} MB.

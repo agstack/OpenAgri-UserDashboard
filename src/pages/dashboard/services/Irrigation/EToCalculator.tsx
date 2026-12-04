@@ -25,6 +25,18 @@ const STAGES = [
     { value: 'KC_END', label: 'Late season' },
 ];
 
+/** Longest period the irrigation service looks weather up for at once (a leap year), both dates included. */
+const MAX_PERIOD_DAYS = 366;
+
+/** Why the period is too long for one calculation, or null. */
+const periodProblem = (from: Dayjs | null, to: Dayjs | null): string | null => {
+    if (!from?.isValid() || !to?.isValid()) return null;
+    const days = to.startOf('day').diff(from.startOf('day'), 'day') + 1;
+    return days > MAX_PERIOD_DAYS
+        ? `The period is ${days} days long; choose at most ${MAX_PERIOD_DAYS} days (a year).`
+        : null;
+};
+
 const EToCalculatorPage = () => {
     const theme = useTheme();
 
@@ -66,6 +78,10 @@ const EToCalculatorPage = () => {
     );
 
     const { showSnackbar } = useSnackbar();
+
+    // Weather is only known up to today, as the irrigation service also checks.
+    const dateProblem = dateRangeProblem(fromDate, toDate, { required: true, disableFuture: true }, dateIncomplete);
+    const tooLong = periodProblem(fromDate, toDate);
 
     const handleSubmit = () => {
         const crop = crops.find((c) => cropId(c) === selectedCropType);
@@ -135,8 +151,14 @@ const EToCalculatorPage = () => {
                             setToDate={setToDate}
                             onIncompleteChange={setDateIncomplete}
                             required
+                            disableFuture
                             showErrors>
                         </DateRangeSelect>
+                        {tooLong && (
+                            <Typography variant="body2" color="error" role="alert">
+                                {tooLong}
+                            </Typography>
+                        )}
                         <Button
                             startIcon={<CalculateIcon />}
                             loading={loading}
@@ -144,7 +166,7 @@ const EToCalculatorPage = () => {
                             onClick={handleSubmit}
                             // disabled={!selectedLocation || !fromDate || !toDate}
                             // Without a parcel the request went out as parcel_id=undefined.
-                            disabled={!session?.farm_parcel || Boolean(dateRangeProblem(fromDate, toDate, { required: true }, dateIncomplete)) || Boolean(selectedCropType && !selectedCropStage) || Boolean(selectedCropStage && !selectedCropType)}
+                            disabled={!session?.farm_parcel || Boolean(dateProblem) || Boolean(tooLong) || Boolean(selectedCropType && !selectedCropStage) || Boolean(selectedCropStage && !selectedCropType)}
                             variant="contained">
                             Calculate
                         </Button>

@@ -26,7 +26,7 @@ const depthColumn = (depth: number): ColumnRule => ({
 
 /** The columns the parser reads, in order, as in /examples/irrigation/example.csv. */
 export const SOIL_MOISTURE_COLUMNS: ColumnRule[] = [
-    { example: 'Date', header: /date|time/i, meaning: 'the date', key: 'date' },
+    { example: 'Date', header: /date|time/i, meaning: 'the date and time', key: 'date' },
     ...[10, 20, 30, 40, 50, 60].map(depthColumn),
     { example: 'Rain', header: /rain|precip/i, meaning: 'rain', key: 'rain', min: 0 },
     { example: 'Temperature (oC)', header: /temp/i, meaning: 'temperature', key: 'temperature', min: -90, max: 70 },
@@ -64,7 +64,8 @@ export interface SoilMoistureParseResult {
 
 /**
  * Reads a soil moisture CSV laid out like the example file: a header row, then one row per reading with
- * date, soil moisture at 10-60 cm, rain, temperature and humidity. Files saved by a spreadsheet with ";" between
+ * date and time, soil moisture at 10-60 cm, rain, temperature and humidity. The time is sent as written;
+ * the irrigation service stores it, so several readings a day are all kept. Files saved by a spreadsheet with ";" between
  * values and a decimal comma are read too. Nothing is guessed: a missing or non-numeric value is a problem,
  * never a 0.
  */
