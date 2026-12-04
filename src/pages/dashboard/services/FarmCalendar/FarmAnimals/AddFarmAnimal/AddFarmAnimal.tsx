@@ -11,6 +11,9 @@ import { FarmAnimalModel } from "@models/FarmAnimalModel";
 import { failureMessage } from "@utils/formValidation";
 import { AddFarmAnimalProps, AnimalField, AnimalTextValues, EMPTY_ANIMAL_TEXT, farmAnimalBody, farmAnimalProblems } from "./AddFarmAnimal.types";
 import { useSession } from "@contexts/SessionContext";
+import SuggestField from "@components/shared/SuggestField/SuggestField";
+import { breedSuggestions, groupSuggestions, speciesSuggestions, useYourAnimals } from "../animalSuggestions";
+import { catalogueSpecies } from "@data/animalCatalogue";
 
 interface AnimalChoice { value: number; display_name: string }
 interface AnimalOptionsResponse {
@@ -54,6 +57,9 @@ const AddFarmAnimal: React.FC<AddFarmAnimalProps> = ({ onAction }) => {
         if (error) showSnackbar('error', failureMessage("Couldn't add the animal.", error));
     }, [error]);
 
+    const yourAnimals = useYourAnimals();
+    const setField = (name: keyof AnimalTextValues) => (value: string) => setFormData(prev => ({ ...prev, [name]: value }));
+    const listedSpecies = catalogueSpecies(formData.species);
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
         const { name, value } = e.target;
         setFormData(prev => ({ ...prev, [name]: value }));
@@ -82,13 +88,21 @@ const AddFarmAnimal: React.FC<AddFarmAnimalProps> = ({ onAction }) => {
                     <TextField fullWidth margin="normal" label="Name" name="name" value={formData.name} onChange={handleChange} {...fieldProps('name')} />
                     <TextField fullWidth margin="normal" label="National ID" name="nationalID" value={formData.nationalID} onChange={handleChange} {...fieldProps('nationalID')} />
                 </Stack>
-                <TextField
-                    fullWidth margin="normal" label="Species" name="species" required
-                    value={formData.species} onChange={handleChange}
-                    {...fieldProps('species')}
+                <SuggestField
+                    label="Species" name="species" required
+                    value={formData.species} onChange={setField('species')}
+                    suggestions={speciesSuggestions(yourAnimals)}
+                    error={Boolean(problemFor('species'))}
+                    helperText={problemFor('species') ?? 'Search the list or type your own'}
                 />
                 <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-                    <TextField fullWidth margin="normal" label="Breed" name="breed" value={formData.breed} onChange={handleChange} {...fieldProps('breed')} />
+                    <SuggestField
+                        label="Breed" name="breed"
+                        value={formData.breed} onChange={setField('breed')}
+                        suggestions={breedSuggestions(formData.species, yourAnimals)}
+                        error={Boolean(problemFor('breed'))}
+                        helperText={problemFor('breed') ?? (listedSpecies?.breeds.length ? `Common ${listedSpecies.name.toLowerCase()} breeds, or type your own` : undefined)}
+                    />
                     <DateTimePicker
                         label="Birthdate"
                         value={birthdate}
@@ -138,7 +152,13 @@ const AddFarmAnimal: React.FC<AddFarmAnimalProps> = ({ onAction }) => {
                     }
                     label="Castrated"
                 />
-                <TextField fullWidth margin="normal" label="Animal group name" name="animalGroupName" value={formData.animalGroupName} onChange={handleChange} {...fieldProps('animalGroupName')} />
+                <SuggestField
+                    label="Animal group name" name="animalGroupName"
+                    value={formData.animalGroupName} onChange={setField('animalGroupName')}
+                    suggestions={groupSuggestions(yourAnimals)}
+                    error={Boolean(problemFor('animalGroupName'))}
+                    helperText={problemFor('animalGroupName') ?? (yourAnimals.groups.length ? "This farm's groups, or a new name" : undefined)}
+                />
                 <TextField
                     fullWidth margin="normal" multiline rows={3}
                     label="Description" name="description"

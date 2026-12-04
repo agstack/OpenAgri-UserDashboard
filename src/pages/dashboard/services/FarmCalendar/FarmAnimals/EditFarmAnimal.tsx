@@ -14,6 +14,9 @@ import GenericSelect from "@components/shared/GenericSelect/GenericSelect";
 import { ServiceContextType } from "@layouts/services/FarmCalendarLayout";
 import { failureMessage } from "@utils/formValidation";
 import { AnimalField, AnimalTextValues, EMPTY_ANIMAL_TEXT, animalTextFrom, farmAnimalBody, farmAnimalProblems } from "./AddFarmAnimal/AddFarmAnimal.types";
+import SuggestField from "@components/shared/SuggestField/SuggestField";
+import { breedSuggestions, groupSuggestions, speciesSuggestions, useYourAnimals } from "./animalSuggestions";
+import { catalogueSpecies } from "@data/animalCatalogue";
 
 interface AnimalChoice { value: number; display_name: string }
 interface AnimalOptionsResponse {
@@ -88,6 +91,9 @@ const EditFarmAnimalPage = () => {
         if (deleteResponse) navigate('/farm-animals');
     }, [deleteResponse]);
 
+    const yourAnimals = useYourAnimals();
+    const setField = (name: keyof AnimalTextValues) => (value: string) => setFormData(prev => prev ? { ...prev, [name]: value } : undefined);
+    const listedSpecies = catalogueSpecies(formData?.species ?? '');
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
         const { name, value } = e.target;
         setFormData(prev => prev ? { ...prev, [name]: value } : undefined);
@@ -125,14 +131,23 @@ const EditFarmAnimalPage = () => {
                                     <TextField slotProps={{ input: { readOnly: !canEdit } }} fullWidth margin="normal" label="Name" name="name" value={formData.name} onChange={handleChange} {...fieldProps('name')} />
                                     <TextField slotProps={{ input: { readOnly: !canEdit } }} fullWidth margin="normal" label="National ID" name="nationalID" value={formData.nationalID} onChange={handleChange} {...fieldProps('nationalID')} />
                                 </Stack>
-                                <TextField
-                                    slotProps={{ input: { readOnly: !canEdit } }}
-                                    fullWidth margin="normal" label="Species" name="species" required
-                                    value={formData.species} onChange={handleChange}
-                                    {...fieldProps('species')}
+                                <SuggestField
+                                    canEdit={canEdit}
+                                    label="Species" name="species" required
+                                    value={formData.species} onChange={setField('species')}
+                                    suggestions={speciesSuggestions(yourAnimals)}
+                                    error={Boolean(problemFor('species'))}
+                                    helperText={problemFor('species') ?? (canEdit ? 'Search the list or type your own' : undefined)}
                                 />
                                 <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-                                    <TextField slotProps={{ input: { readOnly: !canEdit } }} fullWidth margin="normal" label="Breed" name="breed" value={formData.breed} onChange={handleChange} {...fieldProps('breed')} />
+                                    <SuggestField
+                                        canEdit={canEdit}
+                                        label="Breed" name="breed"
+                                        value={formData.breed} onChange={setField('breed')}
+                                        suggestions={breedSuggestions(formData.species, yourAnimals)}
+                                        error={Boolean(problemFor('breed'))}
+                                        helperText={problemFor('breed') ?? (canEdit && listedSpecies?.breeds.length ? `Common ${listedSpecies.name.toLowerCase()} breeds, or type your own` : undefined)}
+                                    />
                                     <DateTimePicker
                                         readOnly={!canEdit}
                                         label="Birthdate"
@@ -187,11 +202,13 @@ const EditFarmAnimalPage = () => {
                                     }
                                     label="Castrated"
                                 />
-                                <TextField
-                                    slotProps={{ input: { readOnly: !canEdit } }}
-                                    fullWidth margin="normal" label="Animal group name" name="animalGroupName"
-                                    value={formData.animalGroupName} onChange={handleChange}
-                                    {...fieldProps('animalGroupName')}
+                                <SuggestField
+                                    canEdit={canEdit}
+                                    label="Animal group name" name="animalGroupName"
+                                    value={formData.animalGroupName} onChange={setField('animalGroupName')}
+                                    suggestions={groupSuggestions(yourAnimals)}
+                                    error={Boolean(problemFor('animalGroupName'))}
+                                    helperText={problemFor('animalGroupName') ?? (canEdit && yourAnimals.groups.length ? "This farm's groups, or a new name" : undefined)}
                                 />
                                 <TextField
                                     slotProps={{ input: { readOnly: !canEdit } }}
