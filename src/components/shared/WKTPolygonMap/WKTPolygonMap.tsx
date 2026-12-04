@@ -19,6 +19,7 @@ import { unByKey } from 'ol/Observable';
 import { EventsKey } from 'ol/events';
 import WKT from 'ol/format/WKT';
 import { fromLonLat } from 'ol/proj';
+import { HALF_SIZE } from 'ol/proj/epsg3857';
 import Polygon from 'ol/geom/Polygon';
 import MultiPolygon from 'ol/geom/MultiPolygon';
 import GeometryCollection from 'ol/geom/GeometryCollection';
@@ -30,12 +31,16 @@ import { WKTPolygonMapProps } from './WKTPolygonMap.types';
 import MapBackgroundSwitch from '@components/shared/MapBackground/MapBackgroundSwitch';
 import { mapWithBackgroundSx } from '@utils/mapBackground';
 import useMapBackground from '@hooks/useMapBackground';
+import { checkWKTPolygon } from '@hooks/useWKTPolygonValidator';
 
 const wktFormat = new WKT();
 const DATA_PROJ = 'EPSG:4326';
 const FEATURE_PROJ = 'EPSG:3857';
 const DEFAULT_CENTER: [number, number] = [15, 45];
 const DEFAULT_ZOOM = 5;
+// The map repeats the world sideways, so a boundary can be drawn on a repeat, where its longitudes
+// would pass 180. It is moved back onto the world itself before it is written as WKT.
+const WORLD_WIDTH = 2 * HALF_SIZE;
 
 // The boundary must stand out on the street map and on satellite photos: blue with a white edge on
 // the map, yellow with a dark edge on photos. While drawing, the line is dashed and corners are dots.
@@ -85,12 +90,28 @@ const readPolygonFeatures = (wkt: string): Feature[] => {
     }
 };
 
-const writeWKTFromFeature = (feature: Feature): string =>
-    wktFormat.writeFeature(feature, {
+/**
+ * The boundary as WKT. A boundary drawn on one of the map's sideways repeats is moved back onto the
+ * world itself (`onWorld`); typed or pasted WKT is written as it is, so wrong coordinates reach the
+ * form's check instead of being moved somewhere valid.
+ */
+const writeWKTFromFeature = (feature: Feature, onWorldOnly = true): string => {
+    const geometry = feature.getGeometry();
+    const [minX, , maxX] = geometry?.getExtent() ?? [];
+    // How many worlds to the east (or west, below 0) the boundary's middle lies.
+    const worlds = Math.round((minX + maxX) / 2 / WORLD_WIDTH);
+    let onWorld = feature;
+    if (onWorldOnly && geometry && Number.isFinite(worlds) && worlds !== 0) {
+        const moved = geometry.clone();
+        moved.translate(-worlds * WORLD_WIDTH, 0);
+        onWorld = new Feature({ geometry: moved });
+    }
+    return wktFormat.writeFeature(onWorld, {
         dataProjection: DATA_PROJ,
         featureProjection: FEATURE_PROJ,
         decimals: 8,
     });
+};
 
 const WKTPolygonMap: React.FC<WKTPolygonMapProps> = ({
     value,
@@ -98,6 +119,7 @@ const WKTPolygonMap: React.FC<WKTPolygonMapProps> = ({
     readOnly = false,
     center,
     height = 400,
+    error,
 }) => {
     const containerRef = useRef<HTMLDivElement>(null);
     const mapRef = useRef<Map | null>(null);
@@ -172,7 +194,7 @@ const WKTPolygonMap: React.FC<WKTPolygonMapProps> = ({
             return;
         }
         setInputError(false);
-        const canonical = writeWKTFromFeature(features[0]);
+        const canonical = writeWKTFromFeature(features[0], false);
         if (canonical !== lastSourceWKTRef.current) {
             remember();
             ownChangeRef.current = 'edit';
@@ -344,6 +366,9 @@ const WKTPolygonMap: React.FC<WKTPolygonMapProps> = ({
         onChange(previous);
     };
 
+    // Text the map can't read as one polygon: say what is wrong with it where possible.
+    const inputProblem = inputError ? (checkWKTPolygon(inputValue).problem ?? 'Invalid WKT polygon') : undefined;
+
     const drawing = mode === 'draw' && placed !== null;
     const hint = mode === 'view' ? null
         : mode === 'edit'
@@ -420,8 +445,8 @@ const WKTPolygonMap: React.FC<WKTPolygonMapProps> = ({
                 slotProps={{ input: { readOnly: readOnly } }}
                 placeholder="Draw the boundary on the map, or paste WKT here"
                 size="small"
-                error={inputError}
-                helperText={inputError ? 'Invalid WKT polygon' : ' '}
+                error={inputError || Boolean(error)}
+                helperText={inputProblem ?? error ?? ' '}
             />
         </Stack>
     );

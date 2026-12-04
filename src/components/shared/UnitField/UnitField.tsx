@@ -11,6 +11,8 @@ interface UnitFieldProps {
     onChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
     required?: boolean;
     error?: boolean;
+    /** Says what is wrong with the unit, e.g. that it is too long. */
+    helperText?: string;
     readOnly?: boolean;
     options?: string[];
     /** Use "none" when the field sits in a row next to another field. */
@@ -18,7 +20,7 @@ interface UnitFieldProps {
 }
 
 /** A unit box that suggests common units instead of making people type them. */
-const UnitField = ({ name, label = 'Unit', value, onChange, required, error, readOnly, options = COMMON_UNITS, margin = 'normal' }: UnitFieldProps) => {
+const UnitField = ({ name, label = 'Unit', value, onChange, required, error, helperText, readOnly, options = COMMON_UNITS, margin = 'normal' }: UnitFieldProps) => {
     const emit = (unit: string) => onChange({ target: { name, value: unit } } as React.ChangeEvent<HTMLInputElement>);
     return (
         <Autocomplete
@@ -31,7 +33,7 @@ const UnitField = ({ name, label = 'Unit', value, onChange, required, error, rea
             onChange={(_, unit) => emit(unit ?? '')}
             sx={{ minWidth: 140 }}
             renderInput={(params) => (
-                <TextField {...params} name={name} label={label} required={required} error={error} margin={margin} fullWidth />
+                <TextField {...params} name={name} label={label} required={required} error={error} helperText={helperText} margin={margin} fullWidth />
             )}
         />
     );

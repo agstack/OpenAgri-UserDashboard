@@ -18,6 +18,7 @@ import { ServiceContextType } from "@layouts/services/FarmCalendarLayout";
 import WKTPolygonMap from "@components/shared/WKTPolygonMap/WKTPolygonMap";
 import ParcelAreaField from "@components/shared/ParcelAreaField/ParcelAreaField";
 import { wktFirstLatLong } from "@utils/wktPolygon";
+import { boundaryProblem } from "@hooks/useWKTPolygonValidator";
 import { useSession } from "@contexts/SessionContext";
 import { generateFieldNotebook } from "@utils/generateReport";
 import {
@@ -212,6 +213,8 @@ const FarmParcelPage = () => {
         depiction: maxLengthProblem(parcel?.depiction, 500) ?? urlProblem(parcel?.depiction),
         'location.lat': latitudeProblem(coords.lat) ?? numberProblem(coords.lat, COORDINATE_RULES),
         'location.long': longitudeProblem(coords.long) ?? numberProblem(coords.long, COORDINATE_RULES),
+        // A boundary saved earlier still opens, but an invalid one (open ring, longitude beyond 180, ...) can't be saved.
+        'hasGeometry.asWKT': boundaryProblem(parcel?.hasGeometry?.asWKT),
     });
 
     const hasProblems = Array.from(REQUIRED_KEYS).some(fieldEmpty) || Object.keys(problems).length > 0;
@@ -358,12 +361,13 @@ const FarmParcelPage = () => {
                                     <Typography variant="subtitle2" color={problemFor('hasGeometry.asWKT') ? 'error' : undefined}>
                                         Parcel boundary{isReq('hasGeometry.asWKT') ? ' *' : ''}
                                     </Typography>
-                                    {problemFor('hasGeometry.asWKT') && (
+                                    {showErrors && fieldEmpty('hasGeometry.asWKT') && (
                                         <Typography variant="caption" color="error">Draw the parcel boundary on the map.</Typography>
                                     )}
                                     <WKTPolygonMap
                                         value={parcel?.hasGeometry?.asWKT ?? ''}
                                         onChange={handleGeometryChange}
+                                        error={problems['hasGeometry.asWKT']}
                                         readOnly={!canEdit}
                                         center={centre}
                                     />

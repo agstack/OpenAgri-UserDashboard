@@ -12,6 +12,7 @@ import useSnackbar from "@hooks/useSnackbar";
 import WKTPolygonMap from "@components/shared/WKTPolygonMap/WKTPolygonMap";
 import ParcelAreaField from "@components/shared/ParcelAreaField/ParcelAreaField";
 import { wktFirstLatLong } from "@utils/wktPolygon";
+import { boundaryProblem } from "@hooks/useWKTPolygonValidator";
 import {
     endBeforeStartProblem, failureMessage, latitudeProblem, longitudeProblem, maxLengthProblem,
     normaliseNumber, numberProblem, problemsOf, requiredProblem, urlProblem,
@@ -165,6 +166,8 @@ const AddFarmParcel: React.FC<AddFarmParcelProps> = ({ onAction }) => {
         depiction: maxLengthProblem(formData.depiction, 500) ?? urlProblem(formData.depiction),
         'location.lat': latitudeProblem(coords.lat) ?? numberProblem(coords.lat, COORDINATE_RULES),
         'location.long': longitudeProblem(coords.long) ?? numberProblem(coords.long, COORDINATE_RULES),
+        // A boundary the map could draw can still be invalid (e.g. pasted WKT with an open ring): it can't be saved.
+        'hasGeometry.asWKT': boundaryProblem(formData.hasGeometry?.asWKT),
     });
 
     const hasProblems = Array.from(REQUIRED_KEYS).some(fieldEmpty) || Object.keys(problems).length > 0;
@@ -314,12 +317,13 @@ const AddFarmParcel: React.FC<AddFarmParcelProps> = ({ onAction }) => {
                         <Typography variant="subtitle2" color={problemFor('hasGeometry.asWKT') ? 'error' : undefined}>
                             Parcel boundary{isReq('hasGeometry.asWKT') ? ' *' : ''}
                         </Typography>
-                        {problemFor('hasGeometry.asWKT') && (
+                        {showErrors && fieldEmpty('hasGeometry.asWKT') && (
                             <Typography variant="caption" color="error">Draw the parcel boundary on the map.</Typography>
                         )}
                         <WKTPolygonMap
                             value={formData.hasGeometry?.asWKT ?? ''}
                             onChange={handleGeometryChange}
+                            error={problems['hasGeometry.asWKT']}
                             center={centre}
                         />
                     </Stack>

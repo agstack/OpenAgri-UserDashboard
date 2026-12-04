@@ -25,6 +25,7 @@ import { useNotify } from "@contexts/NotificationContext";
 import SearchableSelect from "@components/shared/SearchableSelect/SearchableSelect";
 import UnitField from "@components/shared/UnitField/UnitField";
 import { capitalise } from "@utils/text";
+import { maxLengthProblem, numberProblem, type NumberRules } from "@utils/formValidation";
 
 const REQUIRED_KEYS_BY_TYPE: Record<string, Set<string>> = {
     AddRawMaterialOperation: new Set([
@@ -115,6 +116,74 @@ const REQUIRED_KEYS_BY_TYPE: Record<string, Set<string>> = {
 
 /** Date fields that end what another one starts, keyed by the start: Start/End, and Valid from/Valid to on alerts. */
 const END_OF: Record<string, string> = { hasStartDatetime: 'hasEndDatetime', validFrom: 'validTo' };
+
+/** Amounts are DecimalField(max_digits=10, decimal_places=2) in Farm Calendar: 0 up to 99,999,999.99. */
+const AMOUNT_RULES: NumberRules = { min: 0, decimals: 2, maxDigits: 10 };
+
+/** The measurements of a lactating animal, each a value (an amount) with its unit. */
+const MEASUREMENTS: { key: string; label: string }[] = [
+    { key: 'hasTotalMilkYield', label: 'Total milk yield' },
+    { key: 'hasMilkYield', label: 'Milk yield' },
+    { key: 'hasRCS', label: 'RCS' },
+    { key: 'hasUrea', label: 'Urea' },
+    { key: 'hasFat', label: 'Fat' },
+    { key: 'hasProtein', label: 'Protein' },
+    { key: 'hasDryMatter', label: 'Dry matter' },
+];
+
+/** Numbers as Farm Calendar stores them; days in milk and the lactation number are whole numbers of up to 8 digits. */
+const NUMBER_RULES: Record<string, NumberRules> = {
+    'hasAppliedAmount.numericValue': AMOUNT_RULES,
+    'productionAmount.hasValue': AMOUNT_RULES,
+    hasDaysInMilk: { min: 0, decimals: 0, maxDigits: 8 },
+    hasLactationNumber: { min: 1, decimals: 0, maxDigits: 8 },
+    ...Object.fromEntries(MEASUREMENTS.map(m => [`${m.key}.hasValue`, AMOUNT_RULES])),
+};
+
+/** Most characters per text field: the length of its column in Farm Calendar. */
+const MAX_LENGTHS: Record<string, number> = {
+    title: 200,
+    'madeBySensor.name': 255,
+    'hasResult.hasValue': 255,
+    'hasResult.unit': 255,
+    observedProperty: 255,
+    hasApplicationMethod: 255,
+    'hasAppliedAmount.unit': 255,
+    'productionAmount.unit': 255,
+    hasControl: 255,
+    ...Object.fromEntries(MEASUREMENTS.map(m => [`${m.key}.unit`, 255])),
+};
+
+type CompostMaterial = AddRawMaterialOperationModel['hasCompostMaterial'][number];
+
+/** A field's value as the text it was typed as; a number left empty is NaN in the form. */
+const asText = (value: unknown): string =>
+    value === null || value === undefined || (typeof value === 'number' && Number.isNaN(value)) ? '' : String(value);
+
+/**
+ * What a number box shows: the value as stored, but empty for NaN. A number stays a number, so that
+ * React doesn't overwrite what is being typed (e.g. "1.0" on the way to "1.05").
+ */
+const shownNumber = (value: unknown): string | number =>
+    typeof value === 'number' ? (Number.isNaN(value) ? '' : value) : asText(value);
+
+/** The value of a field by its name, which may be dotted, e.g. "hasResult.unit". */
+const valueAt = (data: object, name: string): unknown =>
+    name.split('.').reduce<unknown>((level, key) => (level as Record<string, unknown> | null | undefined)?.[key], data);
+
+/**
+ * The pile is sent as "urn:farmcalendar:CompostPile:<name>" and Farm Calendar keeps only what follows the
+ * last colon, so a colon would cut the name short. The name may have up to 355 characters.
+ */
+const pileProblem = (pile: string): string | undefined =>
+    pile.includes(':') ? "Can't contain a colon (:)." : maxLengthProblem(pile, 355);
+
+/** What is wrong with a compost material: its name may have up to 100 characters, its unit 255. */
+const materialProblems = (material: CompostMaterial) => ({
+    typeName: maxLengthProblem(material.typeName, 100),
+    numericValue: numberProblem(asText(material.quantityValue?.numericValue), AMOUNT_RULES),
+    unit: maxLengthProblem(material.quantityValue?.unit, 255),
+});
 
 /** A stored date field, or null when it's empty or not a date (dayjs(undefined) would be "now"). */
 const dateIn = (data: object, name: string): Dayjs | null => {
@@ -492,6 +561,29 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
     /** The earliest end the picker offers: the start's minute. */
     const earliestEnd = (startName: string) => (canEdit ? dateIn(formData, startName)?.startOf('minute') : undefined);
 
+    /** Whether a field has a value; a number left empty is NaN, which doesn't count. */
+    const filled = (name: string) => Boolean(asText(valueAt(formData, name)).trim());
+
+    /** What is wrong with a field's value (too long, not a number, out of range), whether it is required or not. */
+    const valueProblem = (name: string): string | undefined => {
+        if (!(name.split('.')[0] in formData)) return undefined;
+        const text = asText(valueAt(formData, name));
+        if (name in NUMBER_RULES) return numberProblem(text, NUMBER_RULES[name]);
+        if (name in MAX_LENGTHS) return maxLengthProblem(text, MAX_LENGTHS[name]);
+        return undefined;
+    };
+
+    /** Once saving was tried: whether the field is marked red (empty though required, or wrong) and what is wrong. */
+    const fieldError = (name: string) => showErrors && ((isReq(name) && !filled(name)) || Boolean(valueProblem(name)));
+    const fieldMessage = (name: string) => (showErrors ? valueProblem(name) : undefined);
+
+    const compostMaterials = (): CompostMaterial[] =>
+        ((formData as unknown as Record<string, unknown>).hasCompostMaterial as CompostMaterial[] | undefined) ?? [];
+
+    const hasWrongValues = [...Object.keys(NUMBER_RULES), ...Object.keys(MAX_LENGTHS)].some(name => valueProblem(name))
+        || ('isOperatedOn' in formData && Boolean(pileProblem(operatedOnCompostPile)))
+        || compostMaterials().some(material => Object.values(materialProblems(material)).some(Boolean));
+
     /** Field rendering helpers start */
     const renderDateFields = () => {
         return (
@@ -620,7 +712,8 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                         required={isReq('madeBySensor.name')}
                         value={(formData.madeBySensor as SensorShape).name ?? ''}
                         onChange={handleChange}
-                        error={showErrors && (isReq('madeBySensor.name') && !(formData.madeBySensor as SensorShape).name?.trim())} />
+                        error={fieldError('madeBySensor.name')}
+                        helperText={fieldMessage('madeBySensor.name')} />
                 )}
                 {'hasResult' in formData && (
                     <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
@@ -631,7 +724,8 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                             required={isReq('hasResult.hasValue')}
                             value={(formData.hasResult as ResultShape).hasValue ?? ''}
                             onChange={handleChange}
-                            error={showErrors && (isReq('hasResult.hasValue') && !(formData.hasResult as ResultShape).hasValue?.trim())} />
+                            error={fieldError('hasResult.hasValue')}
+                            helperText={fieldMessage('hasResult.hasValue')} />
                         <UnitField
                             margin="none"
                             readOnly={!canEdit}
@@ -639,7 +733,8 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                             required={isReq('hasResult.unit')}
                             value={(formData.hasResult as ResultShape).unit ?? ''}
                             onChange={handleChange}
-                            error={showErrors && (isReq('hasResult.unit') && !(formData.hasResult as ResultShape).unit?.trim())} />
+                            error={fieldError('hasResult.unit')}
+                            helperText={fieldMessage('hasResult.unit')} />
                     </Stack>
                 )}
                 {'observedProperty' in formData && (
@@ -650,7 +745,8 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                         required={isReq('observedProperty')}
                         value={formData.observedProperty ?? ''}
                         onChange={handleChange}
-                        error={showErrors && (isReq('observedProperty') && !(formData.observedProperty as string).trim())} />
+                        error={fieldError('observedProperty')}
+                        helperText={fieldMessage('observedProperty')} />
                 )}
             </>
         )
@@ -744,15 +840,6 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
 
     const renderLactationFields = () => {
         if (!('hasDaysInMilk' in formData)) return null;
-        const measurements: { key: string; label: string }[] = [
-            { key: 'hasTotalMilkYield', label: 'Total milk yield' },
-            { key: 'hasMilkYield', label: 'Milk yield' },
-            { key: 'hasRCS', label: 'RCS' },
-            { key: 'hasUrea', label: 'Urea' },
-            { key: 'hasFat', label: 'Fat' },
-            { key: 'hasProtein', label: 'Protein' },
-            { key: 'hasDryMatter', label: 'Dry matter' },
-        ];
         return (
             <>
                 <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
@@ -760,49 +847,57 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                         slotProps={{ input: { readOnly: !canEdit } }}
                         fullWidth margin="normal" label="Days in milk"
                         name="hasDaysInMilk"
+                        type="number"
                         required={isReq('hasDaysInMilk')}
-                        value={(formData as any).hasDaysInMilk ?? ''}
+                        value={shownNumber(valueAt(formData, 'hasDaysInMilk'))}
                         onChange={handleChange}
-                        error={showErrors && (isReq('hasDaysInMilk') && !((formData as any).hasDaysInMilk ?? '').toString().trim())}
+                        error={fieldError('hasDaysInMilk')}
+                        helperText={fieldMessage('hasDaysInMilk')}
                     />
                     <TextField
                         slotProps={{ input: { readOnly: !canEdit } }}
                         fullWidth margin="normal" label="Lactation number"
                         name="hasLactationNumber"
+                        type="number"
                         required={isReq('hasLactationNumber')}
-                        value={(formData as any).hasLactationNumber ?? ''}
+                        value={shownNumber(valueAt(formData, 'hasLactationNumber'))}
                         onChange={handleChange}
-                        error={showErrors && (isReq('hasLactationNumber') && !((formData as any).hasLactationNumber ?? '').toString().trim())}
+                        error={fieldError('hasLactationNumber')}
+                        helperText={fieldMessage('hasLactationNumber')}
                     />
                     <TextField
                         slotProps={{ input: { readOnly: !canEdit } }}
                         fullWidth margin="normal" label="Control"
                         name="hasControl"
                         required={isReq('hasControl')}
-                        value={(formData as any).hasControl ?? ''}
+                        value={asText(valueAt(formData, 'hasControl'))}
                         onChange={handleChange}
-                        error={showErrors && (isReq('hasControl') && !((formData as any).hasControl ?? '').toString().trim())}
+                        error={fieldError('hasControl')}
+                        helperText={fieldMessage('hasControl')}
                     />
                 </Stack>
-                {measurements.map(m => (
+                {MEASUREMENTS.map(m => (
                     <Stack key={m.key} direction={{ xs: 'column', sm: 'row' }} spacing={2}>
                         <TextField
                             slotProps={{ input: { readOnly: !canEdit } }}
                             fullWidth margin="normal" label={`${m.label} value`}
                             name={`${m.key}.hasValue`}
+                            type="number"
                             required={isReq(`${m.key}.hasValue`)}
-                            value={(formData as any)[m.key]?.hasValue ?? ''}
+                            value={shownNumber(valueAt(formData, `${m.key}.hasValue`))}
                             onChange={handleChange}
-                            error={showErrors && (isReq(`${m.key}.hasValue`) && !((formData as any)[m.key]?.hasValue ?? '').toString().trim())}
+                            error={fieldError(`${m.key}.hasValue`)}
+                            helperText={fieldMessage(`${m.key}.hasValue`)}
                         />
                         <TextField
                             slotProps={{ input: { readOnly: !canEdit } }}
                             fullWidth margin="normal" label={`${m.label} unit`}
                             name={`${m.key}.unit`}
                             required={isReq(`${m.key}.unit`)}
-                            value={(formData as any)[m.key]?.unit ?? ''}
+                            value={asText(valueAt(formData, `${m.key}.unit`))}
                             onChange={handleChange}
-                            error={showErrors && (isReq(`${m.key}.unit`) && !((formData as any)[m.key]?.unit ?? '').toString().trim())}
+                            error={fieldError(`${m.key}.unit`)}
+                            helperText={fieldMessage(`${m.key}.unit`)}
                         />
                     </Stack>
                 ))}
@@ -840,7 +935,8 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                         required={isReq('isOperatedOn')}
                         value={operatedOnCompostPile}
                         onChange={handleOperatedOnCompostPile}
-                        error={showErrors && (isReq('isOperatedOn') && !operatedOnCompostPile.trim())} />
+                        error={showErrors && ((isReq('isOperatedOn') && !operatedOnCompostPile.trim()) || Boolean(pileProblem(operatedOnCompostPile)))}
+                        helperText={showErrors ? pileProblem(operatedOnCompostPile) : undefined} />
                 )}
             </>
         )
@@ -857,7 +953,8 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                         required={isReq('hasApplicationMethod')}
                         value={formData.hasApplicationMethod}
                         onChange={handleChange}
-                        error={showErrors && (isReq('hasApplicationMethod') && !(formData.hasApplicationMethod as string).trim())} />
+                        error={fieldError('hasApplicationMethod')}
+                        helperText={fieldMessage('hasApplicationMethod')} />
                 )}
             </>
         )
@@ -879,7 +976,8 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                             value={isNaN((formData.hasAppliedAmount as AppliedAmountShape)['numericValue']) ?
                                 '' : (formData.hasAppliedAmount as AppliedAmountShape)["numericValue"]}
                             onChange={handleChange}
-                            error={showErrors && (isReq('hasAppliedAmount.numericValue') && isNaN((formData.hasAppliedAmount as AppliedAmountShape)['numericValue']))} />
+                            error={fieldError('hasAppliedAmount.numericValue')}
+                            helperText={fieldMessage('hasAppliedAmount.numericValue')} />
                         {formData['@type'] === 'IrrigationOperation' ? (
                             // FE-only convention: irrigation applied-amount unit is restricted to
                             // a fixed set (not enforced by BE). Labels use superscript m³.
@@ -891,7 +989,8 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                                 required={isReq('hasAppliedAmount.unit')}
                                 value={(formData.hasAppliedAmount as AppliedAmountShape).unit ?? ''}
                                 onChange={handleChange}
-                                error={showErrors && (isReq('hasAppliedAmount.unit') && !(formData.hasAppliedAmount as AppliedAmountShape).unit?.trim())}>
+                                error={fieldError('hasAppliedAmount.unit')}
+                                helperText={fieldMessage('hasAppliedAmount.unit')}>
                                 <MenuItem value="m3">m³</MenuItem>
                                 <MenuItem value="m3/hectare">m³/hectare</MenuItem>
                             </TextField>
@@ -903,7 +1002,8 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                                 required={isReq('hasAppliedAmount.unit')}
                                 value={(formData.hasAppliedAmount as AppliedAmountShape).unit ?? ''}
                                 onChange={handleChange}
-                                error={showErrors && (isReq('hasAppliedAmount.unit') && !(formData.hasAppliedAmount as AppliedAmountShape).unit?.trim())} />
+                                error={fieldError('hasAppliedAmount.unit')}
+                                helperText={fieldMessage('hasAppliedAmount.unit')} />
                         )}
                     </Stack>
                 )}
@@ -915,7 +1015,6 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
     const fieldValue = (name: string): unknown => (formData as unknown as Record<string, unknown>)[name];
     type QuantityShape = { unit?: string | null, hasValue?: string | number | null };
     const productionAmount = () => (fieldValue('productionAmount') ?? {}) as QuantityShape;
-    const isBlank = (value: unknown) => !(value ?? '').toString().trim();
 
     const renderPlantingFrom = () => {
         if (!('plantingFrom' in formData)) return null;
@@ -941,9 +1040,10 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                     name="productionAmount.hasValue"
                     type="number"
                     required={isReq('productionAmount.hasValue')}
-                    value={amount.hasValue ?? ''}
+                    value={shownNumber(amount.hasValue)}
                     onChange={handleChange}
-                    error={showErrors && isReq('productionAmount.hasValue') && isBlank(amount.hasValue)} />
+                    error={fieldError('productionAmount.hasValue')}
+                    helperText={fieldMessage('productionAmount.hasValue')} />
                 <UnitField
                     margin="none"
                     readOnly={!canEdit}
@@ -951,7 +1051,8 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                     required={isReq('productionAmount.unit')}
                     value={amount.unit ?? ''}
                     onChange={handleChange}
-                    error={showErrors && isReq('productionAmount.unit') && isBlank(amount.unit)} />
+                    error={fieldError('productionAmount.unit')}
+                    helperText={fieldMessage('productionAmount.unit')} />
             </Stack>
         );
     }
@@ -1018,6 +1119,7 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                     <Box display={'flex'} flexDirection={'column'} gap={2}>
                         <Typography variant="h6">Compost materials</Typography>
                         {(formData.hasCompostMaterial as AddRawMaterialOperationModel['hasCompostMaterial']).map((compMat) => {
+                            const problems = showErrors ? materialProblems(compMat) : undefined;
                             return (
                                 <Card key={`compMat-${compMat["@id"]}`} /*sx={{ backgroundColor: theme.palette.background.default }}*/>
                                     <CardContent>
@@ -1028,14 +1130,16 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                                                     name="typeName"
                                                     value={compMat.typeName ?? ''}
                                                     onChange={handleCompostMaterialChange(compMat["@id"])}
-                                                    error={showErrors && (!compMat.typeName?.trim())} />
+                                                    error={showErrors && (!compMat.typeName?.trim() || Boolean(problems?.typeName))}
+                                                    helperText={problems?.typeName} />
                                                 <TextField fullWidth label="Quantity"
                                                     slotProps={{ input: { readOnly: !canEdit } }}
                                                     name="quantityValue.numericValue"
                                                     type="number"
                                                     value={isNaN(compMat.quantityValue.numericValue) ? '' : compMat.quantityValue.numericValue}
                                                     onChange={handleCompostMaterialChange(compMat["@id"])}
-                                                    error={showErrors && (isNaN(compMat.quantityValue.numericValue))} />
+                                                    error={showErrors && (!asText(compMat.quantityValue.numericValue).trim() || Boolean(problems?.numericValue))}
+                                                    helperText={problems?.numericValue} />
                                             </Box>
                                             <Box display={'flex'} gap={2} flex={1} minWidth={200}>
                                                 <TextField fullWidth label="Unit"
@@ -1043,7 +1147,8 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                                                     name="quantityValue.unit"
                                                     value={compMat.quantityValue.unit ?? ''}
                                                     onChange={handleCompostMaterialChange(compMat["@id"])}
-                                                    error={showErrors && (!compMat.quantityValue.unit?.trim())} />
+                                                    error={showErrors && (!compMat.quantityValue.unit?.trim() || Boolean(problems?.unit))}
+                                                    helperText={problems?.unit} />
                                                 <IconButton aria-label="remove"
                                                     disabled={!canEdit}
                                                     onClick={handleRemoveCompostMaterial(compMat["@id"])}>
@@ -1148,8 +1253,8 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
         'hasArea': () => !isNaN((formData as any).hasArea as number),
         'hasAppliedAmount.numericValue': () => !isNaN(((formData as any).hasAppliedAmount?.numericValue) as number),
         'hasAppliedAmount.unit': () => !!((formData as any).hasAppliedAmount?.unit ?? '').toString().trim(),
-        'productionAmount.hasValue': () => !isBlank(productionAmount().hasValue),
-        'productionAmount.unit': () => !isBlank(productionAmount().unit),
+        'productionAmount.hasValue': () => filled('productionAmount.hasValue'),
+        'productionAmount.unit': () => filled('productionAmount.unit'),
         'hasResult.hasValue': () => !!((formData as any).hasResult?.hasValue ?? '').toString().trim(),
         'hasResult.unit': () => !!((formData as any).hasResult?.unit ?? '').toString().trim(),
         'observedProperty': () => !!((formData as any).observedProperty ?? '').toString().trim(),
@@ -1157,29 +1262,15 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
         'hasApplicationMethod': () => !!((formData as any).hasApplicationMethod ?? '').toString().trim(),
         'severity': () => !!severity,
         'hasAnimal': () => !!selectedAnimal,
-        'hasDaysInMilk': () => !!((formData as any).hasDaysInMilk ?? '').toString().trim(),
-        'hasLactationNumber': () => !!((formData as any).hasLactationNumber ?? '').toString().trim(),
-        'hasControl': () => !!((formData as any).hasControl ?? '').toString().trim(),
-        'hasTotalMilkYield.hasValue': () => !!((formData as any).hasTotalMilkYield?.hasValue ?? '').toString().trim(),
-        'hasTotalMilkYield.unit': () => !!((formData as any).hasTotalMilkYield?.unit ?? '').toString().trim(),
-        'hasMilkYield.hasValue': () => !!((formData as any).hasMilkYield?.hasValue ?? '').toString().trim(),
-        'hasMilkYield.unit': () => !!((formData as any).hasMilkYield?.unit ?? '').toString().trim(),
-        'hasRCS.hasValue': () => !!((formData as any).hasRCS?.hasValue ?? '').toString().trim(),
-        'hasRCS.unit': () => !!((formData as any).hasRCS?.unit ?? '').toString().trim(),
-        'hasUrea.hasValue': () => !!((formData as any).hasUrea?.hasValue ?? '').toString().trim(),
-        'hasUrea.unit': () => !!((formData as any).hasUrea?.unit ?? '').toString().trim(),
-        'hasFat.hasValue': () => !!((formData as any).hasFat?.hasValue ?? '').toString().trim(),
-        'hasFat.unit': () => !!((formData as any).hasFat?.unit ?? '').toString().trim(),
-        'hasProtein.hasValue': () => !!((formData as any).hasProtein?.hasValue ?? '').toString().trim(),
-        'hasProtein.unit': () => !!((formData as any).hasProtein?.unit ?? '').toString().trim(),
-        'hasDryMatter.hasValue': () => !!((formData as any).hasDryMatter?.hasValue ?? '').toString().trim(),
-        'hasDryMatter.unit': () => !!((formData as any).hasDryMatter?.unit ?? '').toString().trim(),
+        // Measurement values come from Farm Calendar as numbers, which are NaN once emptied: filled() counts that as empty.
+        ...Object.fromEntries(['hasDaysInMilk', 'hasLactationNumber', 'hasControl', ...MEASUREMENTS.flatMap(m => [`${m.key}.hasValue`, `${m.key}.unit`])]
+            .map(name => [name, () => filled(name)])),
         'hasCompostMaterial': () => {
             const arr = (formData as any).hasCompostMaterial;
             if (!Array.isArray(arr) || arr.length === 0) return false;
             return arr.every((m: any) =>
                 !!m.typeName?.trim()
-                && !isNaN(m.quantityValue?.numericValue)
+                && !!asText(m.quantityValue?.numericValue).trim()
                 && !!m.quantityValue?.unit?.trim()
             );
         },
@@ -1257,11 +1348,13 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
 
     /** Shows what is missing instead of a disabled button with no explanation. */
     const readyToSave = () => {
-        if (!isFormInvalid && !datesOutOfOrder) return true;
+        if (!isFormInvalid && !hasWrongValues && !datesOutOfOrder) return true;
         setShowErrors(true);
-        notify('error', isFormInvalid
-            ? 'Some required fields are empty. Fill in the fields marked in red.'
-            : 'The end is before the start. Change the date marked in red.');
+        notify('error', hasWrongValues
+            ? 'Check the highlighted fields.'
+            : isFormInvalid
+                ? 'Some required fields are empty. Fill in the fields marked in red.'
+                : 'The end is before the start. Change the date marked in red.');
         setTimeout(() => document.querySelector('.Mui-error')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
         return false;
     };
@@ -1291,7 +1384,8 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                             fullWidth margin="normal" label="Title" name="title"
                             required={isReq('title')}
                             value={formData.title ?? ''} onChange={handleChange}
-                            error={showErrors && (isReq('title') && !formData.title?.trim())}
+                            error={fieldError('title')}
+                            helperText={fieldMessage('title')}
                         />
                         {renderDateFields()}
                         <TextField
