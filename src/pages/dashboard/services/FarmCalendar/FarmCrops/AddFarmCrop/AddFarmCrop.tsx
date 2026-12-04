@@ -9,6 +9,8 @@ import { FarmCropModel } from "@models/FarmCrop";
 import { failureMessage } from "@utils/formValidation";
 import { AddFarmCropProps, CropField, CropFormValues, EMPTY_CROP_FORM, cropBody, cropProblems } from "./AddFarmCrop.types";
 import { useSession } from "@contexts/SessionContext";
+import { CropNameField, GrowthStageField, KcNote, VarietyField } from "../CropFields";
+import { useCropKc, useYourCrops } from "../cropPicks";
 
 interface CropChoice { value: number; display_name: string }
 interface CropOptionsResponse {
@@ -50,6 +52,9 @@ const AddFarmCrop: React.FC<AddFarmCropProps> = ({ onAction }) => {
         const { name, value } = e.target;
         setFormData(prev => ({ ...prev, [name]: value }));
     };
+    const setField = (name: keyof CropFormValues) => (value: string) => setFormData(prev => ({ ...prev, [name]: value }));
+    const yourCrops = useYourCrops();
+    const { setName, takeValues } = useCropKc((f) => setFormData(f), yourCrops);
 
     const { missing, invalid, ok } = cropProblems(formData, selectedParcel);
     // "Required." waits for the first save attempt; wrong values show as soon as they are typed.
@@ -69,14 +74,14 @@ const AddFarmCrop: React.FC<AddFarmCropProps> = ({ onAction }) => {
         <Box display={'flex'} flexDirection={'column'} gap={2}>
             <Stack direction={'column'} spacing={2}>
                 <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-                    <TextField
-                        fullWidth margin="normal" label="Crop name" name="name" required
-                        value={formData.name} onChange={handleChange}
+                    <CropNameField
+                        value={formData.name} onChange={setName}
+                        yourCrops={yourCrops}
                         {...fieldProps('name')}
                     />
-                    <TextField
-                        fullWidth margin="normal" label="Variety" name="variety" required
-                        value={formData.variety} onChange={handleChange}
+                    <VarietyField
+                        value={formData.variety} onChange={setField('variety')}
+                        cropName={formData.name} yourCrops={yourCrops}
                         {...fieldProps('variety')}
                     />
                 </Stack>
@@ -90,11 +95,10 @@ const AddFarmCrop: React.FC<AddFarmCropProps> = ({ onAction }) => {
                     required
                     {...fieldProps('parcel')}
                 />
-                <TextField
-                    fullWidth margin="normal" label="Growth stage" name="growth_stage"
-                    value={formData.growth_stage} onChange={handleChange}
+                <GrowthStageField
+                    value={formData.growth_stage} onChange={setField('growth_stage')}
                     error={Boolean(problemFor('growth_stage'))}
-                    helperText={problemFor('growth_stage') ?? 'e.g. BBCH 90'}
+                    helperText={problemFor('growth_stage')}
                 />
                 <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems="flex-start">
                     <TextField
@@ -116,6 +120,12 @@ const AddFarmCrop: React.FC<AddFarmCropProps> = ({ onAction }) => {
                         {...fieldProps('kc_end')}
                     />
                 </Stack>
+                <KcNote
+                    cropName={formData.name}
+                    values={[formData.kc_init, formData.kc_mid, formData.kc_end]}
+                    onUse={takeValues}
+                    yourCrops={yourCrops}
+                />
                 <GenericSelect<CropChoice, CropOptionsResponse>
                     endpoint='proxy/farmcalendar/api/v1/FarmCrops/?format=json'
                     method="OPTIONS"

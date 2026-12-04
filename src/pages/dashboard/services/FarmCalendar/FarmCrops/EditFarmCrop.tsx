@@ -13,6 +13,8 @@ import { ServiceContextType } from "@layouts/services/FarmCalendarLayout";
 import { failureMessage } from "@utils/formValidation";
 import { capitalise } from "@utils/text";
 import CropCultivation from "./CropCultivation";
+import { CropNameField, GrowthStageField, KcNote, VarietyField } from "./CropFields";
+import { useCropKc, useYourCrops } from "./cropPicks";
 import { CropField, CropFormValues, EMPTY_CROP_FORM, cropBody, cropFormFrom, cropProblems } from "./AddFarmCrop/AddFarmCrop.types";
 
 interface CropChoice { value: number; display_name: string }
@@ -85,6 +87,9 @@ const EditFarmCropPage = () => {
         const { name, value } = e.target;
         setFormData(prev => prev ? { ...prev, [name]: value } : undefined);
     };
+    const setField = (name: keyof CropFormValues) => (value: string) => setFormData(prev => prev ? { ...prev, [name]: value } : undefined);
+    const yourCrops = useYourCrops();
+    const { setName, takeValues } = useCropKc((f) => setFormData(prev => prev ? f(prev) : prev), yourCrops);
 
     const { missing, invalid, ok } = cropProblems(formData ?? EMPTY_CROP_FORM, selectedParcel);
     // "Required." waits for the first save attempt; wrong values show as soon as they are typed.
@@ -111,16 +116,16 @@ const EditFarmCropPage = () => {
                         <CardContent>
                             <Stack direction={'column'} spacing={2}>
                                 <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-                                    <TextField
-                                        slotProps={{ input: { readOnly: !canEdit } }}
-                                        fullWidth margin="normal" label="Crop name" name="name" required
-                                        value={formData.name} onChange={handleChange}
+                                    <CropNameField
+                                        canEdit={canEdit}
+                                        value={formData.name} onChange={setName}
+                                        yourCrops={yourCrops}
                                         {...fieldProps('name')}
                                     />
-                                    <TextField
-                                        slotProps={{ input: { readOnly: !canEdit } }}
-                                        fullWidth margin="normal" label="Variety" name="variety" required
-                                        value={formData.variety} onChange={handleChange}
+                                    <VarietyField
+                                        canEdit={canEdit}
+                                        value={formData.variety} onChange={setField('variety')}
+                                        cropName={formData.name} yourCrops={yourCrops}
                                         {...fieldProps('variety')}
                                     />
                                 </Stack>
@@ -135,12 +140,11 @@ const EditFarmCropPage = () => {
                                     required
                                     {...fieldProps('parcel')}
                                 />
-                                <TextField
-                                    slotProps={{ input: { readOnly: !canEdit } }}
-                                    fullWidth margin="normal" label="Growth stage" name="growth_stage"
-                                    value={formData.growth_stage} onChange={handleChange}
+                                <GrowthStageField
+                                    canEdit={canEdit}
+                                    value={formData.growth_stage} onChange={setField('growth_stage')}
                                     error={Boolean(problemFor('growth_stage'))}
-                                    helperText={problemFor('growth_stage') ?? 'e.g. BBCH 90'}
+                                    helperText={problemFor('growth_stage')}
                                 />
                                 <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems="flex-start">
                                     <TextField
@@ -162,6 +166,13 @@ const EditFarmCropPage = () => {
                                         {...fieldProps('kc_end')}
                                     />
                                 </Stack>
+                                <KcNote
+                                    canEdit={canEdit}
+                                    cropName={formData.name}
+                                    values={[formData.kc_init, formData.kc_mid, formData.kc_end]}
+                                    onUse={takeValues}
+                                    yourCrops={yourCrops}
+                                />
                                 <GenericSelect<CropChoice, CropOptionsResponse>
                                     canEdit={canEdit}
                                     endpoint='proxy/farmcalendar/api/v1/FarmCrops/?format=json'
