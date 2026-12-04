@@ -1,10 +1,11 @@
-import { Dayjs } from "dayjs";
+import dayjs, { Dayjs } from "dayjs";
 import { getApiUrl } from "./generateReport";
 
 /**
  * Checks before a report is generated, so nobody downloads an empty PDF.
  * The counts use the same Farm Calendar lists and filters as the reporting service
  * (parcel, fromDate, toDate on the activity start time), so they match what the report will contain.
+ * A report's From and To dates are both included.
  */
 
 export interface ReportSection {
@@ -25,6 +26,13 @@ export const FIELD_NOTEBOOK_SECTIONS: Record<'irrigation' | 'fertilization' | 'p
 
 const dateParam = (d: Dayjs | null) => (d && d.isValid() ? d.format('YYYY-MM-DD') : undefined);
 
+/**
+ * Farm Calendar's toDate for a period up to and including `to`. Farm Calendar keeps records that start
+ * on or before toDate and reads a bare date as midnight at the start of that day, so the last moment of
+ * the day is sent, as the reporting service does with a report's to_date.
+ */
+export const farmCalendarToDate = (to: Dayjs): string => `${to.format('YYYY-MM-DD')}T23:59:59.999999`;
+
 /** Number of records the report would read for one section, or null if the count could not be made. */
 export const countRecords = async (
     token: string,
@@ -35,9 +43,8 @@ export const countRecords = async (
 ): Promise<number | null> => {
     const qs = new URLSearchParams({ format: 'json', parcel: parcelId });
     const fromDate = dateParam(from);
-    const toDate = dateParam(to);
     if (fromDate) qs.set('fromDate', fromDate);
-    if (toDate) qs.set('toDate', toDate);
+    if (to && to.isValid()) qs.set('toDate', farmCalendarToDate(to));
     try {
         const res = await fetch(`${getApiUrl()}proxy/farmcalendar/api/v1/${section.path}/?${qs}`, {
             headers: { Authorization: `Bearer ${token}` },
@@ -70,5 +77,32 @@ export const describePeriod = (from: Dayjs | null, to: Dayjs | null): string => 
     return '';
 };
 
-/** Farm Calendar compares "To" with the start of that day, so that day's own activities are not in the report. */
-export const TO_DATE_NOTE = "Activities on the To date itself are not included; choose the next day to include them.";
+/** "Monday 30 November 2026 to Friday 4 December 2026" (both included), or the one day. */
+export const describeDays = (from: Dayjs, to: Dayjs): string => {
+    const format = 'dddd D MMMM YYYY';
+    return from.isSame(to, 'day') ? from.format(format) : `${from.format(format)} to ${to.format(format)}`;
+};
+
+/** Hint under report date fields: the reporting service includes both days. */
+export const TO_DATE_NOTE = "Records on the From and To dates are included.";
+
+/**
+ * From and To for days selected in the calendar. FullCalendar's selection end is exclusive
+ * (midnight after the last selected day), so To is the day before it, and never before From.
+ */
+export const selectedDays = (start: Date, end: Date): { from: Dayjs; to: Dayjs } => {
+    const from = dayjs(start).startOf('day');
+    const last = dayjs(end).subtract(1, 'millisecond').startOf('day');
+    return { from, to: last.isBefore(from) ? from : last };
+};
+
+/**
+ * From and To for a calendar event's own dates. An event without an end leaves To empty (open-ended,
+ * e.g. an operation that is still running); an all-day event's end is exclusive, like a selection's.
+ */
+export const eventDays = (event: { start: Date | null; end: Date | null; allDay: boolean }): { from: Dayjs | null; to: Dayjs | null } => {
+    const from = event.start ? dayjs(event.start).startOf('day') : null;
+    if (!event.end) return { from, to: null };
+    const to = dayjs(event.end).subtract(event.allDay ? 1 : 0, 'millisecond').startOf('day');
+    return { from, to: from && to.isBefore(from) ? from : to };
+};

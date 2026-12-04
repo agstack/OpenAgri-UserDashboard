@@ -6,6 +6,8 @@ import useFetch from "@hooks/useFetch";
 import useSnackbar from "@hooks/useSnackbar";
 import { Alert, Box, Button, Card, CardContent, Typography } from "@mui/material";
 import { dateRangeProblem } from "@utils/dateRangeValidation";
+import { failureMessage } from "@utils/formValidation";
+import { describeDays, TO_DATE_NOTE } from "@utils/reportPrecheck";
 import { DateRangeIncomplete } from "@components/shared/DateRangeSelect/DateRangeSelect.types";
 import { useEffect, useState } from "react";
 import InsertDriveFileIcon from '@mui/icons-material/InsertDriveFile';
@@ -40,16 +42,20 @@ const FarmAnimalsReportPage = () => {
 
     const [activeAnimal, setActiveAnimal] = useState<AnimalRow | null>(null);
 
+    const parcelId = session?.farm_parcel?.["@id"].split(':')[3];
+
     const { fetchData: fetchDataFarmAnimals, response: responseFarmAnimals } = useFetch<FarmAnimalModel[]>(
-        `proxy/farmcalendar/api/v1/FarmAnimals/?format=json&parcel=${session?.farm_parcel?.["@id"].split(':')[3]}`,
+        `proxy/farmcalendar/api/v1/FarmAnimals/?format=json&parcel=${parcelId}`,
         {
             method: 'GET',
         }
     );
 
+    // The parcel goes with the request that makes the report, so only this parcel's animals are in it.
     const { fetchData: fetchDataGenerate, response: responseGenerate, error: errorGenerate } = useFetch<{ uuid: string }>(
         `proxy/reporting/api/v1/openagri-report/${reportHelper.reportType}/?`
         + [
+            parcelId && `parcel_id=${parcelId}`,
             reportHelper.animalID && `farm_animal_id=${reportHelper.animalID}`,
             reportHelper.fromDate && `from_date=${reportHelper.fromDate}`,
             reportHelper.toDate && `to_date=${reportHelper.toDate}`,
@@ -60,7 +66,7 @@ const FarmAnimalsReportPage = () => {
     );
 
     const { fetchData: fetchDataReport, response: responseReport, error: errorReport } = useFetch<unknown>(
-        `proxy/reporting/api/v1/openagri-report/${reportUUID}/?parcel_id=${session?.farm_parcel?.["@id"].split(':')[3]}`,
+        `proxy/reporting/api/v1/openagri-report/${reportUUID}/`,
         {
             method: 'GET',
             responseType: 'blob'
@@ -116,7 +122,7 @@ const FarmAnimalsReportPage = () => {
                 if (tries > 3) {
                     setLoadingReport(false);
                     setTries(0);
-                    showSnackbar('error', 'Error generating report');
+                    showSnackbar('error', "The report is taking longer than expected. Please try again in a minute.");
                 } else {
                     setTimeout(() => {
                         fetchDataReport();
@@ -157,7 +163,9 @@ const FarmAnimalsReportPage = () => {
     useEffect(() => {
         if (errorGenerate || errorReport) {
             setLoadingReport(false);
-            showSnackbar('error', 'Error generating report');
+            setTries(0);
+            // The reporting service says why, e.g. the animal was deleted or is on another parcel.
+            showSnackbar('error', failureMessage("Couldn't make the report.", errorGenerate ?? errorReport));
         }
     }, [errorGenerate, errorReport])
 
@@ -216,7 +224,8 @@ const FarmAnimalsReportPage = () => {
                                 onIncompleteChange={setDateIncomplete}
                                 required
                                 disableFuture
-                                showErrors={showErrors}>
+                                showErrors={showErrors}
+                                helperText={`The report lists the animals' activities in this period. ${TO_DATE_NOTE}`}>
                             </DateRangeSelect>
                             {noAnimals && showErrors && (
                                 <Alert severity="info">Nothing to report: no animals are recorded for this parcel.</Alert>
@@ -257,7 +266,7 @@ const FarmAnimalsReportPage = () => {
                 <>
                     <Box display={'flex'} flexDirection={'column'} gap={2}>
                         {fromDate && toDate &&
-                            <Typography variant="body1">{fromDate.format('dddd D MMMM YYYY')} - {toDate.format('dddd D MMMM YYYY')}</Typography>
+                            <Typography variant="body1">{describeDays(fromDate, toDate)}</Typography>
                         }
                         <Button
                             variant="contained"

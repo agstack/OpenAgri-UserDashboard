@@ -77,6 +77,12 @@ export const generateFieldNotebook = async (
             `${apiUrl}proxy/reporting/api/v1/openagri-report/${uuid}/`,
             { method: 'GET', headers: authHeader, cache: 'no-store' },
         );
+        // Reporting records why a report failed and answers 422 or 500 with the reason; other
+        // non-OK answers (e.g. a gateway hiccup) are retried until the time runs out.
+        if (pollRes.status === 422 || pollRes.status === 500) {
+            const body = await pollRes.json().catch(() => undefined);
+            throw new Error(`Couldn't make the report. ${messageFromErrorBody(body) ?? messageForStatus(pollRes.status)}`);
+        }
         if (!pollRes.ok) continue;
         const contentType = pollRes.headers.get('content-type') ?? '';
         if (contentType.includes('application/pdf') || contentType.includes('octet-stream')) {

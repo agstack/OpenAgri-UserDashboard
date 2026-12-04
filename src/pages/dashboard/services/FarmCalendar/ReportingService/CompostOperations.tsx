@@ -9,11 +9,13 @@ import useSnackbar from "@hooks/useSnackbar";
 import { CompostOperationModel } from "@models/CompostOperation";
 import { Alert, Box, Button, Typography } from "@mui/material";
 import { dateRangeProblem } from "@utils/dateRangeValidation";
+import { failureMessage } from "@utils/formValidation";
+import { eventDays, TO_DATE_NOTE } from "@utils/reportPrecheck";
 import { DateRangeIncomplete } from "@components/shared/DateRangeSelect/DateRangeSelect.types";
 import { useEffect, useMemo, useState } from "react";
 import InsertDriveFileIcon from '@mui/icons-material/InsertDriveFile';
 import DateRangeSelect from "@components/shared/DateRangeSelect/DateRangeSelect";
-import dayjs, { Dayjs } from "dayjs";
+import { Dayjs } from "dayjs";
 
 interface ReportHelper {
     reportType: string;
@@ -113,7 +115,7 @@ const CompostOperationsReportPage = () => {
                 if (tries > 3) {
                     setLoadingReport(false);
                     setTries(0);
-                    showSnackbar('error', 'Error generating report');
+                    showSnackbar('error', "The report is taking longer than expected. Please try again in a minute.");
                 } else {
                     setTimeout(() => {
                         fetchDataReport();
@@ -128,7 +130,9 @@ const CompostOperationsReportPage = () => {
     useEffect(() => {
         if (errorGenerate || errorReport) {
             setLoadingReport(false);
-            showSnackbar('error', 'Error generating report');
+            setTries(0);
+            // The reporting service says why, e.g. the operation was deleted.
+            showSnackbar('error', failureMessage("Couldn't make the report.", errorGenerate ?? errorReport));
         }
     }, [errorGenerate, errorReport])
 
@@ -179,9 +183,11 @@ const CompostOperationsReportPage = () => {
                         events={calendarEvents}
                         eventClick={
                             (info) => {
+                                // An operation without an end (still running) leaves To empty: everything since it started.
+                                const { from, to } = eventDays(info.event);
                                 setActiveEventInfo(info);
-                                setFromDate(dayjs(info.event.start))
-                                setToDate(dayjs(info.event.end))
+                                setFromDate(from);
+                                setToDate(to);
                                 showDialog({
                                     title: `Report actions for ${info.event.title}`,
                                     variant: 'empty',
@@ -206,7 +212,8 @@ const CompostOperationsReportPage = () => {
                                 setFromDate={setFromDate}
                                 toDate={toDate}
                                 setToDate={setToDate}
-                                onIncompleteChange={setDateIncomplete}>
+                                onIncompleteChange={setDateIncomplete}
+                                helperText={`Leave To empty to include everything since From. ${TO_DATE_NOTE}`}>
                             </DateRangeSelect>
                             <Button
                                 variant="contained"

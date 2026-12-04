@@ -99,7 +99,7 @@ const FieldNotebookReportPage = () => {
         if (allCounted && known.every((c) => c.count === 0)) {
             setOutcome({
                 severity: 'info',
-                text: `Nothing to report: this parcel has no ${sections.map((s) => s.plural).join(', ')} records${period ? ` ${period}` : ''}, so no notebook was made.${toDate ? ` ${TO_DATE_NOTE}` : ''}`,
+                text: `Nothing to report: this parcel has no ${sections.map((s) => s.plural).join(', ')} records${period ? ` ${period}` : ''}, so no notebook was made.`,
             });
             return;
         }

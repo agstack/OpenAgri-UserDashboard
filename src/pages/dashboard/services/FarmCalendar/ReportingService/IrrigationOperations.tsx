@@ -9,11 +9,12 @@ import useSnackbar from "@hooks/useSnackbar";
 import { Alert, Box, Button, Card, CardContent, Typography } from "@mui/material";
 import { dateRangeProblem } from "@utils/dateRangeValidation";
 import { DateRangeIncomplete } from "@components/shared/DateRangeSelect/DateRangeSelect.types";
-import { countRecords, describePeriod, FIELD_NOTEBOOK_SECTIONS, TO_DATE_NOTE } from "@utils/reportPrecheck";
+import { countRecords, describeDays, describePeriod, FIELD_NOTEBOOK_SECTIONS, selectedDays, TO_DATE_NOTE } from "@utils/reportPrecheck";
+import { failureMessage } from "@utils/formValidation";
 
 import { useEffect, useMemo, useState } from "react";
 import InsertDriveFileIcon from '@mui/icons-material/InsertDriveFile';
-import dayjs, { Dayjs } from "dayjs";
+import { Dayjs } from "dayjs";
 import { IrrigationOperationModel } from "@models/IrrigationOperation";
 import DateRangeSelect from "@components/shared/DateRangeSelect/DateRangeSelect";
 
@@ -25,6 +26,8 @@ interface ReportHelper {
 }
 
 const DATE_RULES = { required: true, disableFuture: true };
+
+const REPORT_NOT_READY = "The report is taking longer than expected. Please try again in a minute.";
 
 const IrrigationOperationsReportPage = () => {
 
@@ -122,7 +125,7 @@ const IrrigationOperationsReportPage = () => {
                 if (tries > 3) {
                     setLoadingReport(false);
                     setTries(0);
-                    showSnackbar('error', 'Error generating report');
+                    showSnackbar('error', REPORT_NOT_READY);
                 } else {
                     setTimeout(() => {
                         fetchDataReport();
@@ -137,7 +140,9 @@ const IrrigationOperationsReportPage = () => {
     useEffect(() => {
         if (errorGenerate || errorReport) {
             setLoadingReport(false);
-            showSnackbar('error', 'Error generating report');
+            setTries(0);
+            // The reporting service says why, e.g. the irrigation was deleted or the dates are the wrong way round.
+            showSnackbar('error', failureMessage("Couldn't make the report.", errorGenerate ?? errorReport));
         }
     }, [errorGenerate, errorReport])
 
@@ -176,7 +181,7 @@ const IrrigationOperationsReportPage = () => {
                 const count = await countRecords(token, FIELD_NOTEBOOK_SECTIONS.irrigation, parcelId, fromDate, toDate);
                 setChecking(false);
                 if (count === 0) {
-                    setNotice(`Nothing to report: no irrigations are recorded for this parcel ${describePeriod(fromDate, toDate)}, so no report was made. ${TO_DATE_NOTE}`);
+                    setNotice(`Nothing to report: no irrigations are recorded for this parcel ${describePeriod(fromDate, toDate)}, so no report was made.`);
                     return;
                 }
             }
@@ -189,6 +194,9 @@ const IrrigationOperationsReportPage = () => {
         setNotice(null);
         setActiveEventInfo(null);
     };
+
+    // A report for a date range (not for one clicked irrigation) needs a usable range.
+    const rangeProblem = activeEventInfo ? null : dateRangeProblem(fromDate, toDate, DATE_RULES, dateIncomplete);
 
     return (
         <>
@@ -246,9 +254,12 @@ const IrrigationOperationsReportPage = () => {
                         selectable={true}
                         select={
                             (info) => {
+                                // The selection's end is the midnight after the last chosen day.
+                                const { from, to } = selectedDays(info.start, info.end);
                                 setActiveEventInfo(null);
-                                setFromDate(dayjs(info.start));
-                                setToDate(dayjs(info.end));
+                                setNotice(null);
+                                setFromDate(from);
+                                setToDate(to);
                                 showDialog({
                                     title: `Generate irrigation report for selected date range`,
                                     variant: 'empty',
@@ -264,8 +275,10 @@ const IrrigationOperationsReportPage = () => {
                 <>
                     <Box display={'flex'} flexDirection={'column'} gap={2}>
                         {fromDate && toDate &&
-                            <Typography variant="body1">{fromDate.format('dddd D MMMM YYYY')} - {toDate.format('dddd D MMMM YYYY')}</Typography>
+                            <Typography variant="body1">{describeDays(fromDate, toDate)}</Typography>
                         }
+                        {/* Problems with the selected days are shown here, not only on the page behind the dialog. */}
+                        {rangeProblem && <Alert severity="error">{rangeProblem}</Alert>}
                         {notice && <Alert severity="info">{notice}</Alert>}
                         <Button
                             variant="contained"
@@ -280,6 +293,7 @@ const IrrigationOperationsReportPage = () => {
                                     })
                             }
                             loading={loadingReport || checking}
+                            disabled={Boolean(rangeProblem)}
                         >
                             {checking ? 'Checking records…' : 'Generate report'}
                         </Button>
