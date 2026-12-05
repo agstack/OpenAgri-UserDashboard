@@ -31,6 +31,19 @@ export const AREA_UNITS: Record<AreaUnit, { label: string; squareMetres: number;
     acre: { label: 'acres', squareMetres: 4_046.8564224, decimals: 4 },
 };
 
+/** Where the farmer's chosen area unit is kept (the parcel form's unit switch). */
+export const AREA_UNIT_KEY = 'oa:area-unit';
+
+/** The farmer's chosen area unit, or `fallback` when none was chosen. */
+export const savedAreaUnit = (fallback: AreaUnit = 'm2'): AreaUnit => {
+    try {
+        const unit = localStorage.getItem(AREA_UNIT_KEY);
+        return unit && unit in AREA_UNITS ? (unit as AreaUnit) : fallback;
+    } catch {
+        return fallback;
+    }
+};
+
 const stripZeros = (text: string) => (text.includes('.') ? text.replace(/\.?0+$/, '') : text);
 
 /** A typed value in `unit` as square metres, or null when it isn't a number. */

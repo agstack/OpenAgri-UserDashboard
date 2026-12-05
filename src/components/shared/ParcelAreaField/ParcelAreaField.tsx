@@ -2,8 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Box, Button, MenuItem, Select, Stack, TextField, Typography } from '@mui/material';
 
 import {
-    AREA_UNITS, AreaUnit, areaMismatch, boundaryAreaM2, formatArea, inUnitText, sameArea, squareMetresText, toSquareMetres,
-} from '@utils/parcelArea';
+    AREA_UNITS, AreaUnit, areaMismatch, boundaryAreaM2, formatArea, inUnitText, sameArea, squareMetresText, toSquareMetres, AREA_UNIT_KEY, savedAreaUnit } from '@utils/parcelArea';
 
 interface ParcelAreaFieldProps {
     /** The area in square metres, as text: what Farm Calendar stores. */
@@ -18,19 +17,12 @@ interface ParcelAreaFieldProps {
     helperText?: string;
 }
 
-const UNIT_KEY = 'oa:area-unit';
+const UNIT_KEY = AREA_UNIT_KEY;
 
 /** Units in words, for sentences. */
 const UNIT_NAMES: Record<Exclude<AreaUnit, 'm2'>, string> = { ha: 'hectares', stremma: 'stremma', acre: 'acres' };
 
-const savedUnit = (): AreaUnit => {
-    try {
-        const unit = localStorage.getItem(UNIT_KEY);
-        return unit && unit in AREA_UNITS ? (unit as AreaUnit) : 'm2';
-    } catch {
-        return 'm2';
-    }
-};
+const savedUnit = (): AreaUnit => savedAreaUnit('m2');
 
 /**
  * The parcel's area, in the unit the farmer prefers. It follows the drawn boundary until the farmer

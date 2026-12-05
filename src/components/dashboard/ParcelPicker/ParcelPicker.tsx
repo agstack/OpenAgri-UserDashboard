@@ -5,6 +5,7 @@ import useFetch from "@hooks/useFetch";
 import { useSession } from "@contexts/SessionContext";
 import ParcelPickerContext, { useParcelPicker } from "@contexts/ParcelPickerContext";
 import { FarmParcelModel } from "@models/FarmParcel";
+import { FarmCropModel } from "@models/FarmCrop";
 import { FarmModel } from "@models/Farm";
 import LoadError from "@components/shared/LoadError/LoadError";
 import ParcelSelectionList from "@components/dashboard/ParcelPicker/ParcelSelectionList/ParcelSelectionList";
@@ -57,9 +58,16 @@ const ParcelPickerDialog = ({ open, onClose }: { open: boolean; onClose: () => v
         { method: 'GET' },
     );
 
+    // The crops say what each parcel is at a glance ("Durum wheat · 4.32 ha"); one request for all parcels.
+    const { fetchData: fetchCrops, response: crops } = useFetch<FarmCropModel[]>(
+        "proxy/farmcalendar/api/v1/FarmCrops/?format=json",
+        { method: 'GET' },
+    );
+
     const load = () => {
         fetchParcels();
         fetchFarms();
+        fetchCrops();
     };
 
     // Load the list only when the picker is first opened (or after a failed attempt).
@@ -72,6 +80,28 @@ const ParcelPickerDialog = ({ open, onClose }: { open: boolean; onClose: () => v
         for (const farm of Array.isArray(farms) ? farms : []) byId[farm["@id"]] = farm.name;
         return byId;
     }, [farms]);
+
+    // "Hooglede, West Flanders": where each farm is, shown next to its name.
+    const farmPlacesById = useMemo(() => {
+        const byId: Record<string, string> = {};
+        for (const farm of Array.isArray(farms) ? farms : []) {
+            const a = farm.address;
+            const parts = [a?.municipality, a?.adminUnitL2].map((part) => (part ?? '').trim()).filter(Boolean);
+            byId[farm["@id"]] = [...new Set(parts)].join(', ');
+        }
+        return byId;
+    }, [farms]);
+
+    const cropNamesByParcel = useMemo(() => {
+        const byParcel: Record<string, string[]> = {};
+        for (const crop of Array.isArray(crops) ? crops : []) {
+            const parcelId = crop.hasAgriParcel?.["@id"]?.split(':').pop();
+            const name = crop.name || crop.cropSpecies?.name;
+            if (!parcelId || !name || (crop.status && crop.status !== 1)) continue;
+            byParcel[parcelId] = [...new Set([...(byParcel[parcelId] ?? []), name])];
+        }
+        return byParcel;
+    }, [crops]);
 
     const select = (parcel?: FarmParcelModel) => {
         setSession((previous) => previous ? { ...previous, farm_parcel: parcel } : null);
@@ -96,6 +126,8 @@ const ParcelPickerDialog = ({ open, onClose }: { open: boolean; onClose: () => v
                         selectedParcelId={session?.farm_parcel?.["@id"]}
                         f={select}
                         farmNamesById={farmNamesById}
+                        farmPlacesById={farmPlacesById}
+                        cropNamesByParcel={cropNamesByParcel}
                     />
                 )}
             </DialogContent>

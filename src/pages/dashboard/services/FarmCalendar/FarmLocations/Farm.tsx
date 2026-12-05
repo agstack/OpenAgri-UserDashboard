@@ -10,6 +10,7 @@ import SaveIcon from '@mui/icons-material/Save';
 import PolylineIcon from '@mui/icons-material/Polyline';
 import { ServiceContextType } from "@layouts/services/FarmCalendarLayout";
 import ParcelThumbnail from "@components/shared/ParcelThumbnail/ParcelThumbnail";
+import { SATELLITE_CREDIT, satelliteThumbnailUrl } from "@utils/satelliteThumbnail";
 import { DeleteSection, DetailHeader, SaveBar } from "@components/shared/DetailPage/DetailPage";
 import { deleteConsequence } from "@utils/deleteConsequences";
 import { failureMessage, requiredProblem } from "@utils/formValidation";
@@ -206,7 +207,7 @@ const FarmPage = () => {
                         {!parcelsLoading && farmParcels.length === 0 && (
                             <Typography color="text.secondary">No parcels assigned to this farm.</Typography>
                         )}
-                        {!parcelsLoading && farmParcels.length > 0 && (
+                        {!parcelsLoading && farmParcels.length > 0 && (<>
                             <Grid container spacing={2}>
                                 {farmParcels.map(p => {
                                     const parcelId = p["@id"].split(':').pop() ?? '';
@@ -271,7 +272,10 @@ const FarmPage = () => {
                                     );
                                 })}
                             </Grid>
-                        )}
+                            {farmParcels.some((parcel) => !(parcel.depiction || '').trim() && satelliteThumbnailUrl(parcel.hasGeometry?.asWKT, 64)) && (
+                                <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: 1, textAlign: 'right' }}>{SATELLITE_CREDIT}</Typography>
+                            )}
+                        </>)}
                     </Box>
                     <DeleteSection
                         thing="farm"
