@@ -19,7 +19,8 @@ import { Accordion, AccordionDetails, AccordionSummary } from "@mui/material";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 
 const USER_MANUAL_URL = "/user-manual.pdf";
-/** A public demo account, set per environment in the runtime settings; shown only where both are set. */
+/** A public demo account, set per environment in the runtime settings. The "Demo access" box (with the
+ * user manual and feedback links) is shown only where both are set. */
 const DEMO_USERNAME = String(window.env?.VITE_DEMO_USERNAME || import.meta.env.VITE_DEMO_USERNAME || '').trim();
 const DEMO_PASSWORD = String(window.env?.VITE_DEMO_PASSWORD || import.meta.env.VITE_DEMO_PASSWORD || '');
 const HAS_DEMO = DEMO_USERNAME !== '' && DEMO_PASSWORD !== '';
@@ -163,28 +164,28 @@ const SignInPage = () => {
                             {'Don\'t have an account yet? Register for free'}
                         </Link>
                     </Box>
-                    <Box sx={{ marginBottom: 2 }}>
-                        <Accordion>
-                            <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-                                <Typography component="span">{HAS_DEMO ? 'Demo access' : 'Help and feedback'}</Typography>
-                            </AccordionSummary>
-                            <AccordionDetails>
-                                {HAS_DEMO && (
-                                    <Typography sx={{ mb: 2 }}>
+                    {HAS_DEMO && (
+                        <Box sx={{ marginBottom: 2 }}>
+                            <Accordion>
+                                <AccordionSummary expandIcon={<ExpandMoreIcon />}>
+                                    <Typography component="span">Demo access</Typography>
+                                </AccordionSummary>
+                                <AccordionDetails>
+                                    <Typography>
                                         Username: <strong>{DEMO_USERNAME}</strong>
                                         <br />
                                         Password: <strong>{DEMO_PASSWORD}</strong>
                                     </Typography>
-                                )}
-                                <Typography>
-                                    A user manual is available <Link href={USER_MANUAL_URL} target="_blank" rel="noopener">here</Link>.
-                                </Typography>
-                                <Typography sx={{ mt: 2 }}>
-                                    Please provide your feedback <Link href={FEEDBACK_URL} target="_blank" rel="noopener">here</Link>.
-                                </Typography>
-                            </AccordionDetails>
-                        </Accordion>
-                    </Box>
+                                    <Typography sx={{ mt: 2 }}>
+                                        A user manual is available <Link href={USER_MANUAL_URL} target="_blank" rel="noopener">here</Link>.
+                                    </Typography>
+                                    <Typography sx={{ mt: 2 }}>
+                                        Please provide your feedback <Link href={FEEDBACK_URL} target="_blank" rel="noopener">here</Link>.
+                                    </Typography>
+                                </AccordionDetails>
+                            </Accordion>
+                        </Box>
+                    )}
                 </Box>
             </Box>
         </>
