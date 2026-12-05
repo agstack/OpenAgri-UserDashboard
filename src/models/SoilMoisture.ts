@@ -20,6 +20,10 @@ export interface DatasetResponse {
     field_capacity: number;
     stress_level: number;
     wilting_point: number;
+    /** Whether field capacity was measured from the readings (absent from older irrigation services). */
+    field_capacity_measured?: boolean;
+    /** Whether the chosen soil type set the wilting point and stress level (absent from older services). */
+    soil_type_used?: boolean;
 }
 
 export interface SoilMoistureResponseJSONLD {

@@ -143,7 +143,32 @@ const KeyItem = ({ swatch, label }: { swatch: React.ReactNode; label: string }) 
 );
 
 /**
- * Soil moisture per depth over time, with the soil type's thresholds and the estimated
+ * How the irrigation service set the thresholds, in words. Older services don't say, and used the
+ * chosen soil type only when the readings were not enough to estimate them.
+ */
+const thresholdBasis = (data: DatasetResponse, soilChosen: boolean): string => {
+    if (data.soil_type_used === undefined) {
+        return `The irrigation service estimates them from the readings themselves${soilChosen ? '; the chosen soil type is used only when the readings are not enough for that' : ''}.`;
+    }
+    if (data.soil_type_used) {
+        // The share of the water between field capacity and wilting point plants use before stress sets in.
+        const available = data.field_capacity - data.wilting_point;
+        const used = available > 0 ? Math.round(((data.field_capacity - data.stress_level) / available) * 100) : 50;
+        const stress = used === 50
+            ? 'the stress level lies halfway between the two, where plants have used half the water they can reach'
+            : `the stress level lies where plants have used ${used} % of the water between the two`;
+        return data.field_capacity_measured
+            ? `Field capacity is measured from the readings (the moisture once rain has drained). The wilting point keeps the chosen soil type's ratio to field capacity, and ${stress}.`
+            : `The readings hold no rain large enough to measure field capacity, so field capacity and wilting point come from the chosen soil type, and ${stress}.`;
+    }
+    if (soilChosen) {
+        return 'The chosen soil type\'s wilting point is not below its field capacity, so it was not used: the irrigation service estimates the thresholds from the readings themselves.';
+    }
+    return 'The irrigation service estimates them from the readings themselves; choose a soil type to base the wilting point and stress level on your soil.';
+};
+
+/**
+ * Soil moisture per depth over time, with the root zone's thresholds and the estimated
  * high-dose irrigation days, exactly as the irrigation service returns them. Above the chart,
  * in words: where the latest readings stand, and how often the soil was too dry or too wet.
  */
@@ -364,7 +389,7 @@ const SoilMoistureChart = ({ data, soilChosen = false }: { data: DatasetResponse
             <Stack spacing={1}>
                 <Typography variant="body2">
                     <strong>Thresholds for the root-zone average:</strong> field capacity {percent(data.field_capacity)} · stress level {percent(data.stress_level)} · wilting point {percent(data.wilting_point)}.
-                    {' '}The irrigation service estimates them from the readings themselves{soilChosen ? '; the chosen soil type is used only when the readings are not enough for that' : ''}.
+                    {' '}{thresholdBasis(data, soilChosen)}
                     {' '}The stress band lies between the wilting point and the stress level; single depths can sit above or below the thresholds while the root zone as a whole is fine.
                 </Typography>
                 <Typography variant="body2">
