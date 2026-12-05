@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import PersonIcon from '@mui/icons-material/Person';
 import LogoutIcon from '@mui/icons-material/Logout';
 import HelpOutlineIcon from '@mui/icons-material/HelpOutline';
+import HelpCenterOutlinedIcon from '@mui/icons-material/HelpCenterOutlined';
 import { useNavigate } from "react-router-dom";
 import { useSession } from "@contexts/SessionContext";
 import useFetch from "@hooks/useFetch";
@@ -125,6 +126,12 @@ const ToolbarActions = () => {
                                 {isDark ? <LightModeIcon fontSize="small" /> : <DarkModeIcon fontSize="small" />}
                             </ListItemIcon>
                             <ListItemText>{isDark ? 'Light mode' : 'Dark mode'}</ListItemText>
+                        </MenuItem>
+                        <MenuItem onClick={(event) => { toggleMenu(event); navigate('/help'); }}>
+                            <ListItemIcon>
+                                <HelpCenterOutlinedIcon fontSize="small" />
+                            </ListItemIcon>
+                            <ListItemText>Help</ListItemText>
                         </MenuItem>
                         <MenuItem onClick={(event) => { toggleMenu(event); startTour(); }}>
                             <ListItemIcon>
