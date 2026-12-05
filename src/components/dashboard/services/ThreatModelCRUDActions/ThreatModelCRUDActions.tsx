@@ -6,7 +6,7 @@ import RemoveCircleOutlineIcon from '@mui/icons-material/RemoveCircleOutline';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import { useState, useEffect } from "react";
 import { ThreatModelCRUDActionsProps } from "./ThreatModelCRUDActions.types";
-import { BioParams, FuzzyRule, RISK_LEVELS, RiskLevel, ThreatModel, ThreatModelCreate, ThreatModelUpdate } from "@models/ThreatModel";
+import { BioParams, FuzzyRule, RISK_LEVEL_LABELS, RISK_LEVELS, RiskLevel, ThreatModel, ThreatModelCreate, ThreatModelUpdate } from "@models/ThreatModel";
 import useFetch from "@hooks/useFetch";
 import useSnackbar from "@hooks/useSnackbar";
 import useDialog from "@hooks/useDialog";
@@ -465,7 +465,7 @@ const ThreatModelCRUDActions: React.FC<ThreatModelCRUDActionsProps> = ({ threatM
                                                 onChange={(e) => handleRuleRiskLevelChange(idx, e.target.value as RiskLevel)}
                                             >
                                                 {RISK_LEVELS.map(l => (
-                                                    <MenuItem key={l} value={l}>{l}</MenuItem>
+                                                    <MenuItem key={l} value={l}>{RISK_LEVEL_LABELS[l]}</MenuItem>
                                                 ))}
                                             </Select>
                                         </FormControl>
