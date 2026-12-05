@@ -37,6 +37,15 @@ const periodProblem = (from: Dayjs | null, to: Dayjs | null): string | null => {
         : null;
 };
 
+/** "Tomato (H 1015) · BBCH 99": the crop, its variety, its species when it differs, and its stage. */
+const cropOptionLabel = (item: FarmCropModel): string => {
+    const name = capitalise(item.name || item.cropSpecies?.name);
+    const species = capitalise(item.cropSpecies?.name);
+    const variety = (item.cropSpecies?.variety || '').trim();
+    const title = species && species.toLowerCase() !== name.toLowerCase() ? `${name}, ${species}` : name;
+    return [variety ? `${title} (${variety})` : title, item.growth_stage].filter(Boolean).join(' \u00b7 ');
+};
+
 const EToCalculatorPage = () => {
     const theme = useTheme();
 
@@ -67,6 +76,7 @@ const EToCalculatorPage = () => {
 
     const [chartData, setChartData] = useState<
         { x: Date; y: number; }[] | undefined>(undefined);
+    const labelStep = Math.max(1, Math.ceil((chartData?.length ?? 0) / 12));
 
 
     const { fetchData, response, error, loading } = useFetch<EToCalculation>(
@@ -132,7 +142,7 @@ const EToCalculatorPage = () => {
                             helperText={Array.isArray(cropsResponse) && crops.length === 0 ? 'No crops are recorded for this parcel. Add one under My farm › Crops to see a crop\'s own water use.' : undefined}
                             selectedValue={selectedCropType}
                             setSelectedValue={setSelectedCropType}
-                            getOptionLabel={item => [capitalise(item.name), capitalise(item.cropSpecies?.name), item.growth_stage].filter(Boolean).join(' · ')}
+                            getOptionLabel={cropOptionLabel}
                             getOptionValue={cropId}
                         />
                         <GenericSelect<{ value: string; label: string }, { value: string; label: string }[]>
@@ -209,8 +219,8 @@ const EToCalculatorPage = () => {
                                             valueFormatter: (value, context) => context.location === 'tooltip'
                                                 ? dayjs(value).format('dddd D MMMM YYYY')
                                                 : dayjs(value).format('D MMM'),
-                                            // Dates that would overlap are left out (the library's 'auto').
-                                            tickLabelInterval: 'auto',
+                                            // An even rhythm of dates (every day, every other day, ...), never more than about 12.
+                                            tickLabelInterval: (_value: unknown, index: number) => index % labelStep === 0,
                                         }
                                     ]}
                                     yAxis={[

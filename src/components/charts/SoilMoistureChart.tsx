@@ -22,6 +22,14 @@ const depthColour = (index: number, count: number, single: string) =>
 
 const IRRIGATION_COLOR = '#1D6FA8'; // the calendar's irrigation colour
 
+/**
+ * How much each depth counts in the root-zone average: the same weights the irrigation service uses
+ * (GLOBAL_WEIGHTS in its settings) when it estimates field capacity, stress level and wilting point.
+ * Those thresholds describe this average, so it is the average, not each depth, that is compared with them.
+ */
+const ROOT_ZONE_WEIGHTS: Record<number, number> = { 10: 0.15, 20: 0.2, 30: 0.2, 40: 0.15, 50: 0.15, 60: 0.15 };
+const ROOT_ZONE_COLOR = '#B45309';
+
 type Zone = 'belowWilting' | 'belowStress' | 'enough' | 'aboveCapacity';
 
 const ZONES: Record<Zone, { level: StatusLevel; chip: string }> = {
@@ -151,7 +159,7 @@ const SoilMoistureChart = ({ data, soilChosen = false }: { data: DatasetResponse
         wilting: data.wilting_point * 100,
     };
 
-    const { dates, series, latest, days, range } = useMemo(() => {
+    const { dates, series, rootZone, latest, days, range } = useMemo(() => {
         const points = [...data.data_points].sort((a, b) => dayjs.utc(a.date).valueOf() - dayjs.utc(b.date).valueOf());
         // A 0 means "no reading" in these datasets; it is left out rather than drawn as dry soil.
         const valueOf = (p: DatasetRow, key: string) => {
@@ -163,29 +171,42 @@ const SoilMoistureChart = ({ data, soilChosen = false }: { data: DatasetResponse
             .filter((depth) => depth.values.some((v) => v !== null));
         const withColours = present.map((depth, i) => ({ ...depth, color: depthColour(i, present.length, singleDepthColor) }));
 
-        // Each calendar day with readings, and the zones its readings fell in at any depth.
+        // The root-zone average at each time: the weighted mean of the depths read then.
+        const rootZone = points.map((_, i) => {
+            let sum = 0;
+            let weight = 0;
+            for (const depth of withColours) {
+                const v = depth.values[i];
+                const w = ROOT_ZONE_WEIGHTS[depth.cm] ?? 0;
+                if (v !== null && w > 0) { sum += v * w; weight += w; }
+            }
+            return weight > 0 ? sum / weight : null;
+        });
+
+        // Each calendar day with readings, and the zones the root-zone average fell in that day.
         const byDay = new Map<string, Zone[]>();
         points.forEach((p, i) => {
-            const zones = withColours
-                .map((depth) => depth.values[i])
-                .filter((v): v is number => v !== null)
-                .map((v) => zoneOf(v, {
-                    capacity: data.field_capacity * 100, stress: data.stress_level * 100, wilting: data.wilting_point * 100,
-                }));
-            if (!zones.length) return;
+            const v = rootZone[i];
+            if (v === null) return;
+            const zone = zoneOf(v, {
+                capacity: data.field_capacity * 100, stress: data.stress_level * 100, wilting: data.wilting_point * 100,
+            });
             const day = dayjs.utc(p.date).format('YYYY-MM-DD');
-            byDay.set(day, [...(byDay.get(day) ?? []), ...zones]);
+            byDay.set(day, [...(byDay.get(day) ?? []), zone]);
         });
         const zoneDays = (zone: Zone) => [...byDay.values()].filter((zones) => zones.includes(zone)).length;
 
         const allValues = withColours.flatMap((d) => d.values.filter((v): v is number => v !== null));
-        const last = [...points].reverse().find((p) => withColours.some((d) => valueOf(p, d.key) !== null));
+        const lastIndex = rootZone.map((v, i) => (v !== null ? i : -1)).filter((i) => i >= 0).pop();
+        const last = lastIndex !== undefined ? points[lastIndex] : undefined;
         const dayKeys = [...byDay.keys()];
         return {
             dates: points.map((p) => dayjs.utc(p.date).toDate()),
             series: withColours,
-            latest: last && {
+            rootZone,
+            latest: last && lastIndex !== undefined && {
                 date: dayjs.utc(last.date),
+                rootZone: rootZone[lastIndex] as number,
                 readings: withColours
                     .map((d) => ({ cm: d.cm, value: valueOf(last, d.key) }))
                     .filter((r): r is { cm: number; value: number } => r.value !== null),
@@ -231,31 +252,34 @@ const SoilMoistureChart = ({ data, soilChosen = false }: { data: DatasetResponse
             const value = lastValueOf(depth.values);
             return value === undefined ? [] : [{ value, text: `${depth.cm} cm`, color: depth.color, width: 2 }];
         }),
+        ...(() => {
+            const value = lastValueOf(rootZone);
+            return value === undefined ? [] : [{ value, text: 'Root zone', color: ROOT_ZONE_COLOR, width: 3 }];
+        })(),
     ];
 
-    const zonesNow = latest?.readings.map((r) => ({ ...r, zone: zoneOf(r.value, thresholds) })) ?? [];
+    const zoneNow = latest ? zoneOf(latest.rootZone, thresholds) : undefined;
     const period = days.first && days.last ? ` (${days.first.format('D MMM')} – ${days.last.format('D MMM YYYY')})` : '';
 
     return (
         <Stack spacing={2}>
-            {zonesNow.length > 0 && latest && (
+            {zoneNow && latest && (
                 <Box>
                     <Typography variant="subtitle1" component="h3" sx={{ fontWeight: 600, mb: 1 }}>
                         Latest reading, {latest.date.format('D MMMM YYYY')}
                     </Typography>
-                    <Stack direction="row" flexWrap="wrap" useFlexGap component="ul" sx={{ listStyle: 'none', p: 0, m: 0, columnGap: 2, rowGap: 0.5 }}>
-                        {zonesNow.map((r) => (
-                            <Stack key={r.cm} component="li" direction="row" spacing={1} alignItems="center">
-                                <Typography component="span"><strong>{r.cm} cm</strong> {r.value.toFixed(1)}%</Typography>
-                                <StatusChip level={ZONES[r.zone].level} label={ZONES[r.zone].chip} size="small" />
-                            </Stack>
-                        ))}
+                    <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
+                        <Typography component="span"><strong>Root zone {latest.rootZone.toFixed(1)}%</strong></Typography>
+                        <StatusChip level={ZONES[zoneNow].level} label={ZONES[zoneNow].chip} size="small" />
                     </Stack>
+                    <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+                        By depth: {latest.readings.map((r) => `${r.cm} cm ${r.value.toFixed(1)}%`).join(' \u00b7 ')}
+                    </Typography>
                     <Typography variant="body2" sx={{ mt: 1 }}>
                         {days.belowStress === 0 && days.aboveCapacity === 0
-                            ? <>Over the {plural(days.total, 'day', 'days')} with readings{period}, the soil stayed between the stress level and field capacity at every depth.</>
+                            ? <>Over the {plural(days.total, 'day', 'days')} with readings{period}, the root zone stayed between the stress level and field capacity.</>
                             : <>
-                                Over the {plural(days.total, 'day', 'days')} with readings{period}, at one depth or more:
+                                Over the {plural(days.total, 'day', 'days')} with readings{period}, the root zone was
                                 {days.belowStress > 0 && <>
                                     {' '}below the stress level on <strong>{plural(days.belowStress, 'day', 'days')}</strong>
                                     {days.belowWilting > 0 && <> ({days.belowWilting} of them below the wilting point)</>}
@@ -270,6 +294,7 @@ const SoilMoistureChart = ({ data, soilChosen = false }: { data: DatasetResponse
             )}
 
             <Stack direction="row" flexWrap="wrap" useFlexGap component="ul" aria-label="Key" sx={{ listStyle: 'none', p: 0, m: 0, columnGap: 2, rowGap: 0.5 }}>
+                <KeyItem swatch={<LineSwatch color={ROOT_ZONE_COLOR} width={3} />} label="Root zone (average)" />
                 {series.map((depth) => (
                     <KeyItem key={depth.key} swatch={<LineSwatch color={depth.color} />} label={`${depth.cm} cm`} />
                 ))}
@@ -312,7 +337,16 @@ const SoilMoistureChart = ({ data, soilChosen = false }: { data: DatasetResponse
                         showMark: false,
                         connectNulls: true,
                         valueFormatter: (v: number | null) => (v === null ? 'no reading' : `${v.toFixed(1)}%`),
-                    }))}
+                    })).concat([{
+                        id: 'root-zone',
+                        label: 'Root zone (average)',
+                        data: rootZone,
+                        color: ROOT_ZONE_COLOR,
+                        showMark: false,
+                        connectNulls: true,
+                        valueFormatter: (v: number | null) => (v === null ? 'no reading' : `${v.toFixed(1)}%`),
+                    }])}
+                    sx={{ '& .MuiLineElement-series-root-zone': { strokeWidth: 3 } }}
                 >
                     <ShadedBand from={thresholds.wilting} to={thresholds.stress} />
                     <IrrigationMarks days={irrigationDays} />
@@ -329,8 +363,9 @@ const SoilMoistureChart = ({ data, soilChosen = false }: { data: DatasetResponse
 
             <Stack spacing={1}>
                 <Typography variant="body2">
-                    <strong>{soilChosen ? 'Thresholds for the chosen soil type:' : 'Thresholds:'}</strong> field capacity {percent(data.field_capacity)} · stress level {percent(data.stress_level)} · wilting point {percent(data.wilting_point)}.
-                    {' '}The stress band lies between the wilting point and the stress level.
+                    <strong>Thresholds for the root-zone average:</strong> field capacity {percent(data.field_capacity)} · stress level {percent(data.stress_level)} · wilting point {percent(data.wilting_point)}.
+                    {' '}The irrigation service estimates them from the readings themselves{soilChosen ? '; the chosen soil type is used only when the readings are not enough for that' : ''}.
+                    {' '}The stress band lies between the wilting point and the stress level; single depths can sit above or below the thresholds while the root zone as a whole is fine.
                 </Typography>
                 <Typography variant="body2">
                     <strong>High-dose irrigation days (estimated):</strong>{' '}
