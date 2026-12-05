@@ -45,7 +45,8 @@ interface Thresholds { capacity: number; stress: number; wilting: number }
 const zoneOf = (value: number, t: Thresholds): Zone =>
     value < t.wilting ? 'belowWilting' : value < t.stress ? 'belowStress' : value > t.capacity ? 'aboveCapacity' : 'enough';
 
-const percent = (fraction: number) => `${Math.round(fraction * 100)}%`;
+// One decimal, like the readings: rounded to whole numbers, a 3.0 % reading could sit "below" a 3 % stress level.
+const percent = (fraction: number) => `${(fraction * 100).toFixed(1)}%`;
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
 /** Shades the band between two moisture levels (here: wilting point and stress level). */
@@ -268,7 +269,7 @@ const SoilMoistureChart = ({ data, soilChosen = false }: { data: DatasetResponse
     const marginLabels: MarginLabel[] = [
         ...thresholdLines.map((t) => ({
             value: t.value,
-            text: isPhone ? `${Math.round(t.value)}%` : `${t.name} ${Math.round(t.value)}%`,
+            text: isPhone ? `${t.value.toFixed(1)}%` : `${t.name} ${t.value.toFixed(1)}%`,
             color: thresholdColor,
             width: 1.5,
             dash: t.dash,
