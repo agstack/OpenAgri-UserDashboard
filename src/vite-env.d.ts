@@ -4,6 +4,9 @@ interface ImportMetaEnv {
     readonly VITE_API_URL: string;
     /** Optional Mapbox public token (pk.…) for the satellite map background. */
     readonly VITE_MAPBOX_TOKEN?: string;
+    /** Optional demo account shown on the sign-in page (both must be set). */
+    readonly VITE_DEMO_USERNAME?: string;
+    readonly VITE_DEMO_PASSWORD?: string;
   }
 
   interface ImportMeta {
@@ -16,5 +19,7 @@ interface ImportMetaEnv {
     env: {
         VITE_API_URL: string;
         VITE_MAPBOX_TOKEN?: string;
+        VITE_DEMO_USERNAME?: string;
+        VITE_DEMO_PASSWORD?: string;
     }
 }

@@ -19,6 +19,10 @@ import { Accordion, AccordionDetails, AccordionSummary } from "@mui/material";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 
 const USER_MANUAL_URL = "/user-manual.pdf";
+/** A public demo account, set per environment in the runtime settings; shown only where both are set. */
+const DEMO_USERNAME = String(window.env?.VITE_DEMO_USERNAME || import.meta.env.VITE_DEMO_USERNAME || '').trim();
+const DEMO_PASSWORD = String(window.env?.VITE_DEMO_PASSWORD || import.meta.env.VITE_DEMO_PASSWORD || '');
+const HAS_DEMO = DEMO_USERNAME !== '' && DEMO_PASSWORD !== '';
 const FEEDBACK_URL = "https://docs.google.com/forms/d/e/1FAIpQLScltlVkbbhOJ9n8ardZT_TT7LaMH77pGNIBTD_fU5LcjlrD1g/viewform";
 
 const SignInPage = () => {
@@ -162,15 +166,17 @@ const SignInPage = () => {
                     <Box sx={{ marginBottom: 2 }}>
                         <Accordion>
                             <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-                                <Typography component="span">Demo access</Typography>
+                                <Typography component="span">{HAS_DEMO ? 'Demo access' : 'Help and feedback'}</Typography>
                             </AccordionSummary>
                             <AccordionDetails>
+                                {HAS_DEMO && (
+                                    <Typography sx={{ mb: 2 }}>
+                                        Username: <strong>{DEMO_USERNAME}</strong>
+                                        <br />
+                                        Password: <strong>{DEMO_PASSWORD}</strong>
+                                    </Typography>
+                                )}
                                 <Typography>
-                                    Username: <strong>OpenAgri_Test</strong>
-                                    <br />
-                                    Password: <strong>OpenAgritest00!</strong>
-                                </Typography>
-                                <Typography sx={{ mt: 2 }}>
                                     A user manual is available <Link href={USER_MANUAL_URL} target="_blank" rel="noopener">here</Link>.
                                 </Typography>
                                 <Typography sx={{ mt: 2 }}>
