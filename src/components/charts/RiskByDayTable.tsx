@@ -2,11 +2,8 @@ import { useMemo } from "react";
 import { Box, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from "@mui/material";
 import dayjs from "dayjs";
 import { FuzzyRiskForecastResponse } from "@models/FuzzyRiskForecast";
-import StatusChip, { StatusLevel } from "@components/shared/StatusChip/StatusChip";
-
-/** The risk service's own classes, worst first; nothing here is computed by the dashboard. */
-const RANK: Record<string, number> = { High: 3, Moderate: 2, Low: 1 };
-const LEVEL: Record<string, StatusLevel> = { High: 'bad', Moderate: 'caution', Low: 'good' };
+import StatusChip from "@components/shared/StatusChip/StatusChip";
+import { RISK_RANK as RANK, RISK_STATUS as LEVEL } from "@utils/riskClasses";
 
 interface ThreatRow {
     name: string;

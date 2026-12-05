@@ -1,4 +1,4 @@
-export type RiskClass = 'Low' | 'Moderate' | 'High' | 'Out of season';
+export type RiskClass = 'Low' | 'Moderate' | 'High' | 'Critical' | 'Out of season';
 
 export interface FuzzyRiskForecastRow {
     date: string;

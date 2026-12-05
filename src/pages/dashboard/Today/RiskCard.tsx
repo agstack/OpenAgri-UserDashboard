@@ -6,13 +6,12 @@ import dayjs from "dayjs";
 import useFetch from "@hooks/useFetch";
 import { FuzzyRiskForecastResponse } from "@models/FuzzyRiskForecast";
 import LoadError from "@components/shared/LoadError/LoadError";
-import StatusChip, { StatusLevel } from "@components/shared/StatusChip/StatusChip";
+import StatusChip from "@components/shared/StatusChip/StatusChip";
+import { isElevated, RISK_RANK as RANK, RISK_STATUS as LEVEL } from "@utils/riskClasses";
 import TodayCard from "./TodayCard";
 import useParcelRiskModels, { cropList } from "@hooks/useParcelRiskModels";
 
 const DAYS_AHEAD = 7;
-const RANK: Record<string, number> = { High: 3, Moderate: 2, Low: 1 };
-const LEVEL: Record<string, StatusLevel> = { High: 'bad', Moderate: 'caution', Low: 'good' };
 
 interface ThreatSummary {
     name: string;
@@ -74,7 +73,7 @@ const RiskCard = ({ parcelId }: { parcelId: string }) => {
         return day.format('dddd');
     };
 
-    const elevated = threats.filter((t) => t.worst !== 'Low');
+    const elevated = threats.filter((t) => isElevated(t.worst));
 
     return (
         <TodayCard icon={<HealthAndSafetyIcon />} title="Disease and pest risk" to="/risk-forecast" linkLabel="Forecast" loading={loading}>

@@ -11,6 +11,7 @@ import { ThreatModel } from "@models/ThreatModel";
 import { FuzzyRiskForecastResponse } from "@models/FuzzyRiskForecast";
 import { LineChart } from "@mui/x-charts";
 import useParcelRiskModels, { cropList } from "@hooks/useParcelRiskModels";
+import { isElevated } from "@utils/riskClasses";
 
 const MIN_DAYS_AHEAD = 1;
 const MAX_DAYS_AHEAD = 14;
@@ -20,7 +21,7 @@ interface ThreatSeries {
     threatModelId: string;
     label: string;
     scientific: string;
-    /** Rated Moderate or High by the service on at least one day. */
+    /** Rated Moderate or worse by the service on at least one day. */
     notable: boolean;
     data: (number | null)[];
 }
@@ -115,7 +116,7 @@ const RiskForecastPage = () => {
             const label = row.common_name || row.scientific_name;
             labelById.set(key, label);
             scientificById.set(key, row.scientific_name);
-            if (row.risk_class === 'High' || row.risk_class === 'Moderate') notableIds.add(key);
+            if (isElevated(row.risk_class)) notableIds.add(key);
             if (!byThreatId.has(key)) byThreatId.set(key, new Map());
             byThreatId.get(key)!.set(row.date, row.risk_score);
         });
@@ -198,7 +199,7 @@ const RiskForecastPage = () => {
                         </Card>
                     )}
                     {showScores && !forecastLoading && !forecastError && chartData && chartData.series.length > 0 && (() => {
-                        // Only the risks the service rates Moderate or High on at least one day; a chart of every
+                        // Only the risks the service rates Moderate or worse on at least one day; a chart of every
                         // risk (often 50 or more) cannot be read. The table above lists them all.
                         const shown = chartData.series.filter((s) => s.notable);
                         // Two different threats can share a common name; add the scientific name to tell them apart.
@@ -227,8 +228,8 @@ const RiskForecastPage = () => {
                                     </Box>
                                     <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
                                         {shown.length
-                                            ? `Showing the ${shown.length} risk${shown.length === 1 ? '' : 's'} rated Moderate or High on at least one day. ${chartData.series.length - shown.length} others stay Low or out of season and are left out.`
-                                            : 'No risk is rated Moderate or High in this period, so there is nothing to chart.'}
+                                            ? `Showing the ${shown.length} risk${shown.length === 1 ? '' : 's'} rated Moderate or worse on at least one day. ${chartData.series.length - shown.length} others stay Low or out of season and are left out.`
+                                            : 'No risk is rated Moderate or worse in this period, so there is nothing to chart.'}
                                     </Typography>
                                     {shown.length > 0 && <Box display={'flex'} flexDirection={'column'} gap={2} overflow={'auto'}>
                                         <LineChart
