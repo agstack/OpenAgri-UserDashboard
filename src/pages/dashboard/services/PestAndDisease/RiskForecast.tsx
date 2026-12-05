@@ -2,7 +2,7 @@ import ContentGuard from "@components/shared/ContentGuard/ContentGuard";
 import GenericSelect from "@components/shared/GenericSelect/GenericSelect";
 import { useSession } from "@contexts/SessionContext";
 import useFetch from "@hooks/useFetch";
-import { Box, Button, Card, CardContent, FormControlLabel, Skeleton, Stack, Switch, TextField, Typography } from "@mui/material";
+import { Box, Button, Card, CardContent, FormControlLabel, lighten, Skeleton, Stack, Switch, TextField, Typography, useTheme } from "@mui/material";
 import dayjs from "dayjs";
 import RiskByDayTable from "@components/charts/RiskByDayTable";
 import LoadError from "@components/shared/LoadError/LoadError";
@@ -27,6 +27,8 @@ interface ThreatSeries {
 
 /** Ten distinct colours, so lines do not repeat a colour until the tenth risk. */
 const SERIES_COLORS = ['#4E79A7', '#F28E2B', '#E15759', '#76B7B2', '#59A14F', '#EDC948', '#B07AA1', '#FF9DA7', '#9C755F', '#79706E'];
+// On dark cards a quarter lighter: 5.7-11.8:1 instead of 3.5-10.5:1.
+const SERIES_COLORS_DARK = SERIES_COLORS.map((colour) => lighten(colour, 0.25));
 
 interface ChartData {
     dates: string[];
@@ -34,6 +36,7 @@ interface ChartData {
 }
 
 const RiskForecastPage = () => {
+    const seriesColors = useTheme().palette.mode === 'dark' ? SERIES_COLORS_DARK : SERIES_COLORS;
 
     const { session } = useSession();
 
@@ -231,7 +234,7 @@ const RiskForecastPage = () => {
                                         <LineChart
                                             margin={{ right: 24 }}
                                             grid={{ horizontal: true }}
-                                            colors={SERIES_COLORS}
+                                            colors={seriesColors}
                                             series={shown.map(s => ({
                                                 data: s.data,
                                                 label: labelOf(s),

@@ -1,4 +1,4 @@
-import { Chip } from "@mui/material";
+import { alpha, Chip } from "@mui/material";
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
 import WarningAmberIcon from '@mui/icons-material/WarningAmber';
 import ErrorOutlineIcon from '@mui/icons-material/ErrorOutline';
@@ -28,7 +28,8 @@ const StatusChip = ({ level, label, size = 'medium' }: { level: StatusLevel; lab
             variant="outlined"
             sx={(theme) => ({
                 fontWeight: 600,
-                bgcolor: theme.palette[look.color].light,
+                // Light mode: the pale tint. Dark mode: a see-through tint of the colour (its text 5.4-6.9:1).
+                bgcolor: theme.palette.mode === 'dark' ? alpha(theme.palette[look.color].main, 0.16) : theme.palette[look.color].light,
                 borderColor: 'transparent',
                 '& .MuiChip-icon': { color: theme.palette[look.color].main },
             })}

@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { Box, Stack, Typography, useMediaQuery, useTheme } from "@mui/material";
+import { alpha, Box, Stack, Theme, Typography, useMediaQuery, useTheme } from "@mui/material";
 import { LineChart } from "@mui/x-charts/LineChart";
 import { ChartsReferenceLine } from "@mui/x-charts/ChartsReferenceLine";
 import { useDrawingArea, useXScale, useYScale } from "@mui/x-charts/hooks";
@@ -17,10 +17,13 @@ const DEPTHS = [10, 20, 30, 40, 50, 60].map((cm) => ({ key: `soil_moisture_${cm}
  * so two depths get the lightest and the darkest blue rather than two neighbouring ones.
  */
 const DEPTH_RAMP = ['#4A8BD4', '#2F72C0', '#2B64A8', '#1F4C82', '#173B66', '#0F2A4A'];
-const depthColour = (index: number, count: number, single: string) =>
-    count === 1 ? single : DEPTH_RAMP[Math.round((index * (DEPTH_RAMP.length - 1)) / (count - 1))];
+// Dark mode: the same order on dark cards, every blue at least 3.7:1 against them.
+const DEPTH_RAMP_DARK = ['#C3DCF7', '#9FC6F0', '#7EB0E8', '#6198DC', '#4E86D0', '#3F76C2'];
+const depthColour = (index: number, count: number, single: string, ramp: string[]) =>
+    count === 1 ? single : ramp[Math.round((index * (ramp.length - 1)) / (count - 1))];
 
 const IRRIGATION_COLOR = '#1D6FA8'; // the calendar's irrigation colour
+const IRRIGATION_COLOR_DARK = '#6FB1E4';
 
 /**
  * How much each depth counts in the root-zone average: the same weights the irrigation service uses
@@ -29,6 +32,27 @@ const IRRIGATION_COLOR = '#1D6FA8'; // the calendar's irrigation colour
  */
 const ROOT_ZONE_WEIGHTS: Record<number, number> = { 10: 0.15, 20: 0.2, 30: 0.2, 40: 0.15, 50: 0.15, 60: 0.15 };
 const ROOT_ZONE_COLOR = '#B45309';
+const ROOT_ZONE_COLOR_DARK = '#F0A04B';
+
+/** The chart's own colours for the current mode (on dark cards the light-mode navies would disappear). */
+const chartColours = (theme: Theme) => theme.palette.mode === 'dark'
+    ? {
+        ramp: DEPTH_RAMP_DARK,
+        irrigation: IRRIGATION_COLOR_DARK,
+        rootZone: ROOT_ZONE_COLOR_DARK,
+        // Multiplying a tint onto a dark card would turn it black: a see-through amber instead.
+        band: alpha(theme.palette.warning.main, 0.16),
+        bandEdge: alpha(theme.palette.warning.main, 0.5),
+        bandBlend: 'normal' as const,
+    }
+    : {
+        ramp: DEPTH_RAMP,
+        irrigation: IRRIGATION_COLOR,
+        rootZone: ROOT_ZONE_COLOR,
+        band: theme.palette.warning.light,
+        bandEdge: '#E8D5B5',
+        bandBlend: 'multiply' as const,
+    };
 
 type Zone = 'belowWilting' | 'belowStress' | 'enough' | 'aboveCapacity';
 
@@ -56,7 +80,8 @@ const ShadedBand = ({ from, to }: { from: number; to: number }) => {
     const top = Math.min(y(from) as number, y(to) as number);
     const height = Math.abs((y(from) as number) - (y(to) as number));
     const theme = useTheme();
-    return <rect x={left} y={top} width={width} height={height} fill={theme.palette.warning.light} style={{ mixBlendMode: 'multiply' }} />;
+    const { band, bandBlend } = chartColours(theme);
+    return <rect x={left} y={top} width={width} height={height} fill={band} style={{ mixBlendMode: bandBlend }} />;
 };
 
 /** A water drop, its tip at (x, y), 8 px wide and 12 px tall. */
@@ -67,6 +92,7 @@ const dropPath = (x: number, y: number) =>
 const IrrigationMarks = ({ days }: { days: dayjs.Dayjs[] }) => {
     const { top, height } = useDrawingArea();
     const x = useXScale();
+    const { irrigation } = chartColours(useTheme());
     return (
         <g>
             {days.map((day) => {
@@ -74,8 +100,8 @@ const IrrigationMarks = ({ days }: { days: dayjs.Dayjs[] }) => {
                 if (!Number.isFinite(cx)) return null;
                 return (
                     <g key={day.valueOf()}>
-                        <line x1={cx} x2={cx} y1={top} y2={top + height} stroke={IRRIGATION_COLOR} strokeOpacity={0.22} strokeWidth={1} shapeRendering="crispEdges" />
-                        <path d={dropPath(cx, top - 15)} fill={IRRIGATION_COLOR}>
+                        <line x1={cx} x2={cx} y1={top} y2={top + height} stroke={irrigation} strokeOpacity={0.22} strokeWidth={1} shapeRendering="crispEdges" />
+                        <path d={dropPath(cx, top - 15)} fill={irrigation}>
                             <title>{`High-dose irrigation (estimated), ${day.format('D MMM YYYY')}`}</title>
                         </path>
                     </g>
@@ -178,6 +204,7 @@ const SoilMoistureChart = ({ data, soilChosen = false }: { data: DatasetResponse
     const isPhone = useMediaQuery(theme.breakpoints.down('sm'));
     const thresholdColor = theme.palette.text.secondary;
     const singleDepthColor = theme.palette.primary.main;
+    const colours = chartColours(theme);
 
     const thresholds: Thresholds = {
         capacity: data.field_capacity * 100,
@@ -195,7 +222,7 @@ const SoilMoistureChart = ({ data, soilChosen = false }: { data: DatasetResponse
         const present = DEPTHS
             .map((depth) => ({ ...depth, values: points.map((p) => valueOf(p, depth.key)) }))
             .filter((depth) => depth.values.some((v) => v !== null));
-        const withColours = present.map((depth, i) => ({ ...depth, color: depthColour(i, present.length, singleDepthColor) }));
+        const withColours = present.map((depth, i) => ({ ...depth, color: depthColour(i, present.length, singleDepthColor, colours.ramp) }));
 
         // The root-zone average at each time: the weighted mean of the depths read then.
         const rootZone = points.map((_, i) => {
@@ -247,7 +274,7 @@ const SoilMoistureChart = ({ data, soilChosen = false }: { data: DatasetResponse
             },
             range: allValues.reduce((r, v) => ({ low: Math.min(r.low, v), high: Math.max(r.high, v) }), { low: Infinity, high: -Infinity }),
         };
-    }, [data, singleDepthColor]);
+    }, [data, singleDepthColor, colours.ramp]);
 
     const irrigationDays = data.high_dose_irrigation_days.map((d) => dayjs.utc(d));
 
@@ -280,7 +307,7 @@ const SoilMoistureChart = ({ data, soilChosen = false }: { data: DatasetResponse
         }),
         ...(() => {
             const value = lastValueOf(rootZone);
-            return value === undefined ? [] : [{ value, text: 'Root zone', color: ROOT_ZONE_COLOR, width: 3 }];
+            return value === undefined ? [] : [{ value, text: 'Root zone', color: colours.rootZone, width: 3 }];
         })(),
     ];
 
@@ -320,7 +347,7 @@ const SoilMoistureChart = ({ data, soilChosen = false }: { data: DatasetResponse
             )}
 
             <Stack direction="row" flexWrap="wrap" useFlexGap component="ul" aria-label="Key" sx={{ listStyle: 'none', p: 0, m: 0, columnGap: 2, rowGap: 0.5 }}>
-                <KeyItem swatch={<LineSwatch color={ROOT_ZONE_COLOR} width={3} />} label="Root zone (average)" />
+                <KeyItem swatch={<LineSwatch color={colours.rootZone} width={3} />} label="Root zone (average)" />
                 {series.map((depth) => (
                     <KeyItem key={depth.key} swatch={<LineSwatch color={depth.color} />} label={`${depth.cm} cm`} />
                 ))}
@@ -328,12 +355,12 @@ const SoilMoistureChart = ({ data, soilChosen = false }: { data: DatasetResponse
                     <KeyItem key={t.name} swatch={<LineSwatch color={thresholdColor} width={1.5} dash={t.dash} />} label={t.name} />
                 ))}
                 <KeyItem
-                    swatch={<svg width="18" height="12" aria-hidden="true" style={{ flex: 'none' }}><rect x="1" y="1" width="16" height="10" fill={theme.palette.warning.light} stroke="#E8D5B5" /></svg>}
+                    swatch={<svg width="18" height="12" aria-hidden="true" style={{ flex: 'none' }}><rect x="1" y="1" width="16" height="10" fill={colours.band} stroke={colours.bandEdge} /></svg>}
                     label="Stress band"
                 />
                 {irrigationDays.length > 0 && (
                     <KeyItem
-                        swatch={<svg width="12" height="14" aria-hidden="true" style={{ flex: 'none' }}><path d={dropPath(6, 1)} fill={IRRIGATION_COLOR} /></svg>}
+                        swatch={<svg width="12" height="14" aria-hidden="true" style={{ flex: 'none' }}><path d={dropPath(6, 1)} fill={colours.irrigation} /></svg>}
                         label="High-dose irrigation (estimated)"
                     />
                 )}
@@ -367,7 +394,7 @@ const SoilMoistureChart = ({ data, soilChosen = false }: { data: DatasetResponse
                         id: 'root-zone',
                         label: 'Root zone (average)',
                         data: rootZone,
-                        color: ROOT_ZONE_COLOR,
+                        color: colours.rootZone,
                         showMark: false,
                         connectNulls: true,
                         valueFormatter: (v: number | null) => (v === null ? 'no reading' : `${v.toFixed(1)}%`),

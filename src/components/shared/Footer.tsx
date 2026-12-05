@@ -1,5 +1,6 @@
 import { Box, Typography, Container } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
+import { colors } from '@theme/colors';
 
 import logo from '/logo-white.png';
 import flag from '/eu-flag-white.png';
@@ -34,8 +35,9 @@ const Footer = ({ compact = false }: { compact?: boolean }) => {
         <Box
             component="footer"
             sx={{
-                backgroundColor: theme.palette.primary.main,
-                color: theme.palette.primary.contrastText,
+                // The white logo and EU emblem need a deep blue: dark mode's primary blue is too light for them.
+                backgroundColor: theme.palette.mode === 'dark' ? colors.primary.dark : theme.palette.primary.main,
+                color: theme.palette.mode === 'dark' ? '#FFFFFF' : theme.palette.primary.contrastText,
                 py: 2,
                 mt: 'auto',
             }}

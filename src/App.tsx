@@ -1,6 +1,6 @@
 import { ReactRouterAppProvider } from '@toolpad/core/react-router';
 import { Outlet } from 'react-router';
-import { theme } from '@theme/theme';
+import { themes } from '@theme/theme';
 import { useEffect, useState, useMemo } from 'react';
 import SessionContext, { Session } from '@contexts/SessionContext';
 import { NotificationProvider } from '@contexts/NotificationContext';
@@ -45,7 +45,7 @@ export default function App() {
   const navigation = useMemo(() => buildNavigation(session), [session]);
 
   return (
-    <ReactRouterAppProvider theme={theme} navigation={navigation} branding={BRANDING}>
+    <ReactRouterAppProvider theme={themes} navigation={navigation} branding={BRANDING}>
       <SessionContext.Provider value={{ session, setSession }}>
         <NotificationProvider>
           <Outlet />

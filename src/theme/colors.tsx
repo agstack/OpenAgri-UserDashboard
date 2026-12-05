@@ -31,3 +31,37 @@ export const colors = {
         info: { main: '#2B64A8', light: '#E6EEF8' },
     },
 };
+
+/**
+ * Dark mode: the same roles on dark surfaces. Every text/background pair passes WCAG AA (4.5:1) and
+ * lines and marks 3:1 (checked 5 December 2026): text 13.8:1 and secondary text 7.5:1 on cards,
+ * primary 7.9:1, status colours 7.1-8.6:1, button text 6.3-8.1:1, the logo's blue 4.8:1. Main colours
+ * are lighter than in light mode, so text on them is dark. As in MUI, `light` is a lighter variant
+ * (Alerts derive from it), not the pale tint light mode uses for surfaces.
+ */
+export const darkColors = {
+    primary: {
+        main: '#8AB4E8',        // dark text 8.1:1, as text on cards 7.9:1
+        dark: '#6E9FDB',        // hover; dark text 6.3:1
+        light: '#B5D0F2',
+        contrastText: '#0D1B2A',
+    },
+    accent: '#C8CC27',
+    background: {
+        default: '#101418',
+        paper: '#181D23',
+        subtle: '#20262D',
+    },
+    text: {
+        primary: '#E4E8EC',     // 13.8:1 on cards
+        secondary: '#A3ADB8',   // 7.5:1 on cards
+    },
+    divider: '#2D343C',
+    status: {
+        success: { main: '#6CCB93', light: '#A8E3BF', contrastText: '#0E1A13' },
+        warning: { main: '#F2A65A', light: '#F7C994', contrastText: '#2A1702' },
+        error: { main: '#F28B82', light: '#F6B8B2', contrastText: '#2B0B08' },
+        info: { main: '#8AB4E8', light: '#B5D0F2', contrastText: '#0D1B2A' },
+    },
+    tooltip: { background: '#2F3740', text: '#F1F4F6' },  // 10.9:1
+};

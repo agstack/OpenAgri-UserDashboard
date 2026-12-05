@@ -45,8 +45,17 @@ const CalendarStyles = () => {
                 // General styles for the calendar container
                 '.fc': {
                     '--fc-border-color': theme.palette.divider,
-                    '--fc-today-bg-color': alpha(theme.palette.secondary.main, 0.2),
+                    // Lime on light pages; on dark ones lime turns olive, so a blue tint like other selections.
+                    '--fc-today-bg-color': theme.palette.mode === 'dark' ? alpha(theme.palette.primary.main, 0.16) : alpha(theme.palette.secondary.main, 0.2),
                     '--fc-highlight-color': alpha(theme.palette.primary.light, 0.2),
+                    // FullCalendar's own defaults are light (white page, light grey cells, pale hover).
+                    ...(theme.palette.mode === 'dark' ? {
+                        '--fc-page-bg-color': theme.palette.background.paper,
+                        '--fc-neutral-bg-color': theme.palette.action.hover,
+                        '--fc-neutral-text-color': theme.palette.text.secondary,
+                        '--fc-list-event-hover-bg-color': theme.palette.action.hover,
+                        '--fc-now-indicator-color': theme.palette.error.main,
+                    } : {}),
                     color: theme.palette.text.primary,
                 },
                 // Styles for all buttons in the header
