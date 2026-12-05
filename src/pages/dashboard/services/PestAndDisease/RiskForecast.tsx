@@ -10,6 +10,7 @@ import { useEffect, useState } from "react";
 import { ThreatModel } from "@models/ThreatModel";
 import { FuzzyRiskForecastResponse } from "@models/FuzzyRiskForecast";
 import { LineChart } from "@mui/x-charts";
+import useParcelRiskModels, { cropList } from "@hooks/useParcelRiskModels";
 
 const MIN_DAYS_AHEAD = 1;
 const MAX_DAYS_AHEAD = 14;
@@ -45,6 +46,21 @@ const RiskForecastPage = () => {
     const [chartData, setChartData] = useState<ChartData | null>(null);
 
     const parcelId = session?.farm_parcel?.["@id"].split(":")[3];
+    const risk = useParcelRiskModels(parcelId);
+    const [preselectedFor, setPreselectedFor] = useState<string | undefined>();
+
+    // Start with the risks for the parcel's own crops; people can add or remove any.
+    useEffect(() => {
+        if (!risk.ready || !parcelId || preselectedFor === parcelId) return;
+        setSelectedThreatModelIds(risk.models.map((m) => m.id));
+        setPreselectedFor(parcelId);
+    }, [risk.ready, risk.models, parcelId]);
+
+    const crops = cropList(risk.cropNames);
+    const selectionHint = !risk.ready ? ''
+        : risk.cropNames.length === 0 ? 'No crop is recorded for this parcel, so no risks are chosen for it. Choose the risks to forecast, or leave the list empty for all.'
+        : risk.models.length === 0 ? `OpenAgri has no risk models for ${crops} yet. You can still choose other risks to forecast, or leave the list empty for all.`
+        : `Chosen for this parcel's ${risk.cropNames.length > 1 ? 'crops' : 'crop'}: ${risk.models.length} risk${risk.models.length === 1 ? '' : 's'} of ${crops}. Add or remove any; an empty list means all risks.`;
 
     const { fetchData: fetchThreatModels, response: threatModelsResponse } = useFetch<ThreatModel[]>(
         'proxy/pdm/api/v1/threat-model/',
@@ -137,6 +153,9 @@ const RiskForecastPage = () => {
                         getOptionValue={item => item.id}
                         multiple
                     />
+                    {selectionHint && (
+                        <Typography variant="body2" color="text.secondary" sx={{ mt: -1 }}>{selectionHint}</Typography>
+                    )}
                     <TextField
                         type='number'
                         label='Days ahead'

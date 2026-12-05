@@ -1,5 +1,6 @@
-import { useEffect, useMemo } from "react";
-import { Stack, Typography } from "@mui/material";
+import { useEffect, useMemo, useState } from "react";
+import { Link, Stack, Typography } from "@mui/material";
+import { Link as RouterLink } from "react-router-dom";
 import HealthAndSafetyIcon from '@mui/icons-material/HealthAndSafety';
 import dayjs from "dayjs";
 import useFetch from "@hooks/useFetch";
@@ -7,6 +8,7 @@ import { FuzzyRiskForecastResponse } from "@models/FuzzyRiskForecast";
 import LoadError from "@components/shared/LoadError/LoadError";
 import StatusChip, { StatusLevel } from "@components/shared/StatusChip/StatusChip";
 import TodayCard from "./TodayCard";
+import useParcelRiskModels, { cropList } from "@hooks/useParcelRiskModels";
 
 const DAYS_AHEAD = 7;
 const RANK: Record<string, number> = { High: 3, Moderate: 2, Low: 1 };
@@ -18,20 +20,41 @@ interface ThreatSummary {
     from: string;
 }
 
-/** The worst disease and pest risk per threat over the coming week, most serious first. */
+/**
+ * The worst disease and pest risk per threat over the coming week, most serious first, for the
+ * parcel's own crops only (without them the service would check every crop's models).
+ */
 const RiskCard = ({ parcelId }: { parcelId: string }) => {
-    const { fetchData, loading, response, error } = useFetch<FuzzyRiskForecastResponse>(
+    const risk = useParcelRiskModels(parcelId);
+    const { fetchData, loading: forecastLoading, response, error: forecastError } = useFetch<FuzzyRiskForecastResponse>(
         'proxy/pdm/api/v1/fuzzy-risk/fc/forecast/?format=json',
         { method: 'POST' },
     );
+    const modelIds = risk.models.map((m) => m.id);
+    const modelKey = modelIds.join(',');
+    // Which parcel and models the shown forecast was made for: after switching to a parcel without
+    // models, the previous parcel's forecast must not stay on the card.
+    const [forecastFor, setForecastFor] = useState<string>();
+    const currentKey = `${parcelId}|${modelKey}`;
 
-    const load = () => fetchData({ body: { parcel_id: parcelId, days_ahead: DAYS_AHEAD } });
+    const load = () => {
+        if (modelIds.length) {
+            setForecastFor(currentKey);
+            fetchData({ body: { parcel_id: parcelId, days_ahead: DAYS_AHEAD, threat_model_ids: modelIds } });
+        }
+    };
 
-    useEffect(() => { load(); }, [parcelId]);
+    useEffect(() => { if (risk.ready) load(); }, [risk.ready, parcelId, modelKey]);
+
+    const loading = risk.loading || forecastLoading;
+    const error = risk.error || forecastError;
+    const crops = cropList(risk.cropNames);
+    const noCrop = risk.ready && risk.cropNames.length === 0;
+    const noModels = risk.ready && risk.cropNames.length > 0 && modelIds.length === 0;
 
     const threats = useMemo<ThreatSummary[]>(() => {
         const byThreat = new Map<string, ThreatSummary>();
-        const rows = (Array.isArray(response) ? response : [])
+        const rows = (Array.isArray(response) && forecastFor === currentKey && risk.ready ? response : [])
             .filter((row) => RANK[row.risk_class] !== undefined)   // skip "Out of season"
             .sort((a, b) => a.date.localeCompare(b.date));
         for (const row of rows) {
@@ -42,7 +65,7 @@ const RiskCard = ({ parcelId }: { parcelId: string }) => {
             }
         }
         return [...byThreat.values()].sort((a, b) => RANK[b.worst] - RANK[a.worst] || a.from.localeCompare(b.from));
-    }, [response]);
+    }, [response, forecastFor, currentKey, risk.ready]);
 
     const fromWord = (date: string) => {
         const day = dayjs(date);
@@ -55,15 +78,24 @@ const RiskCard = ({ parcelId }: { parcelId: string }) => {
 
     return (
         <TodayCard icon={<HealthAndSafetyIcon />} title="Disease and pest risk" to="/risk-forecast" linkLabel="Forecast" loading={loading}>
-            {error && <LoadError what="the risk forecast" error={error} onRetry={load} />}
-            {!error && response && threats.length === 0 && (
-                <Typography color="text.secondary">No risk models are in season for this parcel this week.</Typography>
+            {error && <LoadError what="the risk forecast" error={error} onRetry={risk.error ? risk.reload : load} />}
+            {!error && noCrop && (
+                <Stack spacing={1} alignItems="flex-start">
+                    <Typography color="text.secondary">No crop is recorded for this parcel, so there are no disease or pest risks to check.</Typography>
+                    <Link component={RouterLink} to="/farm-crops" variant="body2">Add the parcel's crop</Link>
+                </Stack>
+            )}
+            {!error && noModels && (
+                <Typography color="text.secondary">OpenAgri has no disease or pest models for {crops} yet.</Typography>
+            )}
+            {!error && !noCrop && !noModels && response && forecastFor === currentKey && threats.length === 0 && (
+                <Typography color="text.secondary">No disease or pest of {crops} is in season this week.</Typography>
             )}
             {!error && threats.length > 0 && elevated.length === 0 && (
                 <Stack spacing={1.5} alignItems="flex-start">
                     <StatusChip level="good" label="Low risk this week" />
                     <Typography variant="body2" color="text.secondary">
-                        {threats.length === 1 ? '1 threat checked' : `${threats.length} threats checked`} for the next {DAYS_AHEAD} days.
+                        {threats.length === 1 ? '1 threat' : `${threats.length} threats`} to {crops} checked for the next {DAYS_AHEAD} days.
                     </Typography>
                 </Stack>
             )}
