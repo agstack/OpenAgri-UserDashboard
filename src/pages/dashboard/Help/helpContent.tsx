@@ -118,7 +118,7 @@ export const HELP_SECTIONS: HelpSection[] = [
             { term: 'Forecast', text: 'Five days ahead in three-hour steps: temperature, wind, rain and the chance of rain.' },
             { term: 'Chance of rain', text: 'How likely it is to rain in that three-hour step, as a percentage.' },
             { term: 'Spray window', text: 'Each three-hour step is rated Good, Marginal or Not suitable for spraying, from five checks; the rating is the worst of the five. "Held back by" names the checks that fail.' },
-            { term: 'Good for spraying', text: 'Below 18 °C, wind below 15 km/h, no rain, humidity between 60 and 85 %, and Delta-T between 2 and 8.' },
+            { term: 'Good for spraying', text: 'Between 8 and 18 °C, wind below 15 km/h, no rain, humidity between 60 and 85 %, and Delta-T between 2 and 8. Below 4 °C (risk of frost) or above 25 °C it is not suitable.' },
             { term: 'Delta-T', text: 'The gap between the air temperature and the "wet-bulb" temperature. It shows how quickly spray droplets dry out: a high Delta-T means droplets dry out before they reach the plant; a very low one means they stay wet for a long time.' },
             { term: 'Drone flights', text: 'For each of your drones on this parcel: Good to fly, Marginal or Don\'t fly, from that drone model\'s own limits for temperature, wind and rain.' },
             { term: 'THI (heat stress)', text: 'The temperature-humidity index: one number for how hot and humid it is for livestock. Alerts start at 72 (minor), then 79 (moderate), 84 (severe) and 89 (critical). Where it is switched on, the Weather service adds it to the calendar every 8 hours.' },

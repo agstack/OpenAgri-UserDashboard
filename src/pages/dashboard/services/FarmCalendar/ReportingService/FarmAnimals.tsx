@@ -11,7 +11,7 @@ import { describeDays, TO_DATE_NOTE } from "@utils/reportPrecheck";
 import { DateRangeIncomplete } from "@components/shared/DateRangeSelect/DateRangeSelect.types";
 import { useEffect, useState } from "react";
 import InsertDriveFileIcon from '@mui/icons-material/InsertDriveFile';
-import { Dayjs } from "dayjs";
+import dayjs, { Dayjs } from "dayjs";
 import { HeadCell } from "@components/shared/GenericSortableTable/GenericSortableTable.types";
 import { FarmAnimalModel } from "@models/FarmAnimalModel";
 import GenericSortableTable from "@components/shared/GenericSortableTable/GenericSortableTable";
@@ -137,15 +137,15 @@ const FarmAnimalsReportPage = () => {
             const formattedAnimals = responseFarmAnimals.map((a) => {
                 return {
                     id: a["@id"],
+                    name: a.name || '—',
                     // The list is already filtered to the selected parcel, so show its name.
                     parcel: session?.farm_parcel?.identifier ?? a.hasAgriParcel?.["@id"] ?? '—',
                     nationalID: a.nationalID,
                     species: a.species,
                     breed: a.breed,
                     animalGroup: a.isMemberOfAnimalGroup?.hasName ?? '—',
-                    entryDate: '—', // TODO: this field is absent in response
-                    leavingDate: '—', // TODO: this field is absent in response
-                    previousOwner: '—', // TODO: this field is absent in response
+                    // Farm Calendar keeps no entry date, leaving date or previous owner, so those columns are gone.
+                    born: a.birthdate && dayjs(a.birthdate).isValid() ? dayjs(a.birthdate).format('D MMM YYYY') : '—',
                 }
             })
             setAnimals(formattedAnimals);
@@ -186,25 +186,23 @@ const FarmAnimalsReportPage = () => {
 
     interface AnimalRow {
         id: string;
+        name: string;
         parcel: string;
         nationalID: string;
         species: string;
         breed: string;
         animalGroup: string;
-        entryDate: string;
-        leavingDate: string;
-        previousOwner: string;
+        born: string;
     }
 
     const parcelHeadCells: readonly HeadCell<AnimalRow>[] = [
-        { id: 'parcel', numeric: false, label: 'Parcel' },
+        { id: 'name', numeric: false, label: 'Name' },
         { id: 'nationalID', numeric: false, label: 'National ID' },
         { id: 'species', numeric: false, label: 'Species' },
         { id: 'breed', numeric: false, label: 'Breed' },
         { id: 'animalGroup', numeric: false, label: 'Animal group' },
-        { id: 'entryDate', numeric: false, label: 'Entry date' },
-        { id: 'leavingDate', numeric: false, label: 'Leaving date' },
-        { id: 'previousOwner', numeric: false, label: 'Previous Owner' },
+        { id: 'born', numeric: false, label: 'Born' },
+        { id: 'parcel', numeric: false, label: 'Parcel' },
     ];
 
     return (
@@ -255,7 +253,7 @@ const FarmAnimalsReportPage = () => {
                         setFromDate(null)
                         setToDate(null)
                         showDialog({
-                            title: `Report actions for ${animal.species}`,
+                            title: `Report for ${animal.name !== '—' ? animal.name : animal.species}`,
                             variant: 'empty',
                             children: <></>
                         });
