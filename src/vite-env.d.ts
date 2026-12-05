@@ -7,6 +7,8 @@ interface ImportMetaEnv {
     /** Optional demo account shown on the sign-in page (both must be set). */
     readonly VITE_DEMO_USERNAME?: string;
     readonly VITE_DEMO_PASSWORD?: string;
+    /** "true" hides sign-up (the sign-in page's register link and the /sign-up page). */
+    readonly VITE_DISABLE_SIGN_UP?: string;
   }
 
   interface ImportMeta {
@@ -21,5 +23,6 @@ interface ImportMetaEnv {
         VITE_MAPBOX_TOKEN?: string;
         VITE_DEMO_USERNAME?: string;
         VITE_DEMO_PASSWORD?: string;
+        VITE_DISABLE_SIGN_UP?: string;
     }
 }

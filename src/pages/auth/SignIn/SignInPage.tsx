@@ -1,5 +1,6 @@
 import { Box, Button, IconButton, InputAdornment, Link, TextField, Typography } from "@mui/material";
 import { safeRedirectPath } from "@utils/safeRedirect";
+import { SIGN_UP_ENABLED } from "@utils/signUp";
 import { useEffect, useState } from "react";
 
 import LoginIcon from '@mui/icons-material/Login';
@@ -159,11 +160,13 @@ const SignInPage = () => {
                             Sign In
                         </Button>
                     </Box>
-                    <Box display={"flex"}>
-                        <Link textAlign={"center"} href="/sign-up" underline="none">
-                            {'Don\'t have an account yet? Register for free'}
-                        </Link>
-                    </Box>
+                    {SIGN_UP_ENABLED && (
+                        <Box display={"flex"}>
+                            <Link textAlign={"center"} href="/sign-up" underline="none">
+                                {'Don\'t have an account yet? Register for free'}
+                            </Link>
+                        </Box>
+                    )}
                     {HAS_DEMO && (
                         <Box sx={{ marginBottom: 2 }}>
                             <Accordion>

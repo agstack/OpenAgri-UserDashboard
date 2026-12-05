@@ -4,6 +4,7 @@ import App from './App.tsx';
 import { createBrowserRouter, RouterProvider, useParams } from 'react-router';
 
 import Redirect from '@components/shared/Redirect/Redirect.tsx';
+import { SIGN_UP_ENABLED } from '@utils/signUp';
 import { NotFoundPage, RouteErrorPage } from '@pages/errors/ErrorPages.tsx';
 
 import { LocalizationProvider } from '@mui/x-date-pickers';
@@ -258,10 +259,15 @@ const router = createBrowserRouter([
             path: 'sign-in',
             lazy: page(() => import('@pages/auth/SignIn/SignInPage.tsx'))
           },
-          {
-            path: 'sign-up',
-            lazy: page(() => import('@pages/auth/SignUp/SignUpPage.tsx'))
-          },
+          SIGN_UP_ENABLED
+            ? {
+              path: 'sign-up',
+              lazy: page(() => import('@pages/auth/SignUp/SignUpPage.tsx'))
+            }
+            : {
+              path: 'sign-up',
+              element: <Redirect to='/sign-in' />
+            },
           {
             path: 'session-refresh',
             lazy: page(() => import('@pages/auth/TokenRefresh/TokenRefresh.tsx'))
