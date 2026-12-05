@@ -79,24 +79,29 @@ export default defineConfig({
         {
           urlPattern: ({ request }) =>
             request.method === 'GET' &&
-            (/\/proxy\/farmcalendar\/api\/v1\/(Farm|FarmParcels|FarmAnimals|AgriculturalMachines|Pesticides|Fertilizers)\//.test(request.url)
+            (/\/proxy\/farmcalendar\/api\/v1\/(Farm|FarmParcels|FarmAnimals|AgriculturalMachines|FarmCrops|Pesticides|Fertilizers)\//.test(request.url)
               || /\/me\/?(\?|$)/.test(request.url)),
+          // Online the network always comes first; the cache is the offline fallback ("Prepare for offline
+          // use" fills it), kept for OFFLINE_KEEP_DAYS (src/utils/prefetchOffline.ts) or until sign-out.
+          // The cache only answers when the network fails or is slower than networkTimeoutSeconds.
           handler: 'NetworkFirst',
           options: {
             cacheName: 'oa-user-semi',
-            networkTimeoutSeconds: 5,
-            expiration: { maxEntries: 100, maxAgeSeconds: 24 * 60 * 60 },
+            networkTimeoutSeconds: 10,
+            expiration: { maxEntries: 300, maxAgeSeconds: 7 * 24 * 60 * 60 },
           },
         },
         {
           urlPattern: ({ request }) =>
             request.method === 'GET' &&
             /\/proxy\/(farmcalendar\/api\/v1\/(FarmCalendarActivities|Observations|Alerts|CompostOperations|IrrigationOperations)\/|irrigation\/api\/v1\/(dataset|eto\/get-calculations)\/)/.test(request.url),
+          // As above: offline fallback for OFFLINE_KEEP_DAYS. One entry per parcel and month, so room for
+          // a year of every parcel on a large farm.
           handler: 'NetworkFirst',
           options: {
             cacheName: 'oa-user-live',
-            networkTimeoutSeconds: 3,
-            expiration: { maxEntries: 200, maxAgeSeconds: 60 * 60 },
+            networkTimeoutSeconds: 10,
+            expiration: { maxEntries: 1500, maxAgeSeconds: 7 * 24 * 60 * 60 },
           },
         },
         {
@@ -106,9 +111,9 @@ export default defineConfig({
           handler: 'NetworkFirst',
           options: {
             cacheName: 'oa-forecast-v2',
-            networkTimeoutSeconds: 5,
-            // long maxAge: cache is offline fallback only, online always refetches
-            expiration: { maxEntries: 50, maxAgeSeconds: 7 * 24 * 60 * 60 },
+            networkTimeoutSeconds: 10,
+            // long maxAge: cache is offline fallback only, online always refetches. Three forecasts per parcel.
+            expiration: { maxEntries: 300, maxAgeSeconds: 7 * 24 * 60 * 60 },
           },
         },
       ],

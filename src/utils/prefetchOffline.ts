@@ -1,4 +1,5 @@
 import dayjs from "dayjs";
+import { monthRanges, parcelMonthURL } from "@utils/calendarMonths";
 
 /**
  * Lists the offline pages read, downloaded whole. The fertiliser and pesticide catalogues are left
@@ -33,23 +34,11 @@ export const buildPrefetchURLs = (
     to: dayjs.Dayjs,
 ): string[] => {
     const urls = [...GLOBAL_ENDPOINTS];
-
-    const monthRanges: { from: string; to: string }[] = [];
-    let cursor = from.startOf('month');
-    const end = to.endOf('month');
-    while (cursor.isBefore(end) || cursor.isSame(end, 'month')) {
-        monthRanges.push({
-            from: cursor.startOf('month').format('YYYY-MM-DD'),
-            to: cursor.endOf('month').format('YYYY-MM-DD'),
-        });
-        cursor = cursor.add(1, 'month');
-    }
+    const months = monthRanges(from, to);
 
     for (const p of parcels) {
-        for (const range of monthRanges) {
-            urls.push(
-                `proxy/farmcalendar/api/v1/FarmCalendarActivities/?parcel=${p.id}&format=json&fromDate=${range.from}&toDate=${range.to}`,
-            );
+        for (const month of months) {
+            urls.push(parcelMonthURL(p.id, month));
         }
         urls.push(`proxy/farmcalendar/api/v1/FarmCrops/?format=json&parcel=${p.id}`);
         if (p.lat !== null && p.lon !== null) {
@@ -126,9 +115,37 @@ export const statusText = (status: number): string => {
     return `Status ${status}`;
 };
 
-export const DEFAULT_FROM_OFFSET_DAYS = 30;
-export const DEFAULT_TO_OFFSET_DAYS = 300;
+export const DEFAULT_FROM_OFFSET_DAYS = 90;
+export const DEFAULT_TO_OFFSET_DAYS = 90;
 export const MAX_RANGE_DAYS = 365;
+
+/**
+ * How long a prepared copy stays usable offline. Must match the offline caches' maxAgeSeconds in
+ * vite.config.ts (oa-user-semi, oa-user-live, oa-forecast-v2). Online, pages always fetch fresh data first.
+ */
+export const OFFLINE_KEEP_DAYS = 7;
+
+/** What was prepared last, shown when the window opens again; removed at sign-out with the cached data. */
+export const OFFLINE_PREPARED_KEY = 'oa-offline-prepared';
+
+export interface OfflinePrepared {
+    /** When it was prepared (ISO). */
+    at: string;
+    /** Usable offline until (ISO). */
+    until: string;
+    /** Parcel names, as shown in the window. */
+    parcels: string[];
+}
+
+/** The last preparation, while it is still usable. */
+export const readOfflinePrepared = (): OfflinePrepared | null => {
+    try {
+        const value = JSON.parse(localStorage.getItem(OFFLINE_PREPARED_KEY) ?? 'null');
+        return value && dayjs(value.until).isAfter(dayjs()) ? value as OfflinePrepared : null;
+    } catch {
+        return null;
+    }
+};
 
 export const defaultDateRange = () => ({
     from: dayjs().subtract(DEFAULT_FROM_OFFSET_DAYS, 'day'),

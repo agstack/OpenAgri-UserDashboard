@@ -12,6 +12,7 @@ import { useSession } from "@contexts/SessionContext";
 import ContentGuard from "@components/shared/ContentGuard/ContentGuard";
 import { FarmCalendarActivityTypeModel } from "@models/FarmCalendarActivityType";
 import { ServiceContextType } from "@layouts/services/FarmCalendarLayout";
+import { monthRanges, parcelMonthURL } from "@utils/calendarMonths";
 
 const FarmCalendarPage = () => {
     const theme = useTheme();
@@ -34,21 +35,12 @@ const FarmCalendarPage = () => {
         if (!dateRange.start || !dateRange.end || !session?.farm_parcel || !session.user.token) return;
         const parcelId = session.farm_parcel["@id"].split(':')[3];
         const apiUrl = (window as any).env?.VITE_API_URL ?? import.meta.env.VITE_API_URL;
-        const months: { from: string; to: string }[] = [];
-        let cursor = dayjs(dateRange.start).startOf('month');
-        const end = dayjs(dateRange.end).endOf('month');
-        while (cursor.isBefore(end) || cursor.isSame(end, 'month')) {
-            months.push({
-                from: cursor.startOf('month').format('YYYY-MM-DD'),
-                to: cursor.endOf('month').format('YYYY-MM-DD'),
-            });
-            cursor = cursor.add(1, 'month');
-        }
+        const months = monthRanges(dayjs(dateRange.start), dayjs(dateRange.end));
         setActivitiesError(null);
         setActivitiesLoading(true);
         try {
             const responses = await Promise.all(months.map(m =>
-                fetch(`${apiUrl}proxy/farmcalendar/api/v1/FarmCalendarActivities/?parcel=${parcelId}&format=json&fromDate=${m.from}&toDate=${m.to}`, {
+                fetch(`${apiUrl}${parcelMonthURL(parcelId, m)}`, {
                     headers: { Authorization: `Bearer ${session.user.token}` },
                 }).then(r => r.ok ? r.json() as Promise<FarmCalendarActivityModel[]> : Promise.reject(new Error(`HTTP ${r.status}`)))
             ));

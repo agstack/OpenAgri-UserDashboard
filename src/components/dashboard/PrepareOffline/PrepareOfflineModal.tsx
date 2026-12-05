@@ -7,6 +7,7 @@ import {
     Checkbox,
     Dialog,
     DialogActions,
+    Link,
     DialogContent,
     DialogTitle,
     FormControlLabel,
@@ -18,7 +19,8 @@ import {
     Typography,
 } from "@mui/material";
 import { DatePicker } from "@mui/x-date-pickers";
-import { Dayjs } from "dayjs";
+import dayjs, { Dayjs } from "dayjs";
+import { useNavigate } from "react-router-dom";
 import { jwtDecode } from "jwt-decode";
 import { useSession } from "@contexts/SessionContext";
 import useFetch from "@hooks/useFetch";
@@ -27,6 +29,10 @@ import {
     buildPrefetchURLs,
     defaultDateRange,
     MAX_RANGE_DAYS,
+    OFFLINE_KEEP_DAYS,
+    OFFLINE_PREPARED_KEY,
+    OfflinePrepared,
+    readOfflinePrepared,
     runPrefetch,
     statusText,
 } from "@utils/prefetchOffline";
@@ -41,6 +47,9 @@ const CONCURRENCY = 6;
 
 const PrepareOfflineModal: React.FC<PrepareOfflineModalProps> = ({ open, onClose }) => {
     const { session, setSession } = useSession();
+    const navigate = useNavigate();
+    // What was prepared last (still usable), shown at the top; read again each time the window opens.
+    const [prepared, setPrepared] = useState<OfflinePrepared | null>(null);
 
     const [from, setFrom] = useState<Dayjs | null>(defaultDateRange().from);
     const [to, setTo] = useState<Dayjs | null>(defaultDateRange().to);
@@ -59,6 +68,7 @@ const PrepareOfflineModal: React.FC<PrepareOfflineModalProps> = ({ open, onClose
 
     useEffect(() => {
         if (open) {
+            setPrepared(readOfflinePrepared());
             fetchParcels();
         }
     }, [open]);
@@ -152,6 +162,13 @@ const PrepareOfflineModal: React.FC<PrepareOfflineModalProps> = ({ open, onClose
         setDone(true);
         const failed = results.filter(r => !r.ok).length;
         setProgress({ done: results.length - failed, total: results.length });
+        const record: OfflinePrepared = {
+            at: dayjs().toISOString(),
+            until: dayjs().add(OFFLINE_KEEP_DAYS, 'day').toISOString(),
+            parcels: parcels.filter(p => selectedParcels.has(p["@id"].split(':').pop() ?? '')).map(p => p.identifier),
+        };
+        try { localStorage.setItem(OFFLINE_PREPARED_KEY, JSON.stringify(record)); } catch { /* storage unavailable */ }
+        setPrepared(record);
     };
 
     const retryFailed = async () => {
@@ -193,8 +210,25 @@ const PrepareOfflineModal: React.FC<PrepareOfflineModalProps> = ({ open, onClose
             <DialogContent>
                 <Stack spacing={2}>
                     <Typography variant="body2" color="text.secondary">
-                        Pick a date range and parcels. Data for the selected range will be cached so you can use the app offline.
+                        Saves the chosen parcels' calendar, crops and weather forecasts on this device, so the dashboard
+                        can still show them without internet: for {OFFLINE_KEEP_DAYS} days, or until you sign out. The parcel
+                        you're working on is ticked to start with.{' '}
+                        <Link
+                            component="button"
+                            type="button"
+                            variant="body2"
+                            sx={{ verticalAlign: 'baseline' }}
+                            onClick={() => { if (!running) { handleClose(); navigate('/help#offline'); } }}
+                        >
+                            How it works
+                        </Link>
                     </Typography>
+                    {prepared && !running && !done && (
+                        <Alert severity="info">
+                            Last prepared {dayjs(prepared.at).format('D MMM, HH:mm')} for {prepared.parcels.length === 1 ? prepared.parcels[0] : `${prepared.parcels.length} parcels`}:
+                            ready offline until {dayjs(prepared.until).format('D MMM')}.
+                        </Alert>
+                    )}
 
                     <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
                         <DatePicker
@@ -217,7 +251,7 @@ const PrepareOfflineModal: React.FC<PrepareOfflineModalProps> = ({ open, onClose
                     </Stack>
                     {rangeInvalid && (
                         <Alert severity="warning">
-                            Date range must be valid and span at most {MAX_RANGE_DAYS} days.
+                            Choose both dates, with To after From, at most {MAX_RANGE_DAYS} days apart.
                         </Alert>
                     )}
 
@@ -257,7 +291,7 @@ const PrepareOfflineModal: React.FC<PrepareOfflineModalProps> = ({ open, onClose
                         <Box>
                             <Stack direction="row" justifyContent="space-between" sx={{ mb: 0.5 }}>
                                 <Typography variant="body2">
-                                    {done ? 'Done' : 'Caching...'}
+                                    {done ? 'Saved' : 'Saving…'}
                                 </Typography>
                                 <Typography variant="body2" color="text.secondary">
                                     {progress.done} / {progress.total}
@@ -267,10 +301,18 @@ const PrepareOfflineModal: React.FC<PrepareOfflineModalProps> = ({ open, onClose
                         </Box>
                     )}
 
+                    {done && prepared && (
+                        <Alert severity={failures.length ? 'warning' : 'success'}>
+                            {failures.length
+                                ? `Ready offline until ${dayjs(prepared.until).format('D MMM')}, except the ${failures.length} items below that couldn't be saved. Try them again while you still have internet.`
+                                : `Ready offline until ${dayjs(prepared.until).format('D MMM')}.`}
+                        </Alert>
+                    )}
+
                     {failures.length > 0 && (
                         <Box>
                             <Typography variant="subtitle2" color="error" gutterBottom>
-                                Failed endpoints ({failures.length})
+                                Not saved ({failures.length})
                             </Typography>
                             <List dense sx={{ maxHeight: 150, overflow: 'auto', border: 1, borderColor: 'divider', borderRadius: 1 }}>
                                 {failures.map((f, i) => (

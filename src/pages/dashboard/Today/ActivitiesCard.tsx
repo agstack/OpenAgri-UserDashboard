@@ -9,6 +9,7 @@ import { FarmCalendarActivityModel } from "@models/FarmCalendarActivity";
 import { FarmCalendarActivityTypeModel } from "@models/FarmCalendarActivityType";
 import LoadError from "@components/shared/LoadError/LoadError";
 import TodayCard from "./TodayCard";
+import { monthRanges, parcelMonthURL } from "@utils/calendarMonths";
 
 const DAYS = 14;
 const SHOWN = 5;
@@ -21,13 +22,23 @@ const whenLabel = (start: dayjs.Dayjs) => {
 /** What is planned for the next two weeks on this parcel, and a quick way to log something. */
 const ActivitiesCard = ({ parcelId, canAdd }: { parcelId: string; canAdd: boolean }) => {
     const navigate = useNavigate();
-    const from = dayjs().format('YYYY-MM-DD');
-    const to = dayjs().add(DAYS, 'day').format('YYYY-MM-DD');
-
-    const { fetchData, loading, response, error } = useFetch<FarmCalendarActivityModel[]>(
-        `proxy/farmcalendar/api/v1/FarmCalendarActivities/?parcel=${parcelId}&format=json&fromDate=${from}&toDate=${to}`,
-        { method: 'GET' },
-    );
+    // Whole months, asked for exactly as the calendar and "Prepare for offline use" do, so a month saved
+    // for offline use also fills this card. The next two weeks span at most two months.
+    const months = monthRanges(dayjs(), dayjs().add(DAYS, 'day'));
+    const thisMonth = useFetch<FarmCalendarActivityModel[]>(parcelMonthURL(parcelId, months[0]), { method: 'GET' });
+    const nextMonth = useFetch<FarmCalendarActivityModel[]>(parcelMonthURL(parcelId, months[months.length - 1]), { method: 'GET' });
+    const fetchData = () => {
+        thisMonth.fetchData();
+        if (months.length > 1) nextMonth.fetchData();
+    };
+    const loading = thisMonth.loading || nextMonth.loading;
+    const error = thisMonth.error ?? (months.length > 1 ? nextMonth.error : null);
+    const response = useMemo(() => {
+        if (!thisMonth.response || (months.length > 1 && !nextMonth.response)) return null;
+        const all = [...thisMonth.response, ...(months.length > 1 ? nextMonth.response ?? [] : [])];
+        const seen = new Set<string>();
+        return all.filter((activity) => !seen.has(activity['@id']) && seen.add(activity['@id']));
+    }, [thisMonth.response, nextMonth.response, months.length]);
     const { fetchData: fetchTypes, response: types } = useFetch<FarmCalendarActivityTypeModel[]>(
         'proxy/farmcalendar/api/v1/FarmCalendarActivityTypes/?format=json',
         { method: 'GET' },
@@ -44,7 +55,7 @@ const ActivitiesCard = ({ parcelId, canAdd }: { parcelId: string; canAdd: boolea
 
     const upcoming = useMemo(() => (Array.isArray(response) ? response : [])
         .map((activity) => ({ activity, start: dayjs(activity.hasStartDatetime) }))
-        .filter(({ start }) => start.isValid() && !start.isBefore(dayjs(), 'day'))
+        .filter(({ start }) => start.isValid() && !start.isBefore(dayjs(), 'day') && !start.isAfter(dayjs().add(DAYS, 'day'), 'day'))
         .sort((a, b) => a.start.valueOf() - b.start.valueOf()), [response]);
 
     return (
