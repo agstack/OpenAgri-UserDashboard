@@ -18,6 +18,7 @@ import useFetch from '@hooks/useFetch';
 import useSnackbar from '@hooks/useSnackbar';
 import { clearUserCaches } from '@utils/pwaCache';
 import { HttpError } from '@utils/httpError';
+import { publishNotice, removeNotice } from '@utils/notices';
 
 export type DashboardContextType = {
   setPageTitle: (title: string | undefined) => void;
@@ -49,6 +50,12 @@ export default function DashLayout() {
 
   useEffect(() => {
     if (session && response) {
+      // A message from the person running the installation (maintenance, say), for everyone signed in.
+      if (response.notice) {
+        publishNotice({ id: 'operator', kind: 'info', title: 'Message from the operator', text: String(response.notice) });
+      } else {
+        removeNotice('operator');
+      }
       setSession(prevSession => {
         if (prevSession) {
           return {
