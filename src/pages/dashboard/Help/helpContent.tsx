@@ -44,7 +44,7 @@ export const HELP_SECTIONS: HelpSection[] = [
         terms: [
             { term: 'Farm', text: 'A farm and its details. Each farm has one or more parcels.' },
             { term: 'Parcel', text: 'A field, orchard, vineyard, pasture or farmyard, drawn on the map. Its location is what the weather forecasts and risk calculations use.' },
-            { term: 'Menu', text: 'Daily work comes first (Today, Calendar, My farm, Weather, Water, Crop protection, Reports); one-off setup is under Settings. On a phone, the bar at the bottom holds the main pages and "More" opens the rest.' },
+            { term: 'Menu', text: 'Daily work comes first (Today, Calendar, My farm, Weather, Irrigation, Crop protection, Reports); one-off setup is under Settings. On a phone, the bar at the bottom holds the main pages and "More" opens the rest.' },
         ],
         notes: [
             'Dates are written day/month/year: 01/03/2026 is 1 March 2026.',
@@ -62,7 +62,7 @@ export const HELP_SECTIONS: HelpSection[] = [
             { term: 'Spraying', text: 'Whether conditions are good for spraying now, and the next good moment in the coming 3 days.' },
             { term: 'Disease and pest risk', text: 'The worst risk for each disease or pest over the next 7 days. Only Moderate or worse is listed (at most 3); with none, it says "Low risk this week".' },
             { term: 'Coming up', text: 'Work planned in the calendar for the next two weeks, with a button to log something you did.' },
-            { term: 'Water use', text: 'How much water a short, well-watered lawn would have lost at this spot over the last 7 days (ETo, see Water). Your crop can use more or less; check rain and soil moisture before irrigating.' },
+            { term: 'Water use', text: 'How much water a short, well-watered lawn would have lost at this spot over the last 7 days (ETo, see Irrigation). Your crop can use more or less; check rain and soil moisture before irrigating.' },
         ],
         notes: [
             'Weather and spraying need the parcel to have a location. Without one, the card says how to add it under My farm › Parcels.',
@@ -75,7 +75,7 @@ export const HELP_SECTIONS: HelpSection[] = [
         icon: <CalendarMonthIcon />,
         intro: 'Everything done or planned on the parcel, coloured by kind of work. "Log activity" asks "What did you do?" and shows the right form for it.',
         terms: [
-            { term: 'Activity type', text: 'The kind of record: spraying, fertilising, irrigation, harvest, an observation, and so on. Types are grouped: field work, crop season, crop observations, animals, compost, and the farm\'s own types.' },
+            { term: 'Activity type', text: 'The kind of record: spraying, fertilising, irrigation, harvest, an observation, and so on. Types are grouped: field work, crop season, crop observations, livestock, compost, and the farm\'s own types.' },
             { term: 'Activity, observation, alert', text: 'An activity is work done or planned; an observation is something seen or measured; an alert is a warning.' },
             { term: 'Planned work', text: 'Anything dated in the future. The next two weeks of it also show on Today, under "Coming up".' },
             { term: 'Season', text: 'The growing season a record belongs to, for example 2026, or 2026/2027 for a crop that grows over winter.' },
@@ -130,7 +130,7 @@ export const HELP_SECTIONS: HelpSection[] = [
     },
     {
         id: 'water',
-        title: 'Water',
+        title: 'Irrigation',
         icon: <WaterDropIcon />,
         intro: 'How much water the crop is using, and how wet the soil is according to your soil moisture sensors.',
         terms: [
@@ -154,11 +154,12 @@ export const HELP_SECTIONS: HelpSection[] = [
         id: 'crop-protection',
         title: 'Crop protection',
         icon: <HealthAndSafetyIcon />,
-        intro: 'Which diseases and pests the coming weather favours on your crops, and how far a pest has developed.',
+        intro: 'Which diseases and pests the weather favours on your crops, coming or past, and how far a pest has developed.',
         terms: [
             { term: 'Risk level', text: 'Each day gets a score from 0 to 100 for each disease or pest: Low (below 30), Moderate (30–64), High (65–87) or Critical (88 and above).' },
             { term: 'How risk is worked out', text: 'Every disease and pest has weather it likes: a range of temperature and humidity, and an amount of rain. The forecast for the parcel (up to 14 days ahead) is compared with those conditions; the closer the match, the higher the score. For fungi and bacteria the last week counts, for insects the day itself.' },
-            { term: 'Out of season', text: "The pest or disease isn't active at this point of the year, judged from the warmth built up so far, so it gets no risk score." },
+            { term: 'Out of season', text: "The pest or disease isn't active at this point of the year, judged from the warmth built up since 1 January (recorded weather, then the forecast) against a normal year's total, so it gets no risk score." },
+            { term: 'Past period', text: 'Disease and pest risk can also look back: choose "Past period" and the dates (up to 92 days, ending yesterday) to see which risks the recorded weather favoured, for example over the last two weeks.' },
             { term: 'Risk model', text: 'The conditions a disease or pest likes, per crop. The built-in models cover 21 crops; Settings › Risk models lists and edits them.' },
             { term: 'Degree days', text: 'A measure of the warmth a pest has had: for each day, the degrees above its base temperature, added up. Pests develop from stage to stage as degree days build up, more or less regardless of the calendar.' },
             { term: 'Base temperature', text: "The temperature below which the pest doesn't develop at all." },
@@ -180,7 +181,7 @@ export const HELP_SECTIONS: HelpSection[] = [
             { term: 'Field notebook', text: 'Everything done on the parcel in date order: pest treatments, fertilisation, irrigation, and crop observations, with the farm and parcel details. Leave both dates empty for every record up to today; you can attach a quality certificate.' },
             { term: 'Irrigation report', text: 'The irrigations in a date range, or click one irrigation in the calendar for its own report.' },
             { term: 'Compost report', text: 'One compost pile from start to end: materials, turnings, watering and temperatures. Click the pile in the calendar; dates are optional.' },
-            { term: 'Animals report', text: "The herd on the parcel over a date range (animals, visits and treatments, milk recordings with a yield chart), or click one animal for her own record." },
+            { term: 'Livestock report', text: "The herd on the parcel over a date range (animals, visits and treatments, milk recordings with a yield chart), or click one animal for her own record." },
         ],
         notes: [
             'Records on the From and To dates are included. If there is nothing to report for the dates, the field notebook and the irrigation report say so instead of making an empty PDF.',

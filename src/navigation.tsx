@@ -61,7 +61,7 @@ export const MENU: MenuEntry[] = [
             { title: 'Farms', segment: 'farm-locations/farms', icon: <FenceIcon />, service: 'FC', detailPrefixes: ['/farm-locations/farm'] },
             { title: 'Parcels', segment: 'farm-locations/farm-parcels', icon: <MapIcon />, service: 'FC', detailPrefixes: ['/farm-locations/farm-parcel'] },
             { title: 'Crops', segment: 'farm-crops', icon: <GrassIcon />, service: 'FC' },
-            { title: 'Animals', segment: 'farm-animals', icon: <PetsIcon />, service: 'FC' },
+            { title: 'Livestock', segment: 'farm-animals', icon: <PetsIcon />, service: 'FC' },
             { title: 'Machinery', segment: 'agricultural-machines', icon: <AgricultureIcon />, service: 'FC' },
             { title: 'Fertilisers', segment: 'fertilizers', icon: <YardIcon />, service: 'FC' },
             { title: 'Pesticides', segment: 'pesticides', icon: <SanitizerIcon />, service: 'FC' },
@@ -69,7 +69,7 @@ export const MENU: MenuEntry[] = [
     },
     { title: 'Weather', segment: 'weather-data', icon: <CloudIcon />, service: 'WD' },
     {
-        title: 'Water', icon: <WaterDropIcon />, service: 'IRM', children: [
+        title: 'Irrigation', icon: <WaterDropIcon />, service: 'IRM', children: [
             { title: 'Crop water need', segment: 'eto-calculator', icon: <OpacityIcon />, service: 'IRM' },
             { title: 'Soil moisture', segment: 'soil-moisture-analysis', icon: <SensorsIcon />, service: 'IRM' },
             { title: 'Upload soil readings', segment: 'upload-dataset', icon: <UploadFileIcon />, service: 'IRM', needsAdd: true },
@@ -86,7 +86,7 @@ export const MENU: MenuEntry[] = [
             { title: 'Field notebook', segment: 'field-notebook', icon: <MenuBookIcon />, service: 'RP' },
             { title: 'Irrigation', segment: 'irrigation-operations', icon: <WaterDropIcon />, service: 'RP' },
             { title: 'Compost', segment: 'compost-operations', icon: <CompostIcon />, service: 'RP' },
-            { title: 'Animals', segment: 'farm-animals', icon: <PetsIcon />, service: 'RP' },
+            { title: 'Livestock', segment: 'farm-animals', icon: <PetsIcon />, service: 'RP' },
         ],
     },
     {

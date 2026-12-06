@@ -2,8 +2,9 @@ import ContentGuard from "@components/shared/ContentGuard/ContentGuard";
 import GenericSelect from "@components/shared/GenericSelect/GenericSelect";
 import { useSession } from "@contexts/SessionContext";
 import useFetch from "@hooks/useFetch";
-import { Box, Button, Card, CardContent, FormControlLabel, lighten, Skeleton, Stack, Switch, TextField, Typography, useTheme } from "@mui/material";
-import dayjs from "dayjs";
+import { Alert, Box, Button, Card, CardContent, FormControlLabel, lighten, Skeleton, Stack, Switch, TextField, ToggleButton, ToggleButtonGroup, Typography, useTheme } from "@mui/material";
+import { DatePicker } from "@mui/x-date-pickers";
+import dayjs, { Dayjs } from "dayjs";
 import RiskByDayTable from "@components/charts/RiskByDayTable";
 import LoadError from "@components/shared/LoadError/LoadError";
 import { useEffect, useState } from "react";
@@ -16,6 +17,22 @@ import { isElevated } from "@utils/riskClasses";
 const MIN_DAYS_AHEAD = 1;
 const MAX_DAYS_AHEAD = 14;
 const DEFAULT_DAYS_AHEAD = 7;
+/** Past period: at most this many days (both ends counted), ending yesterday at the latest; as the service allows. */
+const MAX_PAST_DAYS = 92;
+const DEFAULT_PAST_DAYS = 14;
+
+type Period = 'ahead' | 'past';
+
+/** Why a past period can't be asked for, or null. */
+const pastProblem = (from: Dayjs | null, to: Dayjs | null): string | null => {
+    const yesterday = dayjs().subtract(1, 'day').startOf('day');
+    if (!from || !to || !from.isValid() || !to.isValid()) return 'Choose both dates.';
+    if (to.isAfter(yesterday, 'day')) return 'The period must end yesterday at the latest; for today and the days ahead, choose "Coming days".';
+    if (from.isAfter(to, 'day')) return 'From must be on or before To.';
+    const days = to.diff(from, 'day') + 1;
+    if (days > MAX_PAST_DAYS) return `Choose at most ${MAX_PAST_DAYS} days; this is ${days}.`;
+    return null;
+};
 
 interface ThreatSeries {
     threatModelId: string;
@@ -43,6 +60,11 @@ const RiskForecastPage = () => {
 
     const [selectedThreatModelIds, setSelectedThreatModelIds] = useState<string[]>([]);
     const [daysAhead, setDaysAhead] = useState<number>(DEFAULT_DAYS_AHEAD);
+    // Coming days (forecast) or a past period (recorded weather), e.g. the last two weeks.
+    const [period, setPeriod] = useState<Period>('ahead');
+    const [pastFrom, setPastFrom] = useState<Dayjs | null>(dayjs().subtract(DEFAULT_PAST_DAYS, 'day'));
+    const [pastTo, setPastTo] = useState<Dayjs | null>(dayjs().subtract(1, 'day'));
+    const pastError = pastProblem(pastFrom, pastTo);
     const [scaleToMax, setScaleToMax] = useState<boolean>(false);
     const [showScores, setShowScores] = useState<boolean>(false);
 
@@ -71,10 +93,17 @@ const RiskForecastPage = () => {
         { method: 'GET' }
     );
 
-    const { fetchData: fetchForecast, response: forecastResponse, error: forecastError, loading: forecastLoading } = useFetch<FuzzyRiskForecastResponse>(
+    const ahead = useFetch<FuzzyRiskForecastResponse>(
         'proxy/pdm/api/v1/fuzzy-risk/fc/forecast/?format=json',
         { method: 'POST' }
     );
+    // The same risk from the weather recorded over a past period; stores nothing, so view-only accounts may use it.
+    const past = useFetch<FuzzyRiskForecastResponse>(
+        'proxy/pdm/api/v1/fuzzy-risk/fc/historical/?format=json',
+        { method: 'POST' }
+    );
+    const active = period === 'ahead' ? ahead : past;
+    const { response: forecastResponse, error: forecastError, loading: forecastLoading } = active;
 
     useEffect(() => {
         fetchThreatModels();
@@ -88,17 +117,19 @@ const RiskForecastPage = () => {
 
     const handleDisplayForecast = () => {
         if (!parcelId) return;
-        fetchForecast({
-            body: {
-                parcel_id: parcelId,
-                days_ahead: daysAhead,
-                ...(selectedThreatModelIds.length > 0 ? { threat_model_ids: selectedThreatModelIds } : {}),
-            },
-        });
+        const threats = selectedThreatModelIds.length > 0 ? { threat_model_ids: selectedThreatModelIds } : {};
+        if (period === 'ahead') {
+            ahead.fetchData({ body: { parcel_id: parcelId, days_ahead: daysAhead, ...threats } });
+        } else if (!pastError && pastFrom && pastTo) {
+            past.fetchData({ body: { parcel_id: parcelId, from_date: pastFrom.format('YYYY-MM-DD'), to_date: pastTo.format('YYYY-MM-DD'), ...threats } });
+        }
     };
 
     useEffect(() => {
-        if (!Array.isArray(forecastResponse)) return;
+        if (!Array.isArray(forecastResponse)) {
+            setChartData(null);
+            return;
+        }
 
         const dateSet = new Set<string>();
         const byThreatId = new Map<string, Map<string, number>>();
@@ -160,21 +191,58 @@ const RiskForecastPage = () => {
                     {selectionHint && (
                         <Typography variant="body2" color="text.secondary" sx={{ mt: -1 }}>{selectionHint}</Typography>
                     )}
-                    <TextField
-                        type='number'
-                        label='Days ahead'
-                        value={daysAhead}
-                        onChange={(e) => handleDaysAheadChange(e.target.value)}
-                        slotProps={{ htmlInput: { min: MIN_DAYS_AHEAD, max: MAX_DAYS_AHEAD } }}
-                        helperText={`Between ${MIN_DAYS_AHEAD} and ${MAX_DAYS_AHEAD} days`}
-                    />
+                    <ToggleButtonGroup
+                        exclusive
+                        size="small"
+                        color="primary"
+                        value={period}
+                        onChange={(_, value: Period | null) => { if (value) setPeriod(value); }}
+                        aria-label="Period"
+                    >
+                        <ToggleButton value="ahead">Coming days</ToggleButton>
+                        <ToggleButton value="past">Past period</ToggleButton>
+                    </ToggleButtonGroup>
+                    {period === 'ahead' ? (
+                        <TextField
+                            type='number'
+                            label='Days ahead'
+                            value={daysAhead}
+                            onChange={(e) => handleDaysAheadChange(e.target.value)}
+                            slotProps={{ htmlInput: { min: MIN_DAYS_AHEAD, max: MAX_DAYS_AHEAD } }}
+                            helperText={`Between ${MIN_DAYS_AHEAD} and ${MAX_DAYS_AHEAD} days`}
+                        />
+                    ) : (
+                        <Stack spacing={1}>
+                            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+                                <DatePicker
+                                    label="From"
+                                    value={pastFrom}
+                                    onChange={setPastFrom}
+                                    disableFuture
+                                    slotProps={{ textField: { fullWidth: true } }}
+                                />
+                                <DatePicker
+                                    label="To"
+                                    value={pastTo}
+                                    onChange={setPastTo}
+                                    maxDate={dayjs().subtract(1, 'day')}
+                                    slotProps={{ textField: { fullWidth: true } }}
+                                />
+                            </Stack>
+                            {pastError
+                                ? <Alert severity="warning">{pastError}</Alert>
+                                : <Typography variant="body2" color="text.secondary">
+                                    The risk the recorded weather brought each day, e.g. over the last two weeks. Up to {MAX_PAST_DAYS} days, ending yesterday at the latest.
+                                </Typography>}
+                        </Stack>
+                    )}
                     <Box>
                         <Button
                             onClick={handleDisplayForecast}
                             variant="contained"
-                            disabled={!session?.farm_parcel || forecastLoading}
+                            disabled={!session?.farm_parcel || forecastLoading || (period === 'past' && !!pastError)}
                         >
-                            Show risk forecast
+                            {period === 'ahead' ? 'Show risk forecast' : 'Show past risk'}
                         </Button>
                     </Box>
                     {forecastLoading && <Skeleton variant="rectangular" height={300} />}
@@ -185,7 +253,9 @@ const RiskForecastPage = () => {
                                     <div>
                                         <Typography variant="h6" component="h2">Risk by day</Typography>
                                         <Typography variant="body2" color="text.secondary">
-                                            Levels as calculated by the pest and disease service for the chosen parcel. Most serious first.
+                                            {period === 'ahead'
+                                                ? 'Levels as calculated by the pest and disease service for the chosen parcel. Most serious first.'
+                                                : `Levels from the weather recorded at the chosen parcel, ${pastFrom?.format('D MMM')} to ${pastTo?.format('D MMM YYYY')}, as calculated by the pest and disease service. Most serious first.`}
                                         </Typography>
                                     </div>
                                     <RiskByDayTable rows={forecastResponse} />
@@ -264,10 +334,10 @@ const RiskForecastPage = () => {
                         );
                     })()}
                     {!forecastLoading && !forecastError && chartData && chartData.series.length === 0 && (
-                        <Typography color="text.secondary">No risk forecast is available for these choices. Try other risks or more days.</Typography>
+                        <Typography color="text.secondary">{period === 'ahead' ? 'No risk forecast is available for these choices. Try other risks or more days.' : 'No risk is available for this period. Try other risks or another period.'}</Typography>
                     )}
                     {!forecastLoading && forecastError && (
-                        <LoadError what="the risk forecast" error={forecastError} onRetry={handleDisplayForecast} />
+                        <LoadError what={period === 'ahead' ? 'the risk forecast' : 'the past risk'} error={forecastError} onRetry={handleDisplayForecast} />
                     )}
                 </Box>
             </ContentGuard>

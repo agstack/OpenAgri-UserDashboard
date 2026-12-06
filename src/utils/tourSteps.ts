@@ -23,17 +23,17 @@ export interface TourStep {
 const ABOUT: Record<string, string> = {
     Today: "Your home page: today's weather, spraying conditions, risks and planned work for the chosen parcel, at a glance.",
     Calendar: 'Plan and record the work on your parcels, such as spraying, fertilising, irrigation and harvest, and note what you see in the field.',
-    'My farm': 'Your farms and parcels, with their boundaries on the map, and the crops, animals, machinery, fertilisers and pesticides on them.',
+    'My farm': 'Your farms and parcels, with their boundaries on the map, and the crops, livestock, machinery, fertilisers and pesticides on them.',
     Weather: 'The forecast for your parcel, the best hours to spray, and when drones can fly.',
-    Water: 'How much water your crops need, and what your soil moisture readings show.',
+    Irrigation: 'How much water your crops need, and what your soil moisture readings show.',
     'Crop protection': 'The risk of diseases and pests on your parcel, and how far pests have developed.',
-    Reports: 'Reports to download and print, such as your field notebook and records of irrigation, compost and animals.',
+    Reports: 'Reports to download and print, such as your field notebook and records of irrigation, compost and livestock.',
     Settings: "One-off setup, such as your own activity types, soil types, pests and risk models. Most days you won't need it.",
 };
 
 /** The same, in a few words, for the parts that share one step. */
 const IN_SHORT: Record<string, string> = {
-    Water: 'what your crops need, and soil moisture',
+    Irrigation: 'what your crops need, and soil moisture',
     'Crop protection': 'disease and pest risk',
     Reports: 'records to download and print',
     Settings: "one-off setup you won't need most days",

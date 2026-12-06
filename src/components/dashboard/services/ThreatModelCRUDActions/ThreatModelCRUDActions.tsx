@@ -33,7 +33,7 @@ const BIO_PARAM_FIELDS: { key: keyof BioParams; label: string; hint: string }[] 
     { key: 'min_streak', label: 'Min streak', hint: 'Days in a row the right humid weather must last; shorter spells score lower.' },
     { key: 'pheno_frac_lo', label: 'Pheno frac lo', hint: "Start of the active season, as a share (0–1) of a year's degree days." },
     { key: 'pheno_frac_hi', label: 'Pheno frac hi', hint: "End of the active season, as a share (0–1) of a year's degree days." },
-    { key: 'pheno_frac_ref_gdd5', label: 'Pheno frac ref GDD5', hint: 'A typical year\'s degree days above 5 °C, which the season shares refer to.' },
+    { key: 'pheno_frac_ref_gdd5', label: 'Pheno frac ref GDD5', hint: 'A typical year\'s degree days above 5 °C; for reference: the score uses last year\'s recorded total.' },
     { key: 'pheno_lo', label: 'Pheno lo', hint: 'Start of the active season in degree days (instead of a share).' },
     { key: 'pheno_hi', label: 'Pheno hi', hint: 'End of the active season in degree days (instead of a share).' },
     { key: 'min_wetness_hours_critical', label: 'Min wetness hours critical', hint: 'Hours of wet leaves needed before the risk can be Critical.' },
