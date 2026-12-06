@@ -195,8 +195,8 @@ export const HELP_SECTIONS: HelpSection[] = [
         icon: <NotificationsNoneOutlinedIcon />,
         intro: 'The bell in the top bar collects things worth knowing that belong to no single page: a service that is not answering, a new version of the dashboard, or that you are offline. The number on it counts what you have not looked at yet.',
         notes: [
-            'A notice about a service disappears by itself when the service answers again. The cross removes a notice for the rest of your session.',
-            'Administrators of the installation also see why a service fails and what to set; everyone else sees only that it is unavailable for the moment.',
+            'A notice about a service disappears by itself when the service answers again. The cross hides it, but it comes back if the service fails again; other notices stay away for the rest of your session.',
+            'Administrators of the installation also see why a service fails and what to set, and get amber hints about optional settings (such as satellite pictures); everyone else sees only that a service is unavailable for the moment.',
         ],
     },
     {

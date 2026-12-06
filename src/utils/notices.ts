@@ -6,7 +6,7 @@ import { useSyncExternalStore } from "react";
  * (AppUpdateNotice) and the connection (watchConnection). Each has a fixed id, so a repeat replaces the
  * earlier notice instead of adding to the list, and a problem removes itself when it is over.
  */
-export type NoticeKind = 'problem' | 'update' | 'offline' | 'info';
+export type NoticeKind = 'problem' | 'hint' | 'update' | 'offline' | 'info';
 
 export interface NoticeAction {
     label: string;
@@ -76,10 +76,17 @@ export const removeNotice = (id: string): void => {
     }
 };
 
-/** Closed by the person: stays away for the rest of the session, unless the matter ends and starts again. */
+/**
+ * Closed by the person. A problem is only hidden: it comes back if the service fails again, because the
+ * cards keep pointing at the bell while it lasts. Anything else stays away for the rest of the session,
+ * unless the matter ends and starts again.
+ */
 export const dismissNotice = (id: string): void => {
-    dismissed.add(id);
-    saveDismissed();
+    const notice = notices.find((n) => n.id === id);
+    if (notice && notice.kind !== 'problem') {
+        dismissed.add(id);
+        saveDismissed();
+    }
     notices = notices.filter((n) => n.id !== id);
     emit();
 };
@@ -156,3 +163,8 @@ export const watchConnection = (): (() => void) => {
         window.removeEventListener('offline', update);
     };
 };
+
+// ------------------------------------------------------------------------------------ optional settings
+/** Good to have, not needed: for the person running the installation (platform admins), shown in amber. */
+export const publishSetupHint = (id: string, title: string, text: string): void =>
+    publishNotice({ id: `hint:${id}`, kind: 'hint', title, text });

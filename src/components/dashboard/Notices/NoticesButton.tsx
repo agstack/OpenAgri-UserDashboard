@@ -5,13 +5,16 @@ import ErrorOutlineIcon from '@mui/icons-material/ErrorOutline';
 import SystemUpdateAltIcon from '@mui/icons-material/SystemUpdateAlt';
 import CloudOffIcon from '@mui/icons-material/CloudOff';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
+import TipsAndUpdatesOutlinedIcon from '@mui/icons-material/TipsAndUpdatesOutlined';
 import CloseIcon from '@mui/icons-material/Close';
 import { ReactNode, useEffect, useState } from "react";
 import { useSession } from "@contexts/SessionContext";
-import { dismissNotice, markAllRead, Notice, NoticeKind, useNotices, watchConnection } from "@utils/notices";
+import { dismissNotice, markAllRead, Notice, NoticeKind, publishSetupHint, useNotices, watchConnection } from "@utils/notices";
+import { mapboxToken } from "@utils/mapBackground";
 
 const ICONS: Record<NoticeKind, ReactNode> = {
     problem: <ErrorOutlineIcon color="error" fontSize="small" />,
+    hint: <TipsAndUpdatesOutlinedIcon color="warning" fontSize="small" />,
     update: <SystemUpdateAltIcon color="info" fontSize="small" />,
     offline: <CloudOffIcon color="warning" fontSize="small" />,
     info: <InfoOutlinedIcon color="info" fontSize="small" />,
@@ -32,6 +35,16 @@ const NoticesButton = () => {
     const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
 
     useEffect(() => watchConnection(), []);
+
+    // Optional settings the person running the installation may want: hints for platform admins only.
+    useEffect(() => {
+        if (!isAdmin) return;
+        if (!mapboxToken()) {
+            publishSetupHint('mapbox', 'Satellite pictures are off',
+                'No Mapbox token is set, so parcel maps show the street map only. Good to have, not needed: set MAPBOX_TOKEN '
+                + '(a free public token from mapbox.com) and people can switch to satellite pictures of their parcels.');
+        }
+    }, [isAdmin]);
 
     const unread = notices.filter((n) => !n.read).length;
     const open = (event: React.MouseEvent<HTMLElement>) => {
