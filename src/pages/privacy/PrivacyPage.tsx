@@ -70,12 +70,14 @@ const PrivacyPage = () => {
 
             <Section title="Who else receives data">
                 <Typography gutterBottom>
-                    If you switch a map to the <strong>satellite view</strong>, your browser loads the images from
-                    {' '}<strong>Mapbox</strong> (USA), which receives your internet address and the map area shown. Mapbox is
-                    certified under the EU-U.S. Data Privacy Framework, and its terms include the European Commission's
-                    standard contractual clauses. The street map (OpenStreetMap) avoids this.
+                    Maps load their background pictures straight from outside services, which receive your internet
+                    address and the map area shown:
                 </Typography>
-                <Typography>
+                <Bullets items={[
+                    <>The <strong>street map</strong> comes from <strong>OpenStreetMap</strong> (OpenStreetMap Foundation, United Kingdom; the EU recognises the UK as protecting personal data adequately).</>,
+                    <><strong>Satellite pictures</strong>, both the satellite map view and the small pictures of each parcel in the parcel chooser, come from <strong>Mapbox</strong> (USA). Mapbox is certified under the EU-U.S. Data Privacy Framework, and its terms include the European Commission's standard contractual clauses.</>,
+                ]} />
+                <Typography sx={{ mt: 1 }}>
                     Weather and elevation services (Open-Meteo, OpenWeatherMap, opentopodata.org) receive only the
                     locations of the example parcels, not information about you. No data is sold or used for advertising.
                 </Typography>
