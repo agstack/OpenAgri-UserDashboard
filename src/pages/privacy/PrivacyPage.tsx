@@ -43,6 +43,10 @@ const PrivacyPage = () => {
                 <Typography variant="h4" component="h1">Privacy notice</Typography>
                 <Typography color="text.secondary">OpenAgri FMIS demo, fmis.horizon-openagri.eu</Typography>
             </div>
+            <Typography>
+                <strong>This notice covers only this demo website.</strong> OpenAgri's software is open source: if you
+                install it yourself, you are responsible for the data in your own installation.
+            </Typography>
             <Alert severity="warning">
                 <strong>Draft for review by the OpenAgri partners.</strong> The highlighted details are still to be
                 completed; please send corrections and suggestions to the OpenAgri work package 2 team.
