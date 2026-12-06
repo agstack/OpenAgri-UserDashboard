@@ -273,6 +273,11 @@ const router = createBrowserRouter([
               element: <Redirect to='/sign-in' />
             },
           {
+            // Public: readable without signing in (shown where VITE_EVALUATION_NOTICE is on).
+            path: 'privacy',
+            lazy: page(() => import('@pages/privacy/PrivacyPage.tsx'))
+          },
+          {
             path: 'session-refresh',
             lazy: page(() => import('@pages/auth/TokenRefresh/TokenRefresh.tsx'))
           }

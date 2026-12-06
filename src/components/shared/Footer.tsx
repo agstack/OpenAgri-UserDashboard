@@ -1,5 +1,6 @@
 import { Box, Typography, Container, Link } from '@mui/material';
-import { AGSTACK_URL, OPENAGRI_WEBSITE_URL } from '@utils/serviceNotice';
+import { AGSTACK_URL, EVALUATION_SERVICE, OPENAGRI_WEBSITE_URL } from '@utils/serviceNotice';
+import { Link as RouterLink } from 'react-router-dom';
 import { useTheme } from '@mui/material/styles';
 import { colors } from '@theme/colors';
 
@@ -53,6 +54,9 @@ const Footer = ({ compact = false }: { compact?: boolean }) => {
                         Horizon Europe grant no. 101134083 · © {new Date().getFullYear()}{' '}
                         <Link href={OPENAGRI_WEBSITE_URL} target="_blank" rel="noopener" underline="hover" color="inherit">OpenAgri Project</Link>
                     </Typography>
+                    {EVALUATION_SERVICE && (
+                        <Link component={RouterLink} to="/privacy" variant="body2" underline="hover" color="text.secondary">Privacy</Link>
+                    )}
                     <Typography variant="body2" color="text.secondary" aria-hidden>·</Typography>
                     <PoweredBy />
                 </Box>
@@ -110,6 +114,9 @@ const Footer = ({ compact = false }: { compact?: boolean }) => {
                 <Box sx={{ mt: 4, pt: 2, borderTop: 1, borderColor: 'divider', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
                     <Typography variant="body2">
                         © {new Date().getFullYear()} OpenAgri Project. All Rights Reserved.
+                        {EVALUATION_SERVICE && (
+                            <>{' · '}<Link component={RouterLink} to="/privacy" color="inherit" underline="hover">Privacy notice</Link></>
+                        )}
                     </Typography>
                     <PoweredBy color="inherit" height={32} />
                 </Box>
