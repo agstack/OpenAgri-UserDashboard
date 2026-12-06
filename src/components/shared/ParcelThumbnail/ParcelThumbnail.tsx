@@ -3,6 +3,7 @@ import { useState, useEffect, useMemo } from "react";
 import ParcelBoundaryThumbnail from "@components/shared/ParcelBoundaryThumbnail/ParcelBoundaryThumbnail";
 import { parseWKTPolygonRings } from "@utils/wktPolygon";
 import { satelliteThumbnailUrl } from "@utils/satelliteThumbnail";
+import { useSatelliteAllowed } from "@utils/satelliteConsent";
 
 import placeholder from '/parcel-placeholder.png';
 
@@ -24,7 +25,8 @@ interface ParcelThumbnailProps {
  */
 const ParcelThumbnail: React.FC<ParcelThumbnailProps> = ({ depictionUrl, wkt, identifier, size, sx }) => {
     const trimmedWkt = (wkt || '').trim();
-    const satelliteUrl = useMemo(() => satelliteThumbnailUrl(trimmedWkt, size), [trimmedWkt, size]);
+    const satelliteAllowed = useSatelliteAllowed();
+    const satelliteUrl = useMemo(() => satelliteThumbnailUrl(trimmedWkt, size, satelliteAllowed), [trimmedWkt, size, satelliteAllowed]);
     const ownPhoto = (depictionUrl || '').trim();
     const trimmedUrl = ownPhoto && !failedImageUrls.has(ownPhoto) ? ownPhoto : (satelliteUrl ?? '');
     const [imgErrored, setImgErrored] = useState<boolean>(() => failedImageUrls.has(trimmedUrl));

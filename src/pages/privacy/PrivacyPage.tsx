@@ -79,7 +79,7 @@ const PrivacyPage = () => {
                 </Typography>
                 <Bullets items={[
                     <>The <strong>street map</strong> comes from <strong>OpenStreetMap</strong> (OpenStreetMap Foundation, United Kingdom; the EU recognises the UK as protecting personal data adequately).</>,
-                    <><strong>Satellite pictures</strong>, both the satellite map view and the small pictures of each parcel in the parcel chooser, come from <strong>Mapbox</strong> (USA). Mapbox is certified under the EU-U.S. Data Privacy Framework, and its terms include the European Commission's standard contractual clauses.</>,
+                    <><strong>Satellite pictures</strong> come from <strong>Mapbox</strong> (USA), and only once you ask for them: by choosing "Satellite" on a map or "Show satellite pictures" in the parcel chooser; this browser then remembers your choice. Mapbox is certified under the EU-U.S. Data Privacy Framework, and its terms include the European Commission's standard contractual clauses.</>,
                 ]} />
                 <Typography sx={{ mt: 1 }}>
                     Weather and elevation services (Open-Meteo, OpenWeatherMap, opentopodata.org) receive only the
@@ -92,7 +92,12 @@ const PrivacyPage = () => {
             </Section>
 
             <Section title="Why we may do this">
-                <Typography>To run the demo and keep it secure: the project's legitimate interest (GDPR Article 6(1)(f)).</Typography>
+                <Bullets items={[
+                    <><strong>Server logs, failed sign-in records and backups:</strong> to keep the demo secure and working, the project's legitimate interest (GDPR Article 6(1)(f)).</>,
+                    <><strong>Accounts you asked for:</strong> to provide the account (Article 6(1)(b)).</>,
+                    <><strong>Satellite pictures from Mapbox:</strong> loaded only after you choose them.</>,
+                    <><strong>Your sign-in and offline copy in your browser:</strong> strictly necessary for what you asked for, so no consent is needed.</>,
+                ]} />
             </Section>
 
             <Section title="Your rights">

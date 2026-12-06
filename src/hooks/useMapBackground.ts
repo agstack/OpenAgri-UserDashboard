@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import BaseLayer from 'ol/layer/Base';
 
 import { BackgroundLayers, createBackgroundLayers, MapBackground, mapboxToken } from '@utils/mapBackground';
+import { allowSatellite, satelliteAllowed } from '@utils/satelliteConsent';
 
 // After this many satellite tiles fail in a row (no network, a wrong token, or the monthly
 // allowance used up), the map goes back to the street map and says why.
@@ -18,13 +19,19 @@ const readSaved = (key: string): MapBackground | null => {
 
 /**
  * The street map / satellite choice for one kind of map. `name` keeps the choice per kind
- * (e.g. 'draw', 'overview'); `preferred` is shown until the person picks one.
+ * (e.g. 'draw', 'overview'); `preferred` is shown until the person picks one, except that satellite is never
+ * shown before the person has chosen satellite pictures (Mapbox sees their internet address; see satelliteConsent).
  * Call `createLayers` once when building the OpenLayers map and put its layers first.
  */
 const useMapBackground = (name: string, preferred: MapBackground) => {
     const token = useMemo(() => mapboxToken(), []);
     const storageKey = `oa:map-background:${name}`;
-    const [shown, setShown] = useState<MapBackground>(() => (token ? readSaved(storageKey) ?? preferred : 'map'));
+    const [shown, setShown] = useState<MapBackground>(() => {
+        if (!token) return 'map';
+        const saved = readSaved(storageKey);
+        if (saved) return saved;
+        return preferred === 'satellite' && !satelliteAllowed() ? 'map' : preferred;
+    });
     const [notice, setNotice] = useState<string | null>(null);
 
     const layersRef = useRef<BackgroundLayers | null>(null);
@@ -58,6 +65,7 @@ const useMapBackground = (name: string, preferred: MapBackground) => {
     const choose = useCallback((next: MapBackground) => {
         failuresRef.current = 0;
         setNotice(null);
+        if (next === 'satellite') allowSatellite();
         setShown(next);
         try {
             localStorage.setItem(storageKey, next);

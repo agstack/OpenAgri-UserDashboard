@@ -1,4 +1,4 @@
-import { alpha, Box, IconButton, InputAdornment, TextField, Tooltip, Typography, useMediaQuery, useTheme } from "@mui/material";
+import { alpha, Box, IconButton, InputAdornment, Link, TextField, Tooltip, Typography, useMediaQuery, useTheme } from "@mui/material";
 import SearchIcon from '@mui/icons-material/Search';
 import ClearIcon from '@mui/icons-material/Clear';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
@@ -12,6 +12,8 @@ import { FarmParcelModel } from "@models/FarmParcel";
 import { ParcelSelectionListProps } from "./ParcelSelectionList.types";
 import { formatArea, savedAreaUnit } from "@utils/parcelArea";
 import { SATELLITE_CREDIT, satelliteThumbnailUrl } from "@utils/satelliteThumbnail";
+import { allowSatellite, useSatelliteAllowed } from "@utils/satelliteConsent";
+import { mapboxToken } from "@utils/mapBackground";
 
 import ParcelThumbnail from "@components/shared/ParcelThumbnail/ParcelThumbnail";
 
@@ -129,10 +131,14 @@ const ParcelSelectionList: React.FC<ParcelSelectionListProps> = ({
         listRef.current?.resetAfterIndex(0);
     }, [items, ROW_HEIGHT]);
 
+    const satelliteAllowed = useSatelliteAllowed();
     const showsSatellite = useMemo(
-        () => parcels.some((p) => !(p.depiction || '').trim() && satelliteThumbnailUrl(p.hasGeometry?.asWKT, thumbSize)),
-        [parcels, thumbSize],
+        () => parcels.some((p) => !(p.depiction || '').trim() && satelliteThumbnailUrl(p.hasGeometry?.asWKT, thumbSize, satelliteAllowed)),
+        [parcels, thumbSize, satelliteAllowed],
     );
+    // Satellite pictures could be shown, but the person hasn't chosen them yet: offer them.
+    const canOfferSatellite = !satelliteAllowed && Boolean(mapboxToken())
+        && parcels.some((p) => !(p.depiction || '').trim() && (p.hasGeometry?.asWKT || '').trim());
 
     const Row = ({ index, style }: ListChildComponentProps) => {
         const item = items[index];
@@ -303,6 +309,12 @@ const ParcelSelectionList: React.FC<ParcelSelectionListProps> = ({
             {showsSatellite && (
                 <Typography variant="caption" color="text.secondary" sx={{ alignSelf: 'flex-end' }}>
                     {SATELLITE_CREDIT}
+                </Typography>
+            )}
+            {canOfferSatellite && (
+                <Typography variant="caption" color="text.secondary" sx={{ alignSelf: 'flex-end' }}>
+                    <Link component="button" type="button" variant="caption" onClick={allowSatellite}>Show satellite pictures</Link>
+                    {' '}(loaded from Mapbox)
                 </Typography>
             )}
         </Box>

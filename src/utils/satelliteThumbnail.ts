@@ -1,3 +1,4 @@
+import { satelliteAllowed } from '@utils/satelliteConsent';
 import { mapboxToken } from "@utils/mapBackground";
 import { parseWKTPolygonRings } from "@utils/wktPolygon";
 
@@ -43,10 +44,13 @@ const thin = (ring: [number, number][]): [number, number][] => {
     return [...ring.filter((_, i) => i % step === 0), ring[ring.length - 1]];
 };
 
-/** The picture's address for a boundary, `size` pixels square; undefined without a boundary or a Mapbox token. */
-export const satelliteThumbnailUrl = (wkt: string | null | undefined, size: number): string | undefined => {
+/**
+ * The picture's address for a boundary, `size` pixels square; undefined without a boundary or a Mapbox token,
+ * and until the person has chosen satellite pictures (see satelliteConsent).
+ */
+export const satelliteThumbnailUrl = (wkt: string | null | undefined, size: number, allowed: boolean = satelliteAllowed()): string | undefined => {
     const token = mapboxToken();
-    if (!token || !wkt) return undefined;
+    if (!token || !wkt || !allowed) return undefined;
     const rings = parseWKTPolygonRings(wkt).slice(0, MAX_RINGS);
     if (!rings.length) return undefined;
     const overlays = rings.flatMap((ring) => {
