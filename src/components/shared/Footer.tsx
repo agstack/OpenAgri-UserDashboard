@@ -6,12 +6,30 @@ import { colors } from '@theme/colors';
 import logo from '/logo-white.png';
 import flag from '/eu-flag-white.png';
 import flagOnly from '/eu-flag-only.png';
+import agstackLogo from '/agstack-logo.png';
 
 
-/** "Powered by AgStack (Linux Foundation)", linking to OpenAgri at AgStack. */
-const PoweredBy = ({ color }: { color?: string }) => (
-    <Link href={AGSTACK_URL} target="_blank" rel="noopener" underline="hover" variant="body2" sx={{ color: color ?? 'text.secondary', whiteSpace: 'nowrap' }}>
-        Powered by <Box component="span" sx={{ fontWeight: 600 }}>AgStack</Box> (Linux Foundation)
+/**
+ * "Powered by" with the AgStack logo (a Linux Foundation project), linking to OpenAgri at AgStack. The logo
+ * sits on a small white badge: its dark tagline needs a light background, also on the blue sign-in footer.
+ */
+const PoweredBy = ({ color, height = 28 }: { color?: string; height?: number }) => (
+    <Link
+        href={AGSTACK_URL}
+        target="_blank"
+        rel="noopener"
+        underline="none"
+        variant="body2"
+        aria-label="Powered by AgStack, a Linux Foundation project"
+        sx={{ color: color ?? 'text.secondary', display: 'inline-flex', alignItems: 'center', gap: 1, whiteSpace: 'nowrap', '&:hover img': { opacity: 0.85 } }}
+    >
+        Powered by
+        <Box
+            component="img"
+            src={agstackLogo}
+            alt=""
+            sx={{ height, width: 'auto', display: 'block', bgcolor: '#FFFFFF', borderRadius: 1, px: 0.75, py: 0.5, boxSizing: 'content-box' }}
+        />
     </Link>
 );
 
@@ -93,7 +111,7 @@ const Footer = ({ compact = false }: { compact?: boolean }) => {
                     <Typography variant="body2">
                         © {new Date().getFullYear()} OpenAgri Project. All Rights Reserved.
                     </Typography>
-                    <PoweredBy color="inherit" />
+                    <PoweredBy color="inherit" height={32} />
                 </Box>
             </Container>
         </Box>
