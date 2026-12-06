@@ -81,7 +81,7 @@ Set these when the container starts (they are read at runtime, so one image work
 
 Values can't contain `$`, `"` or `\`: nginx writes them into `env-config.js` when the container starts.
 
-The repository also has a `docker-compose.yml`, which takes its values from a `.env` file (see `.env.sample`). It passes only `SERVICE_PORT`, `VITE_API_URL` and `VITE_MAPBOX_TOKEN` to the container; add any other setting above under its `environment:`.
+The repository also has a `docker-compose.yml`, which takes its values from a `.env` file (see `.env.sample`). It passes `SERVICE_PORT`, `VITE_API_URL`, `VITE_MAPBOX_TOKEN`, `VITE_DISABLE_SIGN_UP`, `VITE_EVALUATION_NOTICE`, `VITE_DEMO_USERNAME` and `VITE_DEMO_PASSWORD` to the container.
 
 About `VITE_MAPBOX_TOKEN`:
 - It is sent to every browser, so use a **public** token (`pk.…`), never a secret one (`sk.…`; the dashboard ignores those). In your Mapbox account, restrict the token to your dashboard's address so others can't use your allowance.
