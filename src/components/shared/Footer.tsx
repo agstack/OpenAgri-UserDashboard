@@ -1,4 +1,5 @@
-import { Box, Typography, Container } from '@mui/material';
+import { Box, Typography, Container, Link } from '@mui/material';
+import { AGSTACK_URL, OPENAGRI_WEBSITE_URL } from '@utils/serviceNotice';
 import { useTheme } from '@mui/material/styles';
 import { colors } from '@theme/colors';
 
@@ -6,6 +7,13 @@ import logo from '/logo-white.png';
 import flag from '/eu-flag-white.png';
 import flagOnly from '/eu-flag-only.png';
 
+
+/** "Powered by AgStack (Linux Foundation)", linking to OpenAgri at AgStack. */
+const PoweredBy = ({ color }: { color?: string }) => (
+    <Link href={AGSTACK_URL} target="_blank" rel="noopener" underline="hover" variant="body2" sx={{ color: color ?? 'text.secondary', whiteSpace: 'nowrap' }}>
+        Powered by <Box component="span" sx={{ fontWeight: 600 }}>AgStack</Box> (Linux Foundation)
+    </Link>
+);
 
 /**
  * Full EU funding footer on the sign-in pages; a one-line version inside the app,
@@ -24,8 +32,11 @@ const Footer = ({ compact = false }: { compact?: boolean }) => {
                         <Typography variant="body2" sx={{ fontWeight: 600 }}>Funded by the European Union</Typography>
                     </Box>
                     <Typography variant="body2" color="text.secondary">
-                        Horizon Europe grant no. 101134083 · © {new Date().getFullYear()} OpenAgri Project
+                        Horizon Europe grant no. 101134083 · © {new Date().getFullYear()}{' '}
+                        <Link href={OPENAGRI_WEBSITE_URL} target="_blank" rel="noopener" underline="hover" color="inherit">OpenAgri Project</Link>
                     </Typography>
+                    <Typography variant="body2" color="text.secondary" aria-hidden>·</Typography>
+                    <PoweredBy />
                 </Box>
             </Box>
         );
@@ -47,11 +58,13 @@ const Footer = ({ compact = false }: { compact?: boolean }) => {
 
                     <Box sx={{ width: { xs: '100%', md: '50%' }, pr: { md: 2 } }}>
                         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                            <img
-                                src={logo}
-                                alt="OpenAgri Logo"
-                                style={{ width: '168px', height: 'auto' }}
-                            />
+                            <Link href={OPENAGRI_WEBSITE_URL} target="_blank" rel="noopener" aria-label="OpenAgri website" sx={{ display: 'inline-block', width: 'fit-content' }}>
+                                <img
+                                    src={logo}
+                                    alt="OpenAgri Logo"
+                                    style={{ width: '168px', height: 'auto', display: 'block' }}
+                                />
+                            </Link>
                             <Typography variant="h6" component="p" sx={{ fontWeight: 'bold' }}>
                                 OpenAgri — Where Inclusive Innovation Meets Agriculture!
                             </Typography>
@@ -76,10 +89,11 @@ const Footer = ({ compact = false }: { compact?: boolean }) => {
 
                 </Box>
 
-                <Box sx={{ mt: 4, pt: 2, borderTop: 1, borderColor: 'divider', textAlign: 'center' }}>
+                <Box sx={{ mt: 4, pt: 2, borderTop: 1, borderColor: 'divider', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
                     <Typography variant="body2">
                         © {new Date().getFullYear()} OpenAgri Project. All Rights Reserved.
                     </Typography>
+                    <PoweredBy color="inherit" />
                 </Box>
             </Container>
         </Box>

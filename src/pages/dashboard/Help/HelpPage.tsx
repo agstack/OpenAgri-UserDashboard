@@ -3,6 +3,8 @@ import SearchIcon from '@mui/icons-material/Search';
 import { useEffect, useMemo, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { HELP_SECTIONS, HelpSection } from "./helpContent";
+import { EVALUATION_SERVICE } from "@utils/serviceNotice";
+import EvaluationNotice from "@components/shared/EvaluationNotice/EvaluationNotice";
 
 /** Space left above a section scrolled to from a link, so the header doesn't cover its title. */
 const SCROLL_MARGIN = 88;
@@ -91,6 +93,7 @@ const HelpPage = () => {
             <Typography color="text.secondary">
                 How the dashboard works and what its words mean, in plain language.
             </Typography>
+            {EVALUATION_SERVICE && <EvaluationNotice />}
             <TextField
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}

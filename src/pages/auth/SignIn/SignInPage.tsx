@@ -1,6 +1,8 @@
 import { Box, Button, IconButton, InputAdornment, Link, TextField, Typography } from "@mui/material";
 import { safeRedirectPath } from "@utils/safeRedirect";
 import { SIGN_UP_ENABLED } from "@utils/signUp";
+import { EVALUATION_SERVICE } from "@utils/serviceNotice";
+import EvaluationNotice from "@components/shared/EvaluationNotice/EvaluationNotice";
 import { useEffect, useState } from "react";
 
 import LoginIcon from '@mui/icons-material/Login';
@@ -160,6 +162,7 @@ const SignInPage = () => {
                             Sign In
                         </Button>
                     </Box>
+                    {EVALUATION_SERVICE && <EvaluationNotice />}
                     {SIGN_UP_ENABLED && (
                         <Box display={"flex"}>
                             <Link textAlign={"center"} href="/sign-up" underline="none">

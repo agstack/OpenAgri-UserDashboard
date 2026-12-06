@@ -29,4 +29,4 @@ COPY --from=builder /app/dist/ /src/www/app/
 
 # Optional settings must exist (even empty) so the nginx template gets a value for them;
 # nginx would otherwise refuse to start on the unfilled ${...}. Set them when starting the container.
-ENV VITE_MAPBOX_TOKEN="" VITE_DEMO_USERNAME="" VITE_DEMO_PASSWORD="" VITE_DISABLE_SIGN_UP=""
+ENV VITE_MAPBOX_TOKEN="" VITE_DEMO_USERNAME="" VITE_DEMO_PASSWORD="" VITE_DISABLE_SIGN_UP="" VITE_EVALUATION_NOTICE=""
