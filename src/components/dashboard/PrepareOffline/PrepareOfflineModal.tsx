@@ -75,7 +75,9 @@ const PrepareOfflineModal: React.FC<PrepareOfflineModalProps> = ({ open, onClose
 
     useEffect(() => {
         if (parcelsResponse) {
-            setParcels(parcelsResponse);
+            // In name order (FL-01, FL-02 …), as people look for them.
+            setParcels([...parcelsResponse].sort((a, b) =>
+                (a.identifier ?? '').localeCompare(b.identifier ?? '', undefined, { numeric: true, sensitivity: 'base' })));
             const currentParcelId = session?.farm_parcel?.["@id"].split(':').pop();
             if (currentParcelId) {
                 setSelectedParcels(new Set([currentParcelId]));

@@ -23,6 +23,8 @@ export interface GenericSortableTableProps<T> {
     onRowClick?: (row: T) => void;
     /** Shown when there are no rows, e.g. "No crops yet. Add your first crop above." */
     emptyMessage?: string;
+    /** The column the rows are sorted by (A to Z) until someone clicks a heading; unsorted when left out. */
+    initialOrderBy?: keyof T;
     /** Rows come one page at a time from the server; the table only shows them and pages. */
     serverPagination?: {
         count: number;

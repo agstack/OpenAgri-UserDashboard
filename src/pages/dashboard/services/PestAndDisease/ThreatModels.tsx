@@ -1,7 +1,8 @@
 import { ChangeEvent, useEffect, useMemo, useState } from "react";
 import FileChooseButton from "@components/shared/FileChooseButton/FileChooseButton";
 import { useOutletContext } from "react-router-dom";
-import { Alert, Box, Button, Divider, Skeleton, Typography } from "@mui/material";
+import { Alert, Box, Button, Divider, Link, Skeleton, Typography } from "@mui/material";
+import { Link as RouterLink } from "react-router-dom";
 import PublishIcon from '@mui/icons-material/Publish';
 import ThreatModelCRUDActions from "@components/dashboard/services/ThreatModelCRUDActions/ThreatModelCRUDActions";
 import GenericDialog from "@components/shared/GenericDialog/GenericDialog";
@@ -222,6 +223,11 @@ const ThreatModelsPage = () => {
     return (
         <>
             <Box display="flex" flexDirection="column" gap={2}>
+                <Typography color="text.secondary">
+                    Each risk model describes the weather one disease or pest likes on one crop. Disease and pest risk compares
+                    the forecast with its rules to score each day; open a model to see what every field means, or read{' '}
+                    <Link component={RouterLink} to="/help#crop-protection">Help › Crop protection</Link>.
+                </Typography>
                 <ListToolbar
                     search={{ value: query, onChange: setQuery, placeholder: 'Search by name, crop or label', label: 'Search risk models' }}
                     add={canAdd ? { label: 'Add risk model', open: adding, onToggle: () => setAdding((v) => !v) } : undefined}

@@ -102,7 +102,7 @@ const IrrigationMarks = ({ days }: { days: dayjs.Dayjs[] }) => {
                     <g key={day.valueOf()}>
                         <line x1={cx} x2={cx} y1={top} y2={top + height} stroke={irrigation} strokeOpacity={0.22} strokeWidth={1} shapeRendering="crispEdges" />
                         <path d={dropPath(cx, top - 15)} fill={irrigation}>
-                            <title>{`High-dose irrigation (estimated), ${day.format('D MMM YYYY')}`}</title>
+                            <title>{`Heavy watering (rain or irrigation), ${day.format('D MMM YYYY')}`}</title>
                         </path>
                     </g>
                 );
@@ -196,7 +196,8 @@ const thresholdBasis = (data: DatasetResponse, soilChosen: boolean): string => {
 
 /**
  * Soil moisture per depth over time, with the root zone's thresholds and the estimated
- * high-dose irrigation days, exactly as the irrigation service returns them. Above the chart,
+ * heavy watering days (the irrigation service's "high-dose irrigation" days: its field gauge can't tell
+ * rain from sprinklers, so they are not called irrigation here), exactly as the service returns them. Above the chart,
  * in words: where the latest readings stand, and how often the soil was too dry or too wet.
  */
 const SoilMoistureChart = ({ data, soilChosen = false }: { data: DatasetResponse; soilChosen?: boolean }) => {
@@ -361,7 +362,7 @@ const SoilMoistureChart = ({ data, soilChosen = false }: { data: DatasetResponse
                 {irrigationDays.length > 0 && (
                     <KeyItem
                         swatch={<svg width="12" height="14" aria-hidden="true" style={{ flex: 'none' }}><path d={dropPath(6, 1)} fill={colours.irrigation} /></svg>}
-                        label="High-dose irrigation (estimated)"
+                        label="Heavy watering (rain or irrigation)"
                     />
                 )}
             </Stack>
@@ -421,10 +422,12 @@ const SoilMoistureChart = ({ data, soilChosen = false }: { data: DatasetResponse
                     {' '}The stress band lies between the wilting point and the stress level; single depths can sit above or below the thresholds while the root zone as a whole is fine.
                 </Typography>
                 <Typography variant="body2">
-                    <strong>High-dose irrigation days (estimated):</strong>{' '}
+                    <strong>Heavy watering days:</strong>{' '}
                     {irrigationDays.length
                         ? `${irrigationDays.length}, marked with drops above the chart: ${irrigationDays.map((d) => d.format('D MMM YYYY')).join(', ')}.`
                         : 'none in this dataset.'}
+                    {' '}Days with 5 mm or more in the file's rain gauge (the gauge in the field can't tell rain from
+                    sprinklers), and days the soil got clearly wetter with nothing in the gauge, as drip lines do.
                 </Typography>
             </Stack>
         </Stack>

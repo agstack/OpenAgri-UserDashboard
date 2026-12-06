@@ -248,7 +248,7 @@ const FarmAnimalsReportPage = () => {
                             </Button>
                         </CardContent>
                     </Card>
-                    <GenericSortableTable data={animals} headCells={parcelHeadCells} onRowClick={(animal: AnimalRow) => {
+                    <GenericSortableTable data={animals} headCells={parcelHeadCells} initialOrderBy="name" onRowClick={(animal: AnimalRow) => {
                         setActiveAnimal(animal);
                         setFromDate(null)
                         setToDate(null)

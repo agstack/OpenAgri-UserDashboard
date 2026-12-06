@@ -143,7 +143,7 @@ export const HELP_SECTIONS: HelpSection[] = [
             { term: 'Wilting point', text: 'So dry that plants can no longer draw water and start to wilt.' },
             { term: 'Stress level', text: 'Roughly halfway between the two: below it, plants have used about half the water they can reach and start to suffer. The time to irrigate.' },
             { term: 'Soil type', text: "Choosing the soil type (sand, loam, clay…) lets the page use that soil's known values; without one, it estimates the levels from your readings." },
-            { term: 'High-dose irrigation (estimated)', text: "Days that look like a big watering: 5 mm or more in the file's rain column, or the soil getting clearly wetter (by 3 points or more in a day) with no rain in the 2 days before." },
+            { term: 'Heavy watering (rain or irrigation)', text: "Days the parcel got a lot of water: 5 mm or more in the soil file's rain gauge, which catches rain and sprinklers alike, or the soil getting clearly wetter (by 3 points or more in a day) with nothing in the gauge, as drip lines do. The data can't tell which was rain and which was irrigation." },
         ],
         notes: [
             'Upload readings as a .csv file (at most 10 MB) with a date, soil moisture at each depth, rain, temperature and humidity; one reading per hour works well.',

@@ -125,6 +125,7 @@ function GenericSortableTable<T extends { id: number | string }>({
   onRowClick,
   emptyMessage = 'Nothing here yet.',
   serverPagination,
+  initialOrderBy,
 }: GenericSortableTableProps<T>) {
   // With server paging the table shows the page it is given; sorting one page would mislead.
   const effectiveHeadCells = useMemo(
@@ -132,7 +133,7 @@ function GenericSortableTable<T extends { id: number | string }>({
     [headCells, serverPagination],
   );
   const [order, setOrder] = useState<Order>('asc');
-  const [orderBy, setOrderBy] = useState<keyof T | null>(null);
+  const [orderBy, setOrderBy] = useState<keyof T | null>(serverPagination ? null : initialOrderBy ?? null);
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const theme = useTheme();

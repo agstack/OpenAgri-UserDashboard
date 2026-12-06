@@ -23,20 +23,21 @@ interface FormState {
     fuzzy_rules: FuzzyRule[];
 }
 
-const BIO_PARAM_FIELDS: { key: keyof BioParams; label: string }[] = [
-    { key: 't_base', label: 'T base' },
-    { key: 't_lethal_min', label: 'T lethal min' },
-    { key: 't_lethal_max', label: 'T lethal max' },
-    { key: 't_optimal_min', label: 'T optimal min' },
-    { key: 't_optimal_max', label: 'T optimal max' },
-    { key: 'min_streak', label: 'Min streak' },
-    { key: 'pheno_frac_lo', label: 'Pheno frac lo' },
-    { key: 'pheno_frac_hi', label: 'Pheno frac hi' },
-    { key: 'pheno_frac_ref_gdd5', label: 'Pheno frac ref GDD5' },
-    { key: 'pheno_lo', label: 'Pheno lo' },
-    { key: 'pheno_hi', label: 'Pheno hi' },
-    { key: 'min_wetness_hours_critical', label: 'Min wetness hours critical' },
-    { key: 'min_wetness_hours_high', label: 'Min wetness hours high' },
+/** The bio parameters, each with a plain explanation shown under the field (checked against the risk engine). */
+const BIO_PARAM_FIELDS: { key: keyof BioParams; label: string; hint: string }[] = [
+    { key: 't_base', label: 'T base', hint: 'Base temperature (°C) for the degree days that decide the season window.' },
+    { key: 't_lethal_min', label: 'T lethal min', hint: 'Below this temperature (°C) the threat stops; the risk is then 0.' },
+    { key: 't_lethal_max', label: 'T lethal max', hint: 'Above this temperature (°C) the threat stops; the risk is then 0.' },
+    { key: 't_optimal_min', label: 'T optimal min', hint: 'Lowest preferred temperature (°C); for reference, not used in the score.' },
+    { key: 't_optimal_max', label: 'T optimal max', hint: 'Highest preferred temperature (°C); for reference, not used in the score.' },
+    { key: 'min_streak', label: 'Min streak', hint: 'Days in a row the right humid weather must last; shorter spells score lower.' },
+    { key: 'pheno_frac_lo', label: 'Pheno frac lo', hint: "Start of the active season, as a share (0–1) of a year's degree days." },
+    { key: 'pheno_frac_hi', label: 'Pheno frac hi', hint: "End of the active season, as a share (0–1) of a year's degree days." },
+    { key: 'pheno_frac_ref_gdd5', label: 'Pheno frac ref GDD5', hint: 'A typical year\'s degree days above 5 °C, which the season shares refer to.' },
+    { key: 'pheno_lo', label: 'Pheno lo', hint: 'Start of the active season in degree days (instead of a share).' },
+    { key: 'pheno_hi', label: 'Pheno hi', hint: 'End of the active season in degree days (instead of a share).' },
+    { key: 'min_wetness_hours_critical', label: 'Min wetness hours critical', hint: 'Hours of wet leaves needed before the risk can be Critical.' },
+    { key: 'min_wetness_hours_high', label: 'Min wetness hours high', hint: 'Hours of wet leaves needed before the risk can be High.' },
 ];
 
 /**
@@ -426,7 +427,7 @@ const ThreatModelCRUDActions: React.FC<ThreatModelCRUDActionsProps> = ({ threatM
                     </AccordionSummary>
                     <AccordionDetails>
                         <Box display="grid" gap={2} gridTemplateColumns={{ xs: '1fr', sm: '1fr 1fr', md: '1fr 1fr 1fr' }}>
-                            {BIO_PARAM_FIELDS.map(({ key, label }) => {
+                            {BIO_PARAM_FIELDS.map(({ key, label, hint }) => {
                                 const value = formData.bio_params[key];
                                 return (
                                     <TextField
@@ -437,7 +438,7 @@ const ThreatModelCRUDActions: React.FC<ThreatModelCRUDActionsProps> = ({ threatM
                                         value={value === undefined || value === null || Number.isNaN(value) ? '' : value}
                                         onChange={(e) => handleBioParamChange(key, e.target.value)}
                                         error={!!problems.bio[key]}
-                                        helperText={problems.bio[key]}
+                                        helperText={problems.bio[key] ?? hint}
                                     />
                                 );
                             })}
@@ -446,6 +447,10 @@ const ThreatModelCRUDActions: React.FC<ThreatModelCRUDActionsProps> = ({ threatM
                 </Accordion>
 
                 <Typography variant="h6">Fuzzy rules</Typography>
+                <Typography variant="body2" color="text.secondary" sx={{ mt: -1 }}>
+                    Each rule is weather this threat likes and the risk level it brings. Every day the weather is compared
+                    with each rule; the closer the match, the more that rule's level counts in the day's score.
+                </Typography>
                 {formData.fuzzy_rules.map((rule, idx) => {
                     const shouldShowRemoveButton = formData.fuzzy_rules.length > 1;
                     const ruleProblems = problems.rules[idx] ?? {};
@@ -475,6 +480,7 @@ const ThreatModelCRUDActions: React.FC<ThreatModelCRUDActionsProps> = ({ threatM
                                             label="Type"
                                             value={rule.type ?? ''}
                                             onChange={(e) => handleRuleTypeChange(idx, e.target.value)}
+                                            helperText="A label for the rule, for your own use."
                                         />
                                         {shouldShowRemoveButton && (
                                             <IconButton disabled={!canEdit} aria-label="remove rule" onClick={() => handleRemoveRule(idx)}>
@@ -492,7 +498,7 @@ const ThreatModelCRUDActions: React.FC<ThreatModelCRUDActionsProps> = ({ threatM
                                             onChange={(e) => handleRuleNumberChange(idx, 'hum_lo', e.target.value)}
                                             required
                                             error={!!ruleProblems.hum_lo}
-                                            helperText={ruleProblems.hum_lo}
+                                            helperText={ruleProblems.hum_lo ?? 'Lowest humidity (%) of this weather.'}
                                             inputProps={{ min: 0, max: 100 }}
                                         />
                                         <TextField
@@ -504,7 +510,7 @@ const ThreatModelCRUDActions: React.FC<ThreatModelCRUDActionsProps> = ({ threatM
                                             onChange={(e) => handleRuleNumberChange(idx, 'hum_hi', e.target.value)}
                                             required
                                             error={!!ruleProblems.hum_hi}
-                                            helperText={ruleProblems.hum_hi}
+                                            helperText={ruleProblems.hum_hi ?? 'Highest humidity (%).'}
                                             inputProps={{ min: 0, max: 100 }}
                                         />
                                         <TextField
@@ -516,7 +522,7 @@ const ThreatModelCRUDActions: React.FC<ThreatModelCRUDActionsProps> = ({ threatM
                                             onChange={(e) => handleRuleNumberChange(idx, 'temp_lo', e.target.value)}
                                             required
                                             error={!!ruleProblems.temp_lo}
-                                            helperText={ruleProblems.temp_lo}
+                                            helperText={ruleProblems.temp_lo ?? 'Lowest temperature (°C).'}
                                         />
                                         <TextField
                                             slotProps={{ input: { readOnly: !canEdit } }}
@@ -527,7 +533,7 @@ const ThreatModelCRUDActions: React.FC<ThreatModelCRUDActionsProps> = ({ threatM
                                             onChange={(e) => handleRuleNumberChange(idx, 'temp_hi', e.target.value)}
                                             required
                                             error={!!ruleProblems.temp_hi}
-                                            helperText={ruleProblems.temp_hi}
+                                            helperText={ruleProblems.temp_hi ?? 'Highest temperature (°C).'}
                                         />
                                         <TextField
                                             slotProps={{ input: { readOnly: !canEdit } }}
@@ -538,7 +544,7 @@ const ThreatModelCRUDActions: React.FC<ThreatModelCRUDActionsProps> = ({ threatM
                                             onChange={(e) => handleRuleNumberChange(idx, 'rain_min', e.target.value)}
                                             required
                                             error={!!ruleProblems.rain_min}
-                                            helperText={ruleProblems.rain_min}
+                                            helperText={ruleProblems.rain_min ?? 'Rain over 3 days (mm); a full match at 1 to 3 times this.'}
                                             inputProps={{ min: 0 }}
                                         />
                                     </Stack>
