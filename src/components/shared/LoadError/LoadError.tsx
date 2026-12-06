@@ -1,4 +1,5 @@
 import { Alert, AlertTitle, Button } from "@mui/material";
+import { HttpError } from "@utils/httpError";
 
 interface LoadErrorProps {
     /** What failed to load, in plain words, e.g. "the parcel list". */
@@ -6,6 +7,10 @@ interface LoadErrorProps {
     error?: Error | null;
     onRetry?: () => void;
 }
+
+/** A service that gave no answer or a server error: the notices (bell) carry the reason, so the card stays short. */
+const serviceProblem = (error?: Error | null): boolean =>
+    error instanceof HttpError && (error.status === 0 || error.status >= 500);
 
 /** Inline error for data that failed to load, with the reason and a retry button. */
 const LoadError = ({ what, error, onRetry }: LoadErrorProps) => (
@@ -19,7 +24,7 @@ const LoadError = ({ what, error, onRetry }: LoadErrorProps) => (
         )}
     >
         <AlertTitle>Couldn't load {what}</AlertTitle>
-        {error?.message}
+        {serviceProblem(error) ? 'The service is not available right now. The bell at the top of the page has more.' : error?.message}
     </Alert>
 );
 

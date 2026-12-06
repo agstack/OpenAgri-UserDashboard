@@ -1,6 +1,7 @@
 import { useSession } from "@contexts/SessionContext";
 import { HttpError, SESSION_EXPIRED_MESSAGE, messageForFailure, messageForStatus, messageFromErrorBody } from "@utils/httpError";
 import { refreshSession } from "@utils/tokenRefresh";
+import { reportServiceOk, reportServiceProblem } from "@utils/notices";
 import { useState } from "react";
 
 interface FetchOptions {
@@ -76,6 +77,7 @@ const useFetch = <FetchResponse = any>(
                     return await fetch(apiUrl + (currentOptions.url ?? url), options);
                 } catch {
                     // fetch only rejects when no response arrived (offline, DNS, CORS, server down).
+                    reportServiceProblem(currentOptions.url ?? url, 0);
                     throw new HttpError(messageForStatus(0), 0);
                 }
             };
@@ -113,8 +115,11 @@ const useFetch = <FetchResponse = any>(
                 const message = response.status === 401 && initialToken
                     ? SESSION_EXPIRED_MESSAGE
                     : messageForFailure(response.status, serverMessage, response);
+                // A server error is the service's problem, not this request's: it goes into the notices.
+                if (response.status >= 500) reportServiceProblem(currentOptions.url ?? url, response.status, serverMessage);
                 throw new HttpError(message, response.status);
             }
+            reportServiceOk(currentOptions.url ?? url);
             if (response.status === 202) {
                 setResponse('202' as FetchResponse);
 

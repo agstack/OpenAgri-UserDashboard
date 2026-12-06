@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react';
 import ExploreOutlinedIcon from '@mui/icons-material/ExploreOutlined';
 import PersonOutlineIcon from '@mui/icons-material/PersonOutline';
+import NotificationsNoneOutlinedIcon from '@mui/icons-material/NotificationsNoneOutlined';
 import DownloadForOfflineOutlinedIcon from '@mui/icons-material/DownloadForOfflineOutlined';
 import WbSunnyIcon from '@mui/icons-material/WbSunny';
 import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
@@ -186,6 +187,16 @@ export const HELP_SECTIONS: HelpSection[] = [
         notes: [
             'Records on the From and To dates are included. If there is nothing to report for the dates, the field notebook and the irrigation report say so instead of making an empty PDF.',
             'View-only accounts can make reports too.',
+        ],
+    },
+    {
+        id: 'notices',
+        title: 'Notices (the bell)',
+        icon: <NotificationsNoneOutlinedIcon />,
+        intro: 'The bell in the top bar collects things worth knowing that belong to no single page: a service that is not answering, a new version of the dashboard, or that you are offline. The number on it counts what you have not looked at yet.',
+        notes: [
+            'A notice about a service disappears by itself when the service answers again. The cross removes a notice for the rest of your session.',
+            'Administrators of the installation also see why a service fails and what to set; everyone else sees only that it is unavailable for the moment.',
         ],
     },
     {

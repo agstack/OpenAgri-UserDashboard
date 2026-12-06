@@ -14,6 +14,8 @@ export interface Session {
         first_name?: string;
         last_name?: string;
         is_read_only?: boolean;
+        /** Platform admins see why a service fails (the cause and the fix) in the notices. */
+        is_platform_admin?: boolean;
     };
     services?: {
         code: string;

@@ -16,6 +16,7 @@ import DownloadForOfflineIcon from '@mui/icons-material/DownloadForOffline';
 import DarkModeIcon from '@mui/icons-material/DarkMode';
 import LightModeIcon from '@mui/icons-material/LightMode';
 import { ParcelPickerButton } from "@components/dashboard/ParcelPicker/ParcelPicker";
+import NoticesButton from "@components/dashboard/Notices/NoticesButton";
 import { useGuidedTour } from "@contexts/GuidedTourContext";
 import { ThemeSwitcher } from "@toolpad/core/DashboardLayout";
 import { useLocalStorageState } from "@toolpad/core/useLocalStorageState";
@@ -76,6 +77,7 @@ const ToolbarActions = () => {
             <Box data-tour="offline" sx={{ display: { xs: 'none', sm: 'block' } }}>
                 <PrepareOfflineButton />
             </Box>
+            <NoticesButton />
             {/* Light or dark mode: follows the device until used, then remembered in this browser. On phones
                 the header has room for one row only, so the switch moves into the account menu. */}
             <Box data-tour="theme" sx={{ display: { xs: 'none', sm: 'block' }, '& .MuiIconButton-root': { color: 'action.active' } }}>

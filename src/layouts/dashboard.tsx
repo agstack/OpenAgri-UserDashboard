@@ -60,6 +60,7 @@ export default function DashLayout() {
               first_name: response.user.first_name,
               last_name: response.user.last_name,
               is_read_only: response.user.is_read_only,
+              is_platform_admin: response.user.is_platform_admin,
             } : prevSession.profile,
           };
         }

@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
-import { Alert, Button, Snackbar } from "@mui/material";
+import { useEffect } from "react";
+import { useNotify } from "@contexts/NotificationContext";
+import { publishNotice } from "@utils/notices";
 
 const CHECK_EVERY_MS = 30 * 60 * 1000;
 const RELOAD_GUARD_KEY = 'oa-chunk-reload-at';
@@ -12,12 +13,13 @@ const UPDATE_RELOAD_KEY = 'oa-update-reload-at';
  * comes back to the tab, and every 30 minutes. A version that arrives right after opening, before
  * the person has clicked or typed anything, replaces the old one straight away (otherwise the first
  * visit after an update would still show the old version). Later, it says a new version is ready
- * and lets people reload when it suits them, never in the middle of filling in a form.
+ * in the notices (the bell), with a Reload action, and lets people reload when it suits them, never in the
+ * middle of filling in a form.
  * Also recovers a tab left open across a deploy: if a page of the old version can no
  * longer be downloaded, the app reloads once to get the new version.
  */
 const AppUpdateNotice = () => {
-    const [open, setOpen] = useState(false);
+    const notify = useNotify();
 
     useEffect(() => {
         if (!('serviceWorker' in navigator)) return;
@@ -40,7 +42,14 @@ const AppUpdateNotice = () => {
                 window.location.reload();
                 return;
             }
-            setOpen(true);
+            publishNotice({
+                id: 'update',
+                kind: 'update',
+                title: 'A new version of the dashboard is ready',
+                text: 'Reload when it suits you; it takes a moment.',
+                action: { label: 'Reload', run: () => window.location.reload() },
+            });
+            notify('info', 'A new version of the dashboard is ready: see the bell at the top.');
         };
 
         const check = () => {
@@ -74,24 +83,7 @@ const AppUpdateNotice = () => {
         };
     }, []);
 
-    return (
-        <Snackbar
-            open={open}
-            anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-            // Above the phone bottom bar.
-            sx={{ bottom: { xs: 88, md: 24 } }}
-        >
-            <Alert
-                severity="info"
-                variant="filled"
-                onClose={() => setOpen(false)}
-                action={<Button color="inherit" size="small" onClick={() => window.location.reload()}>Reload</Button>}
-                sx={{ alignItems: 'center' }}
-            >
-                A new version of the dashboard is ready.
-            </Alert>
-        </Snackbar>
-    );
+    return null;
 };
 
 export default AppUpdateNotice;
