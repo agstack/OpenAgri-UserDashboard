@@ -40,6 +40,8 @@ const readDismissed = (): Set<string> => {
 };
 
 const dismissed = readDismissed();
+// Problems are never kept dismissed (see dismissNotice); drop any record of one from an earlier version.
+for (const id of [...dismissed]) if (id.startsWith('problem:')) dismissed.delete(id);
 const saveDismissed = () => {
     try { sessionStorage.setItem(DISMISSED_KEY, JSON.stringify([...dismissed])); } catch { /* storage unavailable */ }
 };
@@ -55,7 +57,7 @@ const emit = () => {
 
 /** Adds a notice, or replaces the one with the same id (unread again only if its wording changed). */
 export const publishNotice = (notice: NewNotice): void => {
-    if (dismissed.has(notice.id)) return;
+    if (notice.kind !== 'problem' && dismissed.has(notice.id)) return;
     const at = notice.at ?? Date.now();
     const existing = notices.find((n) => n.id === notice.id);
     if (existing) {
