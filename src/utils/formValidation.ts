@@ -21,7 +21,9 @@ export const requiredProblem = (value: Value, message = 'Required.'): string | u
 
 /** Text longer than the database column allows. Counts the trimmed text, as it will be saved. */
 export const maxLengthProblem = (value: Value, max: number): string | undefined =>
-    !isBlank(value) && String(value).trim().length > max ? `Use at most ${max} characters (now ${String(value).trim().length}).` : undefined;
+    !isBlank(value) && String(value).trim().length > max
+        ? `Use at most ${max} characters (now ${String(value).trim().length}).`
+        : undefined;
 
 export interface NumberRules {
     min?: number;
@@ -47,14 +49,20 @@ export const numberProblem = (value: Value, rules: NumberRules = {}): string | u
     if (!Number.isFinite(n)) return 'Enter a number.';
     const { min, max, minExclusive, maxExclusive, decimals, maxDigits } = rules;
     if (min !== undefined && (minExclusive ? n <= min : n < min)) {
-        return minExclusive ? `Must be more than ${min}.` : min === 0 ? "Can't be negative." : `Must be ${min} or more.`;
+        return minExclusive
+            ? `Must be more than ${min}.`
+            : min === 0
+              ? "Can't be negative."
+              : `Must be ${min} or more.`;
     }
     if (max !== undefined && (maxExclusive ? n >= max : n > max)) {
         return maxExclusive ? `Must be less than ${max}.` : `Must be ${max} or less.`;
     }
     const [whole, fraction = ''] = text.replace('-', '').split('.');
     if (decimals !== undefined && fraction.replace(/0+$/, '').length > decimals) {
-        return decimals === 0 ? 'Use a whole number.' : `Use at most ${decimals} decimal place${decimals === 1 ? '' : 's'}.`;
+        return decimals === 0
+            ? 'Use a whole number.'
+            : `Use at most ${decimals} decimal place${decimals === 1 ? '' : 's'}.`;
     }
     if (maxDigits !== undefined && decimals !== undefined && whole.replace(/^0+/, '').length > maxDigits - decimals) {
         return `Must be less than ${10 ** (maxDigits - decimals)}.`;
@@ -82,7 +90,9 @@ export const urlProblem = (value: Value): string | undefined => {
     if (isBlank(value)) return undefined;
     try {
         const url = new URL(String(value).trim());
-        return url.protocol === 'http:' || url.protocol === 'https:' ? undefined : 'Enter a web address starting with http:// or https://.';
+        return url.protocol === 'http:' || url.protocol === 'https:'
+            ? undefined
+            : 'Enter a web address starting with http:// or https://.';
     } catch {
         return 'Enter a web address starting with http:// or https://.';
     }
@@ -90,11 +100,15 @@ export const urlProblem = (value: Value): string | undefined => {
 
 /** A file too large to upload. */
 export const fileSizeProblem = (file: File | null | undefined, maxMb: number): string | undefined =>
-    file && file.size > maxMb * 1024 * 1024 ? `The file is ${(file.size / 1024 / 1024).toFixed(1)} MB; the limit is ${maxMb} MB.` : undefined;
+    file && file.size > maxMb * 1024 * 1024
+        ? `The file is ${(file.size / 1024 / 1024).toFixed(1)} MB; the limit is ${maxMb} MB.`
+        : undefined;
 
 /** A file whose name does not end with one of the given extensions (e.g. ['.csv']). */
 export const fileTypeProblem = (file: File | null | undefined, extensions: string[]): string | undefined =>
-    file && !extensions.some((ext) => file.name.toLowerCase().endsWith(ext)) ? `Choose a ${extensions.join(' or ')} file.` : undefined;
+    file && !extensions.some((ext) => file.name.toLowerCase().endsWith(ext))
+        ? `Choose a ${extensions.join(' or ')} file.`
+        : undefined;
 
 /** "Couldn't save the farm. <reason from the server>" for snackbars after a failed request. */
 export const failureMessage = (what: string, error: unknown): string => {
@@ -103,7 +117,9 @@ export const failureMessage = (what: string, error: unknown): string => {
 };
 
 /** Keeps only the defined messages; handy for "is anything wrong?" checks. */
-export const problemsOf = <K extends string>(problems: Partial<Record<K, string | undefined>>): Partial<Record<K, string>> =>
+export const problemsOf = <K extends string>(
+    problems: Partial<Record<K, string | undefined>>,
+): Partial<Record<K, string>> =>
     Object.fromEntries(Object.entries(problems).filter(([, v]) => Boolean(v))) as Partial<Record<K, string>>;
 
 /** Text of a number as the server expects it: trimmed, with a decimal comma turned into a point. */

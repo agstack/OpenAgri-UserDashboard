@@ -1,12 +1,17 @@
-import FarmAssetListPage from "@pages/dashboard/services/FarmCalendar/FarmAssets/FarmAssetListPage";
-import { FarmCropModel } from "@models/FarmCrop";
-import AddFarmCrop from "./AddFarmCrop/AddFarmCrop";
-import { capitalise } from "@utils/text";
+import FarmAssetListPage from '@pages/dashboard/services/FarmCalendar/FarmAssets/FarmAssetListPage';
+import { FarmCropModel } from '@models/FarmCrop';
+import AddFarmCrop from './AddFarmCrop/AddFarmCrop';
+import { capitalise } from '@utils/text';
 
-const kcText = (c: FarmCropModel) => [['initial', c.kc_init], ['mid', c.kc_mid], ['late', c.kc_end]]
-    .filter(([, v]) => v != null && v !== '')
-    .map(([stage, v]) => `${stage} ${Number(v)}`)
-    .join(' · ');
+const kcText = (c: FarmCropModel) =>
+    [
+        ['initial', c.kc_init],
+        ['mid', c.kc_mid],
+        ['late', c.kc_end],
+    ]
+        .filter(([, v]) => v != null && v !== '')
+        .map(([stage, v]) => `${stage} ${Number(v)}`)
+        .join(' · ');
 
 const FarmCropsPage = () => (
     <FarmAssetListPage<FarmCropModel>

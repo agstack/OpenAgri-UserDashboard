@@ -1,20 +1,34 @@
-import { ComponentType, useEffect, useMemo, useState } from "react";
-import { Box, Button, Card, CardContent, Collapse, IconButton, InputAdornment, LinearProgress, Skeleton, Stack, TextField, Tooltip, Typography } from "@mui/material";
+import { ComponentType, useEffect, useMemo, useState } from 'react';
+import {
+    Box,
+    Button,
+    Card,
+    CardContent,
+    Collapse,
+    IconButton,
+    InputAdornment,
+    LinearProgress,
+    Skeleton,
+    Stack,
+    TextField,
+    Tooltip,
+    Typography,
+} from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
 import SearchIcon from '@mui/icons-material/Search';
-import { useNavigate, useOutletContext } from "react-router-dom";
-import useFetch from "@hooks/useFetch";
-import useDialog from "@hooks/useDialog";
-import { useNotify } from "@contexts/NotificationContext";
-import { ServiceContextType } from "@layouts/services/FarmCalendarLayout";
-import GenericSortableTable from "@components/shared/GenericSortableTable/GenericSortableTable";
-import { HeadCell } from "@components/shared/GenericSortableTable/GenericSortableTable.types";
-import GenericDialog from "@components/shared/GenericDialog/GenericDialog";
-import DeleteWarning from "@components/shared/GenericDialog/DeleteWarning";
-import { deleteConsequence, isDeletableThing } from "@utils/deleteConsequences";
-import LoadError from "@components/shared/LoadError/LoadError";
+import { useNavigate, useOutletContext } from 'react-router-dom';
+import useFetch from '@hooks/useFetch';
+import useDialog from '@hooks/useDialog';
+import { useNotify } from '@contexts/NotificationContext';
+import { ServiceContextType } from '@layouts/services/FarmCalendarLayout';
+import GenericSortableTable from '@components/shared/GenericSortableTable/GenericSortableTable';
+import { HeadCell } from '@components/shared/GenericSortableTable/GenericSortableTable.types';
+import GenericDialog from '@components/shared/GenericDialog/GenericDialog';
+import DeleteWarning from '@components/shared/GenericDialog/DeleteWarning';
+import { deleteConsequence, isDeletableThing } from '@utils/deleteConsequences';
+import LoadError from '@components/shared/LoadError/LoadError';
 
 export interface CatalogueItem {
     '@id': string;
@@ -65,7 +79,14 @@ const DEBOUNCE_MS = 300;
  * time and searches on the server. Otherwise it downloads the full list once and pages and
  * searches it in the browser, as before.
  */
-const CatalogueListPage = <M extends CatalogueItem>({ endpoint, detailPath, singular, plural, extraColumn, AddForm }: CatalogueListPageProps<M>) => {
+const CatalogueListPage = <M extends CatalogueItem>({
+    endpoint,
+    detailPath,
+    singular,
+    plural,
+    extraColumn,
+    AddForm,
+}: CatalogueListPageProps<M>) => {
     const { actions } = useOutletContext<ServiceContextType>();
     const canAdd = actions.includes('add');
     const canEdit = actions.includes('edit');
@@ -86,12 +107,19 @@ const CatalogueListPage = <M extends CatalogueItem>({ endpoint, detailPath, sing
 
     const capitalised = singular.charAt(0).toUpperCase() + singular.slice(1);
 
-    const listUrl = () => mode === 'local'
-        ? `${endpoint}?format=json`
-        : `${endpoint}?format=json&page=${page + 1}&page_size=${rowsPerPage}${query ? `&search=${encodeURIComponent(query)}` : ''}`;
+    const listUrl = () =>
+        mode === 'local'
+            ? `${endpoint}?format=json`
+            : `${endpoint}?format=json&page=${page + 1}&page_size=${rowsPerPage}${query ? `&search=${encodeURIComponent(query)}` : ''}`;
 
-    const { fetchData, loading, response, error } = useFetch<M[] | Page<M>>(`${endpoint}?format=json`, { method: 'GET' });
-    const { fetchData: deleteFetchData, response: deleteResponse, error: deleteError } = useFetch<unknown>('', { method: 'DELETE' });
+    const { fetchData, loading, response, error } = useFetch<M[] | Page<M>>(`${endpoint}?format=json`, {
+        method: 'GET',
+    });
+    const {
+        fetchData: deleteFetchData,
+        response: deleteResponse,
+        error: deleteError,
+    } = useFetch<unknown>('', { method: 'DELETE' });
 
     const load = () => fetchData({ url: listUrl() });
 
@@ -117,7 +145,7 @@ const CatalogueListPage = <M extends CatalogueItem>({ endpoint, detailPath, sing
             setItems(response.results);
             setCount(response.count);
         } else if (Array.isArray(response)) {
-            setMode('local');   // older Farm Calendar: the whole list, searched here
+            setMode('local'); // older Farm Calendar: the whole list, searched here
             setItems(response);
         }
     }, [response]);
@@ -164,24 +192,49 @@ const CatalogueListPage = <M extends CatalogueItem>({ endpoint, detailPath, sing
         { id: 'hasCost', numeric: true, label: 'Cost' },
         { id: 'isPricePer', numeric: false, label: 'Per' },
         {
-            id: 'actions', numeric: false, label: 'Actions', disableSort: true, renderCell: (row) => (
+            id: 'actions',
+            numeric: false,
+            label: 'Actions',
+            disableSort: true,
+            renderCell: (row) => (
                 <Stack direction="row" spacing={0.5}>
                     <Tooltip title="Edit">
                         <span>
-                            <IconButton aria-label={`Edit ${row.hasCommercialName}`} disabled={!canEdit}
-                                onClick={(e) => { e.stopPropagation(); navigate(`${detailPath}/${row.id}`); }}>
+                            <IconButton
+                                aria-label={`Edit ${row.hasCommercialName}`}
+                                disabled={!canEdit}
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    navigate(`${detailPath}/${row.id}`);
+                                }}
+                            >
                                 <EditIcon fontSize="small" />
                             </IconButton>
                         </span>
                     </Tooltip>
                     <Tooltip title="Delete">
                         <span>
-                            <IconButton aria-label={`Delete ${row.hasCommercialName}`} color="error" disabled={!canDelete}
+                            <IconButton
+                                aria-label={`Delete ${row.hasCommercialName}`}
+                                color="error"
+                                disabled={!canDelete}
                                 onClick={(e) => {
                                     e.stopPropagation();
                                     setPendingDelete({ id: row.id, label: row.hasCommercialName });
-                                    showDialog({ title: `Delete ${singular} "${row.hasCommercialName}"?`, variant: 'yes-no', confirmLabel: `Delete ${singular}`, children: <DeleteWarning consequence={isDeletableThing(singular) ? deleteConsequence(singular) : undefined} /> });
-                                }}>
+                                    showDialog({
+                                        title: `Delete ${singular} "${row.hasCommercialName}"?`,
+                                        variant: 'yes-no',
+                                        confirmLabel: `Delete ${singular}`,
+                                        children: (
+                                            <DeleteWarning
+                                                consequence={
+                                                    isDeletableThing(singular) ? deleteConsequence(singular) : undefined
+                                                }
+                                            />
+                                        ),
+                                    });
+                                }}
+                            >
                                 <DeleteIcon fontSize="small" />
                             </IconButton>
                         </span>
@@ -199,7 +252,8 @@ const CatalogueListPage = <M extends CatalogueItem>({ endpoint, detailPath, sing
 
     const onAdded = () => {
         setAdding(false);
-        if (page !== 0) setPage(0);   // newest first: the new entry is on the first page
+        if (page !== 0)
+            setPage(0); // newest first: the new entry is on the first page
         else load();
     };
 
@@ -212,7 +266,13 @@ const CatalogueListPage = <M extends CatalogueItem>({ endpoint, detailPath, sing
                     placeholder="Search by name, active substance or target"
                     inputProps={{ 'aria-label': `Search ${plural}` }}
                     sx={{ flex: 1, maxWidth: { sm: 520 } }}
-                    InputProps={{ startAdornment: <InputAdornment position="start"><SearchIcon /></InputAdornment> }}
+                    InputProps={{
+                        startAdornment: (
+                            <InputAdornment position="start">
+                                <SearchIcon />
+                            </InputAdornment>
+                        ),
+                    }}
                 />
                 {canAdd && (
                     <Button variant="contained" startIcon={<AddIcon />} onClick={() => setAdding((v) => !v)}>
@@ -224,7 +284,9 @@ const CatalogueListPage = <M extends CatalogueItem>({ endpoint, detailPath, sing
             <Collapse in={adding} unmountOnExit>
                 <Card>
                     <CardContent>
-                        <Typography variant="h6" component="h2" gutterBottom>Add {singular}</Typography>
+                        <Typography variant="h6" component="h2" gutterBottom>
+                            Add {singular}
+                        </Typography>
                         <AddForm onAction={onAdded} />
                     </CardContent>
                 </Card>
@@ -237,7 +299,8 @@ const CatalogueListPage = <M extends CatalogueItem>({ endpoint, detailPath, sing
             {!error && items !== null && (
                 <Box>
                     <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-                        {total.toLocaleString('en-GB')} {total === 1 ? singular : plural}{query ? ` matching "${query}"` : ''}
+                        {total.toLocaleString('en-GB')} {total === 1 ? singular : plural}
+                        {query ? ` matching "${query}"` : ''}
                     </Typography>
                     <Box sx={{ height: 4 }}>{loading && <LinearProgress />}</Box>
                     <GenericSortableTable
@@ -245,13 +308,20 @@ const CatalogueListPage = <M extends CatalogueItem>({ endpoint, detailPath, sing
                         headCells={headCells}
                         onRowClick={(row) => navigate(`${detailPath}/${row.id}`)}
                         emptyMessage={query ? `No ${plural} match "${query}".` : `No ${plural} yet.`}
-                        serverPagination={mode === 'server' ? {
-                            count,
-                            page,
-                            rowsPerPage,
-                            onPageChange: setPage,
-                            onRowsPerPageChange: (n) => { setRowsPerPage(n); setPage(0); },
-                        } : undefined}
+                        serverPagination={
+                            mode === 'server'
+                                ? {
+                                      count,
+                                      page,
+                                      rowsPerPage,
+                                      onPageChange: setPage,
+                                      onRowsPerPageChange: (n) => {
+                                          setRowsPerPage(n);
+                                          setPage(0);
+                                      },
+                                  }
+                                : undefined
+                        }
                     />
                 </Box>
             )}

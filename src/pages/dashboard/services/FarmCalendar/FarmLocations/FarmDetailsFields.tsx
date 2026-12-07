@@ -1,6 +1,6 @@
-import { ReactNode } from "react";
-import { Box, Chip, Divider, Stack, TextField, TextFieldProps, Typography } from "@mui/material";
-import { FarmFieldKey } from "./farmFields";
+import { ReactNode } from 'react';
+import { Box, Chip, Divider, Stack, TextField, TextFieldProps, Typography } from '@mui/material';
+import { FarmFieldKey } from './farmFields';
 
 interface FarmDetailsFieldsProps {
     /** Name, value, change handler, required flag and problem text of a field. */
@@ -20,14 +20,26 @@ interface SectionProps {
 const Section = ({ title, hint, optional, children }: SectionProps) => (
     <Box component="section">
         <Stack direction="row" alignItems="center" spacing={1}>
-            <Typography component="h3" variant="subtitle1" sx={{ fontWeight: 600 }}>{title}</Typography>
+            <Typography component="h3" variant="subtitle1" sx={{ fontWeight: 600 }}>
+                {title}
+            </Typography>
             {optional && <Chip label="Optional" size="small" variant="outlined" />}
         </Stack>
-        {hint && <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>{hint}</Typography>}
-        <Box sx={{
-            display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' },
-            columnGap: 2, rowGap: 2.5, alignItems: 'start', mt: 2,
-        }}>
+        {hint && (
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>
+                {hint}
+            </Typography>
+        )}
+        <Box
+            sx={{
+                display: 'grid',
+                gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' },
+                columnGap: 2,
+                rowGap: 2.5,
+                alignItems: 'start',
+                mt: 2,
+            }}
+        >
             {children}
         </Box>
     </Box>
@@ -53,7 +65,11 @@ const FarmDetailsFields = ({ fieldProps, detailsOptional }: FarmDetailsFieldsPro
             <TextField fullWidth type="tel" label="Telephone" {...fieldProps('telephone')} />
             <TextField fullWidth label="VAT ID" {...fieldProps('vatID')} />
         </Section>
-        <Section title="Address" optional={detailsOptional} hint="Where the farm is based. Parcels keep their own location on the map.">
+        <Section
+            title="Address"
+            optional={detailsOptional}
+            hint="Where the farm is based. Parcels keep their own location on the map."
+        >
             <TextField fullWidth label="Country" {...fieldProps('address.adminUnitL1')} />
             <TextField fullWidth label="Region or province" {...fieldProps('address.adminUnitL2')} />
             <TextField fullWidth label="Municipality" {...fieldProps('address.municipality')} />

@@ -1,4 +1,4 @@
-import useApiFields from "@hooks/useApiFields";
+import useApiFields from '@hooks/useApiFields';
 
 /**
  * Whether the Farm Calendar in use stores a fertiliser's nutrient concentration as text, so an N-P-K

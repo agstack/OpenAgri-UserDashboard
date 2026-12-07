@@ -1,13 +1,13 @@
-import useFetch from "@hooks/useFetch";
-import useSnackbar from "@hooks/useSnackbar";
-import { SoilTypeModel } from "@models/SoilType";
-import { Box, Button, Card, CardContent, Skeleton, Stack, TextField, Typography } from "@mui/material";
-import { useEffect, useState } from "react";
-import { useNavigate, useOutletContext, useParams } from "react-router-dom";
+import useFetch from '@hooks/useFetch';
+import useSnackbar from '@hooks/useSnackbar';
+import { SoilTypeModel } from '@models/SoilType';
+import { Box, Button, Card, CardContent, Skeleton, Stack, TextField, Typography } from '@mui/material';
+import { useEffect, useState } from 'react';
+import { useNavigate, useOutletContext, useParams } from 'react-router-dom';
 import SaveIcon from '@mui/icons-material/Save';
-import { ServiceContextType } from "@layouts/services/IrrigationManagementLayout";
-import { failureMessage } from "@utils/formValidation";
-import { soilTypeProblems } from "./AddSoilType/AddSoilType.types";
+import { ServiceContextType } from '@layouts/services/IrrigationManagementLayout';
+import { failureMessage } from '@utils/formValidation';
+import { soilTypeProblems } from './AddSoilType/AddSoilType.types';
 
 const EditSoilTypePage = () => {
     const { actions } = useOutletContext<ServiceContextType>();
@@ -21,19 +21,23 @@ const EditSoilTypePage = () => {
 
     const { fetchData, loading, response, error } = useFetch<SoilTypeModel>(
         `proxy/irrigation/api/v1/dataset/soil-types/${encodeURIComponent(soilId)}/`,
-        { method: 'GET', noCache: true }
+        { method: 'GET', noCache: true },
     );
 
     // The other soil types, so a rename can't clash with one of them.
     const { fetchData: listFetchData, response: listResponse } = useFetch<SoilTypeModel[]>(
         'proxy/irrigation/api/v1/dataset/soil-types/',
-        { method: 'GET', noCache: true }
+        { method: 'GET', noCache: true },
     );
 
-    const { fetchData: putFetchData, response: putResponse, error: putError, loading: putLoading } = useFetch<SoilTypeModel>(
-        `proxy/irrigation/api/v1/dataset/soil-types/${encodeURIComponent(soilId)}/`,
-        { method: 'PUT' }
-    );
+    const {
+        fetchData: putFetchData,
+        response: putResponse,
+        error: putError,
+        loading: putLoading,
+    } = useFetch<SoilTypeModel>(`proxy/irrigation/api/v1/dataset/soil-types/${encodeURIComponent(soilId)}/`, {
+        method: 'PUT',
+    });
 
     const { showSnackbar } = useSnackbar();
     const navigate = useNavigate();
@@ -64,16 +68,16 @@ const EditSoilTypePage = () => {
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
         const { name, value } = e.target;
-        setFormData(prev => {
+        setFormData((prev) => {
             if (!prev) return undefined;
             return {
                 ...prev,
-                [name]: name === 'soil_type' ? value : (value === '' ? NaN : parseFloat(value)),
+                [name]: name === 'soil_type' ? value : value === '' ? NaN : parseFloat(value),
             };
         });
     };
 
-    const otherNames = (listResponse ?? []).filter(s => s.id !== soilId).map(s => s.soil_type);
+    const otherNames = (listResponse ?? []).filter((s) => s.id !== soilId).map((s) => s.soil_type);
     const problems = formData ? soilTypeProblems(formData, otherNames, showErrors, response ?? undefined) : {};
 
     const handleSave = () => {
@@ -99,16 +103,27 @@ const EditSoilTypePage = () => {
                             <Stack direction={'column'} spacing={2}>
                                 <TextField
                                     slotProps={{ input: { readOnly: !canEdit } }}
-                                    fullWidth margin="normal" label="Soil type" name="soil_type"
-                                    value={formData.soil_type} onChange={handleChange}
+                                    fullWidth
+                                    margin="normal"
+                                    label="Soil type"
+                                    name="soil_type"
+                                    value={formData.soil_type}
+                                    onChange={handleChange}
                                     required
                                     error={!!problems.soil_type}
                                     helperText={problems.soil_type}
                                 />
                                 <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems="flex-start">
                                     <TextField
-                                        slotProps={{ input: { readOnly: !canEdit }, htmlInput: { step: 0.01, min: 0, max: 1 } }}
-                                        fullWidth margin="normal" label="Field capacity (0 < x < 1)" name="field_capacity" type="number"
+                                        slotProps={{
+                                            input: { readOnly: !canEdit },
+                                            htmlInput: { step: 0.01, min: 0, max: 1 },
+                                        }}
+                                        fullWidth
+                                        margin="normal"
+                                        label="Field capacity (0 < x < 1)"
+                                        name="field_capacity"
+                                        type="number"
                                         value={Number.isNaN(formData.field_capacity) ? '' : formData.field_capacity}
                                         onChange={handleChange}
                                         required
@@ -116,8 +131,15 @@ const EditSoilTypePage = () => {
                                         helperText={problems.field_capacity}
                                     />
                                     <TextField
-                                        slotProps={{ input: { readOnly: !canEdit }, htmlInput: { step: 0.01, min: 0, max: 1 } }}
-                                        fullWidth margin="normal" label="Wilting point (0 < x < 1)" name="wilting_point" type="number"
+                                        slotProps={{
+                                            input: { readOnly: !canEdit },
+                                            htmlInput: { step: 0.01, min: 0, max: 1 },
+                                        }}
+                                        fullWidth
+                                        margin="normal"
+                                        label="Wilting point (0 < x < 1)"
+                                        name="wilting_point"
+                                        type="number"
                                         value={Number.isNaN(formData.wilting_point) ? '' : formData.wilting_point}
                                         onChange={handleChange}
                                         required
@@ -130,7 +152,8 @@ const EditSoilTypePage = () => {
                     </Card>
                     <Box sx={{ display: 'flex', gap: 2 }}>
                         <Button
-                            variant="contained" color="primary"
+                            variant="contained"
+                            color="primary"
                             startIcon={<SaveIcon />}
                             loading={putLoading}
                             loadingPosition="start"

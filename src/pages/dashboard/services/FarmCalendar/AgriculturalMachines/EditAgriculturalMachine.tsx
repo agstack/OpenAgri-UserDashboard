@@ -1,27 +1,35 @@
-import { DeleteSection, DetailHeader, SaveBar } from "@components/shared/DetailPage/DetailPage";
-import { deleteConsequence } from "@utils/deleteConsequences";
-import useFetch from "@hooks/useFetch";
-import useSnackbar from "@hooks/useSnackbar";
-import { AgriculturalMachine } from "@models/AgriculturalMachine";
-import { FarmParcelModel } from "@models/FarmParcel";
-import { Box, Button, Card, CardContent, Skeleton, Stack, TextField } from "@mui/material";
-import { useEffect, useState } from "react";
-import { useNavigate, useOutletContext, useParams } from "react-router-dom";
+import { DeleteSection, DetailHeader, SaveBar } from '@components/shared/DetailPage/DetailPage';
+import { deleteConsequence } from '@utils/deleteConsequences';
+import useFetch from '@hooks/useFetch';
+import useSnackbar from '@hooks/useSnackbar';
+import { AgriculturalMachine } from '@models/AgriculturalMachine';
+import { FarmParcelModel } from '@models/FarmParcel';
+import { Box, Button, Card, CardContent, Skeleton, Stack, TextField } from '@mui/material';
+import { useEffect, useState } from 'react';
+import { useNavigate, useOutletContext, useParams } from 'react-router-dom';
 import SaveIcon from '@mui/icons-material/Save';
-import { DatePicker } from "@mui/x-date-pickers";
-import dayjs, { Dayjs } from "dayjs";
-import GenericSelect from "@components/shared/GenericSelect/GenericSelect";
-import { ServiceContextType } from "@layouts/services/FarmCalendarLayout";
-import { failureMessage } from "@utils/formValidation";
-import useApiFields from "@hooks/useApiFields";
-import MachineMakerModel from "./MachineMakerModel";
-import MachineTypeField from "@components/shared/MachineTypeField/MachineTypeField";
-import { UNSPECIFIED_TYPE } from "@utils/machineTypes";
+import { DatePicker } from '@mui/x-date-pickers';
+import dayjs, { Dayjs } from 'dayjs';
+import GenericSelect from '@components/shared/GenericSelect/GenericSelect';
+import { ServiceContextType } from '@layouts/services/FarmCalendarLayout';
+import { failureMessage } from '@utils/formValidation';
+import useApiFields from '@hooks/useApiFields';
+import MachineMakerModel from './MachineMakerModel';
+import MachineTypeField from '@components/shared/MachineTypeField/MachineTypeField';
+import { UNSPECIFIED_TYPE } from '@utils/machineTypes';
 import {
-    EMPTY_MACHINE_TEXT, MachineField, MachineTextValues, machineBody, machineProblems, machineTextFrom,
-} from "./AddAgriculturalMachine/AddAgriculturalMachine.types";
+    EMPTY_MACHINE_TEXT,
+    MachineField,
+    MachineTextValues,
+    machineBody,
+    machineProblems,
+    machineTextFrom,
+} from './AddAgriculturalMachine/AddAgriculturalMachine.types';
 
-interface MachineChoice { value: number; display_name: string }
+interface MachineChoice {
+    value: number;
+    display_name: string;
+}
 interface MachineOptionsResponse {
     actions?: { POST?: { status?: { choices?: MachineChoice[] } } };
 }
@@ -50,23 +58,31 @@ const EditAgriculturalMachinePage = () => {
 
     const { fetchData, loading, response, error } = useFetch<AgriculturalMachine>(
         `proxy/farmcalendar/api/v1/AgriculturalMachines/${machineId}/?format=json`,
-        { method: 'GET' }
+        { method: 'GET' },
     );
 
-    const { fetchData: patchFetchData, response: patchResponse, error: patchError, loading: patchLoading } = useFetch<AgriculturalMachine>(
-        `proxy/farmcalendar/api/v1/AgriculturalMachines/${machineId}/`,
-        { method: 'PATCH' }
-    );
+    const {
+        fetchData: patchFetchData,
+        response: patchResponse,
+        error: patchError,
+        loading: patchLoading,
+    } = useFetch<AgriculturalMachine>(`proxy/farmcalendar/api/v1/AgriculturalMachines/${machineId}/`, {
+        method: 'PATCH',
+    });
 
-    const { fetchData: deleteFetchData, response: deleteResponse, error: deleteError, loading: deleteLoading } = useFetch<boolean>(
-        `proxy/farmcalendar/api/v1/AgriculturalMachines/${machineId}/`,
-        { method: 'DELETE' }
-    );
+    const {
+        fetchData: deleteFetchData,
+        response: deleteResponse,
+        error: deleteError,
+        loading: deleteLoading,
+    } = useFetch<boolean>(`proxy/farmcalendar/api/v1/AgriculturalMachines/${machineId}/`, { method: 'DELETE' });
 
     const { showSnackbar } = useSnackbar();
     const navigate = useNavigate();
 
-    useEffect(() => { fetchData(); }, []);
+    useEffect(() => {
+        fetchData();
+    }, []);
 
     useEffect(() => {
         if (error) showSnackbar('error', failureMessage("Couldn't load the machine.", error));
@@ -82,8 +98,10 @@ const EditAgriculturalMachinePage = () => {
             setPurchaseDate(response.purchase_date ? dayjs(response.purchase_date) : null);
             setStatusStr(String(response.status ?? 1));
             // A machine saved before there were types has none yet: the form asks for one.
-            setMachineType(response.machine_type && response.machine_type !== UNSPECIFIED_TYPE ? response.machine_type : '');
-            const parcelId = response.hasAgriParcel?.["@id"]?.split(':').pop() ?? '';
+            setMachineType(
+                response.machine_type && response.machine_type !== UNSPECIFIED_TYPE ? response.machine_type : '',
+            );
+            const parcelId = response.hasAgriParcel?.['@id']?.split(':').pop() ?? '';
             setSelectedParcel(parcelId);
         }
     }, [response]);
@@ -102,10 +120,16 @@ const EditAgriculturalMachinePage = () => {
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
         const { name, value } = e.target;
-        setFormData(prev => prev ? { ...prev, [name]: value } : undefined);
+        setFormData((prev) => (prev ? { ...prev, [name]: value } : undefined));
     };
 
-    const { missing, invalid, ok } = machineProblems(formData ?? EMPTY_MACHINE_TEXT, purchaseDate, selectedParcel, hasTypes ? machineType : undefined, detailsOptional);
+    const { missing, invalid, ok } = machineProblems(
+        formData ?? EMPTY_MACHINE_TEXT,
+        purchaseDate,
+        selectedParcel,
+        hasTypes ? machineType : undefined,
+        detailsOptional,
+    );
     // "Required." waits for the first save attempt; wrong values show as soon as they are typed.
     const problemFor = (k: MachineField) => invalid[k] ?? (showErrors ? missing[k] : undefined);
     const fieldProps = (k: MachineField) => ({ error: Boolean(problemFor(k)), helperText: problemFor(k) });
@@ -117,7 +141,14 @@ const EditAgriculturalMachinePage = () => {
             showSnackbar('error', 'Check the highlighted fields.');
             return;
         }
-        patchFetchData({ body: machineBody(formData, { purchaseDate, parcel: selectedParcel, status: statusStr, machineType: hasTypes ? machineType : undefined }) });
+        patchFetchData({
+            body: machineBody(formData, {
+                purchaseDate,
+                parcel: selectedParcel,
+                status: statusStr,
+                machineType: hasTypes ? machineType : undefined,
+            }),
+        });
     };
 
     return (
@@ -125,32 +156,56 @@ const EditAgriculturalMachinePage = () => {
             {loading && <Skeleton variant="rectangular" height={48} />}
             {!(loading || error) && formData && (
                 <Box display={'flex'} flexDirection={'column'} gap={2}>
-                    <DetailHeader title={(formData.name) || 'Machine'} />
+                    <DetailHeader title={formData.name || 'Machine'} />
                     <Card>
                         <CardContent>
                             <Stack direction={'column'} spacing={2}>
                                 {hasTypes && (
-                                    <MachineTypeField value={machineType} onChange={setMachineType} choices={typeChoices} readOnly={!canEdit} {...fieldProps('machineType')} />
+                                    <MachineTypeField
+                                        value={machineType}
+                                        onChange={setMachineType}
+                                        choices={typeChoices}
+                                        readOnly={!canEdit}
+                                        {...fieldProps('machineType')}
+                                    />
                                 )}
                                 <TextField
                                     slotProps={{ input: { readOnly: !canEdit } }}
-                                    fullWidth margin="normal" label="Name" name="name" required
-                                    value={formData.name} onChange={handleChange}
+                                    fullWidth
+                                    margin="normal"
+                                    label="Name"
+                                    name="name"
+                                    required
+                                    value={formData.name}
+                                    onChange={handleChange}
                                     {...fieldProps('name')}
                                 />
                                 <MachineMakerModel
                                     canEdit={canEdit}
-                                    manufacturer={formData.manufacturer} model={formData.model}
-                                    onChange={(field, value) => setFormData(prev => prev ? { ...prev, [field]: value } : undefined)}
-                                    machineType={machineType} optional={detailsOptional} problemFor={problemFor}
+                                    manufacturer={formData.manufacturer}
+                                    model={formData.model}
+                                    onChange={(field, value) =>
+                                        setFormData((prev) => (prev ? { ...prev, [field]: value } : undefined))
+                                    }
+                                    machineType={machineType}
+                                    optional={detailsOptional}
+                                    problemFor={problemFor}
                                 />
                                 <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
                                     <TextField
                                         slotProps={{ input: { readOnly: !canEdit } }}
-                                        fullWidth margin="normal" label="Serial number" name="seria_number" required={!detailsOptional}
-                                        value={formData.seria_number} onChange={handleChange}
+                                        fullWidth
+                                        margin="normal"
+                                        label="Serial number"
+                                        name="seria_number"
+                                        required={!detailsOptional}
+                                        value={formData.seria_number}
+                                        onChange={handleChange}
                                         error={Boolean(problemFor('seria_number'))}
-                                        helperText={problemFor('seria_number') ?? (detailsOptional && canEdit ? 'If it has one' : undefined)}
+                                        helperText={
+                                            problemFor('seria_number') ??
+                                            (detailsOptional && canEdit ? 'If it has one' : undefined)
+                                        }
                                     />
                                     <DatePicker
                                         readOnly={!canEdit}
@@ -158,43 +213,60 @@ const EditAgriculturalMachinePage = () => {
                                         value={purchaseDate}
                                         onChange={setPurchaseDate}
                                         disableFuture
-                                        slotProps={{ field: { clearable: canEdit }, textField: { fullWidth: true, required: !detailsOptional, margin: 'normal', error: Boolean(problemFor('purchaseDate')), helperText: problemFor('purchaseDate') ?? (detailsOptional && canEdit ? 'Leave empty if unknown' : undefined) } }}
+                                        slotProps={{
+                                            field: { clearable: canEdit },
+                                            textField: {
+                                                fullWidth: true,
+                                                required: !detailsOptional,
+                                                margin: 'normal',
+                                                error: Boolean(problemFor('purchaseDate')),
+                                                helperText:
+                                                    problemFor('purchaseDate') ??
+                                                    (detailsOptional && canEdit ? 'Leave empty if unknown' : undefined),
+                                            },
+                                        }}
                                     />
                                 </Stack>
                                 <GenericSelect<FarmParcelModel>
                                     canEdit={canEdit}
-                                    endpoint='proxy/farmcalendar/api/v1/FarmParcels/?format=json'
-                                    label='Parcel'
+                                    endpoint="proxy/farmcalendar/api/v1/FarmParcels/?format=json"
+                                    label="Parcel"
                                     selectedValue={selectedParcel}
                                     setSelectedValue={setSelectedParcel}
-                                    getOptionLabel={item => `${item.identifier} (${item.category})`}
-                                    getOptionValue={item => item["@id"].split(':')[3]}
+                                    getOptionLabel={(item) => `${item.identifier} (${item.category})`}
+                                    getOptionValue={(item) => item['@id'].split(':')[3]}
                                     required
                                     {...fieldProps('parcel')}
                                 />
                                 <GenericSelect<MachineChoice, MachineOptionsResponse>
                                     canEdit={canEdit}
-                                    endpoint='proxy/farmcalendar/api/v1/AgriculturalMachines/?format=json'
+                                    endpoint="proxy/farmcalendar/api/v1/AgriculturalMachines/?format=json"
                                     method="OPTIONS"
-                                    label='Status'
+                                    label="Status"
                                     selectedValue={statusStr}
                                     setSelectedValue={setStatusStr}
-                                    transformResponse={r => r.actions?.POST?.status?.choices ?? []}
-                                    getOptionLabel={item => item.display_name}
-                                    getOptionValue={item => String(item.value)}
+                                    transformResponse={(r) => r.actions?.POST?.status?.choices ?? []}
+                                    getOptionLabel={(item) => item.display_name}
+                                    getOptionValue={(item) => String(item.value)}
                                 />
                                 <TextField
                                     slotProps={{ input: { readOnly: !canEdit } }}
-                                    fullWidth margin="normal" multiline rows={3}
-                                    label="Description" name="description"
-                                    value={formData.description} onChange={handleChange}
+                                    fullWidth
+                                    margin="normal"
+                                    multiline
+                                    rows={3}
+                                    label="Description"
+                                    name="description"
+                                    value={formData.description}
+                                    onChange={handleChange}
                                 />
                             </Stack>
                         </CardContent>
                     </Card>
                     <SaveBar>
                         <Button
-                            variant="contained" color="primary"
+                            variant="contained"
+                            color="primary"
                             startIcon={<SaveIcon />}
                             loading={patchLoading}
                             loadingPosition="start"

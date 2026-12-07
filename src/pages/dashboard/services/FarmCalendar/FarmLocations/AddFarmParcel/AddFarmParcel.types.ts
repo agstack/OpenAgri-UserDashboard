@@ -1,3 +1,3 @@
 export interface AddFarmParcelProps {
-    onAction?: () => void
+    onAction?: () => void;
 }

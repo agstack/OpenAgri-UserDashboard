@@ -11,13 +11,13 @@ interface ImportMetaEnv {
     readonly VITE_DISABLE_SIGN_UP?: string;
     /** "true" marks an evaluation service: a notice on the sign-in page and in Help. */
     readonly VITE_EVALUATION_NOTICE?: string;
-  }
+}
 
-  interface ImportMeta {
+interface ImportMeta {
     readonly env: ImportMetaEnv;
-  }
+}
 
-  interface Window {
+interface Window {
     // This is the custom object we're adding to the window object at runtime
     // It contains the variables we're dynamically injecting.
     env: {
@@ -27,5 +27,5 @@ interface ImportMetaEnv {
         VITE_DEMO_PASSWORD?: string;
         VITE_DISABLE_SIGN_UP?: string;
         VITE_EVALUATION_NOTICE?: string;
-    }
+    };
 }

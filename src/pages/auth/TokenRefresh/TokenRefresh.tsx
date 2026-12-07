@@ -1,16 +1,16 @@
-import { Alert, Box, Button, CircularProgress, Typography } from "@mui/material";
-import { HttpError, sessionRenewalMessage } from "@utils/httpError";
-import { clearUserCaches } from "@utils/pwaCache";
-import { safeRedirectPath } from "@utils/safeRedirect";
-import { refreshSession, SessionTokens } from "@utils/tokenRefresh";
+import { Alert, Box, Button, CircularProgress, Typography } from '@mui/material';
+import { HttpError, sessionRenewalMessage } from '@utils/httpError';
+import { clearUserCaches } from '@utils/pwaCache';
+import { safeRedirectPath } from '@utils/safeRedirect';
+import { refreshSession, SessionTokens } from '@utils/tokenRefresh';
 
 import logo from '/logo-color.png';
 
-import { useEffect, useRef, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useEffect, useRef, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 
-import { useSession } from "@contexts/SessionContext";
-import { getApiUrl } from "@utils/apiUrl";
+import { useSession } from '@contexts/SessionContext';
+import { getApiUrl } from '@utils/apiUrl';
 
 /**
  * Shown when the access token has expired: renews it with the shared refresh (which keeps a
@@ -23,7 +23,7 @@ const TokenRefreshPage = () => {
     const [searchParams] = useSearchParams();
     const navigate = useNavigate();
     const { session, setSession } = useSession();
-    const callback = safeRedirectPath(searchParams.get("callbackURL"));
+    const callback = safeRedirectPath(searchParams.get('callbackURL'));
     const started = useRef(false);
     // Why the last try didn't renew the session (it is kept), or null while trying.
     const [problem, setProblem] = useState<string | null>(null);
@@ -49,7 +49,9 @@ const TokenRefreshPage = () => {
             navigate('/sign-in?callbackURL=' + encodeURIComponent(callback));
             return;
         }
-        setSession(prev => prev ? { ...prev, user: { ...prev.user, token: tokens.access, refresh_token: tokens.refresh } } : null);
+        setSession((prev) =>
+            prev ? { ...prev, user: { ...prev.user, token: tokens.access, refresh_token: tokens.refresh } } : null,
+        );
         navigate(callback);
     };
 
@@ -66,19 +68,30 @@ const TokenRefreshPage = () => {
     }, [session]);
 
     return (
-        <Box display={"flex"} justifyContent={"center"}>
-            <Box alignItems={"center"} justifyContent={"center"} display={"flex"} flexDirection={"column"} gap={2} maxWidth={500}>
-                <img className='' src={logo} alt="" width={"250px"} />
+        <Box display={'flex'} justifyContent={'center'}>
+            <Box
+                alignItems={'center'}
+                justifyContent={'center'}
+                display={'flex'}
+                flexDirection={'column'}
+                gap={2}
+                maxWidth={500}
+            >
+                <img className="" src={logo} alt="" width={'250px'} />
                 {problem ? (
                     <>
                         <Typography variant="h6">Couldn't renew your session</Typography>
-                        <Alert severity="warning" sx={{ width: '100%' }}>{problem}</Alert>
-                        <Button variant="contained" onClick={() => renew()}>Try again</Button>
+                        <Alert severity="warning" sx={{ width: '100%' }}>
+                            {problem}
+                        </Alert>
+                        <Button variant="contained" onClick={() => renew()}>
+                            Try again
+                        </Button>
                     </>
                 ) : (
                     <>
                         <Typography variant="h6">Refreshing session</Typography>
-                        <Typography variant="body1" textAlign={"center"}>
+                        <Typography variant="body1" textAlign={'center'}>
                             Please wait while your session is being refreshed.
                         </Typography>
                         <CircularProgress />
@@ -86,7 +99,7 @@ const TokenRefreshPage = () => {
                 )}
             </Box>
         </Box>
-    )
-}
+    );
+};
 
 export default TokenRefreshPage;

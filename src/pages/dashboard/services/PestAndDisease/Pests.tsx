@@ -1,16 +1,16 @@
-import { useEffect, useMemo, useState } from "react";
-import { useOutletContext } from "react-router-dom";
-import { Box, Skeleton } from "@mui/material";
-import PestCRUDActions from "@components/dashboard/services/PestCRUDActions/PestCRUDActions";
-import GenericDialog from "@components/shared/GenericDialog/GenericDialog";
-import GenericSortableTable from "@components/shared/GenericSortableTable/GenericSortableTable";
-import { HeadCell } from "@components/shared/GenericSortableTable/GenericSortableTable.types";
-import LoadError from "@components/shared/LoadError/LoadError";
-import { AddPanel, ListCount, ListToolbar, matchesSearch } from "@components/shared/ListPage/ListPage";
-import useDialog from "@hooks/useDialog";
-import useFetch from "@hooks/useFetch";
-import { ServiceContextType } from "@layouts/services/PestAndDiseaseLayout";
-import { PestModel, PestsResponseModel } from "@models/Pest";
+import { useEffect, useMemo, useState } from 'react';
+import { useOutletContext } from 'react-router-dom';
+import { Box, Skeleton } from '@mui/material';
+import PestCRUDActions from '@components/dashboard/services/PestCRUDActions/PestCRUDActions';
+import GenericDialog from '@components/shared/GenericDialog/GenericDialog';
+import GenericSortableTable from '@components/shared/GenericSortableTable/GenericSortableTable';
+import { HeadCell } from '@components/shared/GenericSortableTable/GenericSortableTable.types';
+import LoadError from '@components/shared/LoadError/LoadError';
+import { AddPanel, ListCount, ListToolbar, matchesSearch } from '@components/shared/ListPage/ListPage';
+import useDialog from '@hooks/useDialog';
+import useFetch from '@hooks/useFetch';
+import { ServiceContextType } from '@layouts/services/PestAndDiseaseLayout';
+import { PestModel, PestsResponseModel } from '@models/Pest';
 
 interface PestRow {
     id: string;
@@ -32,10 +32,12 @@ const PestsPage = () => {
     const [query, setQuery] = useState('');
     const [adding, setAdding] = useState(false);
 
-    const { fetchData: getFetchData, response: getResponse, error: getError, loading: getLoading } = useFetch<PestsResponseModel>(
-        `proxy/pdm/api/v1/disease/`,
-        { method: 'GET' }
-    );
+    const {
+        fetchData: getFetchData,
+        response: getResponse,
+        error: getError,
+        loading: getLoading,
+    } = useFetch<PestsResponseModel>(`proxy/pdm/api/v1/disease/`, { method: 'GET' });
 
     const { dialogProps, showDialog } = useDialog();
 
@@ -47,14 +49,18 @@ const PestsPage = () => {
         if (Array.isArray(getResponse?.diseases)) setPests(getResponse.diseases);
     }, [getResponse]);
 
-    const rows: PestRow[] = useMemo(() => (pests ?? [])
-        .filter((p) => matchesSearch(query, p.name, p.eppo_code))
-        .map((p) => ({
-            id: p.id,
-            name: p.name,
-            eppoCode: p.eppo_code,
-            baseTemperature: p.base_gdd,
-        })), [pests, query]);
+    const rows: PestRow[] = useMemo(
+        () =>
+            (pests ?? [])
+                .filter((p) => matchesSearch(query, p.name, p.eppo_code))
+                .map((p) => ({
+                    id: p.id,
+                    name: p.name,
+                    eppoCode: p.eppo_code,
+                    baseTemperature: p.base_gdd,
+                })),
+        [pests, query],
+    );
 
     const headCells: readonly HeadCell<PestRow>[] = [
         { id: 'name', numeric: false, label: 'Pest' },
@@ -69,7 +75,7 @@ const PestsPage = () => {
         showDialog({
             title: `Details for ${pest.name}`,
             variant: 'empty',
-            children: <></>
+            children: <></>,
         });
     };
 
@@ -92,7 +98,12 @@ const PestsPage = () => {
         <>
             <Box display="flex" flexDirection="column" gap={2}>
                 <ListToolbar
-                    search={{ value: query, onChange: setQuery, placeholder: 'Search by pest or EPPO code', label: 'Search pests' }}
+                    search={{
+                        value: query,
+                        onChange: setQuery,
+                        placeholder: 'Search by pest or EPPO code',
+                        label: 'Search pests',
+                    }}
                     add={canAdd ? { label: 'Add pest', open: adding, onToggle: () => setAdding((v) => !v) } : undefined}
                 />
                 <AddPanel open={adding} title="Add pest">
@@ -103,12 +114,22 @@ const PestsPage = () => {
                 {!getError && !pests && <Skeleton variant="rectangular" height={240} />}
                 {!getError && pests && (
                     <Box>
-                        <ListCount count={rows.length} singular="pest" plural="pests" where={query ? `matching "${query}"` : undefined} loading={getLoading} />
+                        <ListCount
+                            count={rows.length}
+                            singular="pest"
+                            plural="pests"
+                            where={query ? `matching "${query}"` : undefined}
+                            loading={getLoading}
+                        />
                         <GenericSortableTable
                             data={rows}
                             headCells={headCells}
                             onRowClick={handleRowClick}
-                            emptyMessage={query ? 'No pests match your search.' : `No pests yet.${canAdd ? ' Add the first one with "Add pest".' : ''}`}
+                            emptyMessage={
+                                query
+                                    ? 'No pests match your search.'
+                                    : `No pests yet.${canAdd ? ' Add the first one with "Add pest".' : ''}`
+                            }
                         />
                     </Box>
                 )}

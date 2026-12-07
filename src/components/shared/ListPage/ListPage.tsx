@@ -1,8 +1,22 @@
-import { Box, Button, Card, CardContent, Collapse, InputAdornment, LinearProgress, MenuItem, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography } from "@mui/material";
+import {
+    Box,
+    Button,
+    Card,
+    CardContent,
+    Collapse,
+    InputAdornment,
+    LinearProgress,
+    MenuItem,
+    Stack,
+    TextField,
+    ToggleButton,
+    ToggleButtonGroup,
+    Typography,
+} from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import CloseIcon from '@mui/icons-material/Close';
 import SearchIcon from '@mui/icons-material/Search';
-import { ParcelScope } from "@hooks/useParcelScope";
+import { ParcelScope } from '@hooks/useParcelScope';
 
 /**
  * Building blocks of the list page template: a toolbar (search, parcel scope, Add button),
@@ -28,7 +42,13 @@ export const ListToolbar = ({ search, scope, filter, add }: ListToolbarProps) =>
                 sx={{ flex: 1, maxWidth: { sm: 480 } }}
                 slotProps={{
                     htmlInput: { 'aria-label': search.label },
-                    input: { startAdornment: <InputAdornment position="start"><SearchIcon /></InputAdornment> },
+                    input: {
+                        startAdornment: (
+                            <InputAdornment position="start">
+                                <SearchIcon />
+                            </InputAdornment>
+                        ),
+                    },
                 }}
             />
         )}
@@ -45,13 +65,19 @@ export const ListToolbar = ({ search, scope, filter, add }: ListToolbarProps) =>
                 sx={{ minWidth: 180 }}
             >
                 <MenuItem value="">{filter.allLabel}</MenuItem>
-                {filter.options.map((option) => <MenuItem key={option} value={option}>{option}</MenuItem>)}
+                {filter.options.map((option) => (
+                    <MenuItem key={option} value={option}>
+                        {option}
+                    </MenuItem>
+                ))}
             </TextField>
         )}
         {scope && scope.parcelName && (
             // "Show:" says it only filters the list; adding something still asks for its parcel.
             <Stack direction="row" spacing={1} alignItems="center">
-                <Typography variant="body2" color="text.secondary" aria-hidden>Show:</Typography>
+                <Typography variant="body2" color="text.secondary" aria-hidden>
+                    Show:
+                </Typography>
                 <ToggleButtonGroup
                     exclusive
                     size="small"
@@ -60,9 +86,16 @@ export const ListToolbar = ({ search, scope, filter, add }: ListToolbarProps) =>
                     aria-label="Which parcels to show"
                 >
                     <ToggleButton value="parcel" sx={{ maxWidth: 220, textTransform: 'none' }}>
-                        <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{scope.parcelName}</Box>
+                        <Box
+                            component="span"
+                            sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+                        >
+                            {scope.parcelName}
+                        </Box>
                     </ToggleButton>
-                    <ToggleButton value="all" sx={{ textTransform: 'none', whiteSpace: 'nowrap' }}>All parcels</ToggleButton>
+                    <ToggleButton value="all" sx={{ textTransform: 'none', whiteSpace: 'nowrap' }}>
+                        All parcels
+                    </ToggleButton>
                 </ToggleButtonGroup>
             </Stack>
         )}
@@ -84,7 +117,9 @@ export const AddPanel = ({ open, title, children }: { open: boolean; title: stri
     <Collapse in={open} unmountOnExit>
         <Card>
             <CardContent>
-                <Typography variant="h6" component="h2" gutterBottom>{title}</Typography>
+                <Typography variant="h6" component="h2" gutterBottom>
+                    {title}
+                </Typography>
                 {children}
             </CardContent>
         </Card>
@@ -92,10 +127,23 @@ export const AddPanel = ({ open, title, children }: { open: boolean; title: stri
 );
 
 /** "12 crops on North field" with a thin progress bar while the list reloads. */
-export const ListCount = ({ count, singular, plural, where, loading }: { count: number; singular: string; plural: string; where?: string; loading?: boolean }) => (
+export const ListCount = ({
+    count,
+    singular,
+    plural,
+    where,
+    loading,
+}: {
+    count: number;
+    singular: string;
+    plural: string;
+    where?: string;
+    loading?: boolean;
+}) => (
     <Box>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 0.5 }}>
-            {count.toLocaleString('en-GB')} {count === 1 ? singular : plural}{where ? ` ${where}` : ''}
+            {count.toLocaleString('en-GB')} {count === 1 ? singular : plural}
+            {where ? ` ${where}` : ''}
         </Typography>
         <Box sx={{ height: 4 }}>{loading && <LinearProgress />}</Box>
     </Box>

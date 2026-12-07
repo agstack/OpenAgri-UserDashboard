@@ -1,4 +1,4 @@
-import type { Suggestion } from "@components/shared/SuggestField/SuggestField";
+import type { Suggestion } from '@components/shared/SuggestField/SuggestField';
 
 /** The fields the pesticide and fertiliser catalogues share. */
 export interface CatalogueEntry {
@@ -14,8 +14,14 @@ export interface CatalogueRef {
     detailPath: string;
 }
 
-export const PESTICIDE_CATALOGUE: CatalogueRef = { endpoint: 'proxy/farmcalendar/api/v1/Pesticides/', detailPath: '/pesticides' };
-export const FERTILISER_CATALOGUE: CatalogueRef = { endpoint: 'proxy/farmcalendar/api/v1/Fertilizers/', detailPath: '/fertilizers' };
+export const PESTICIDE_CATALOGUE: CatalogueRef = {
+    endpoint: 'proxy/farmcalendar/api/v1/Pesticides/',
+    detailPath: '/pesticides',
+};
+export const FERTILISER_CATALOGUE: CatalogueRef = {
+    endpoint: 'proxy/farmcalendar/api/v1/Fertilizers/',
+    detailPath: '/fertilizers',
+};
 
 /**
  * What the Farm Calendar in use can do with a catalogue:
@@ -42,11 +48,11 @@ export interface CatalogueFound<M> {
 /** Matches asked for per search; the suggestion list shows them all. */
 export const SEARCH_PAGE_SIZE = 50;
 
-const isCataloguePage = <M,>(answer: unknown): answer is CataloguePage<M> =>
+const isCataloguePage = <M>(answer: unknown): answer is CataloguePage<M> =>
     !!answer && typeof answer === 'object' && Array.isArray((answer as CataloguePage<M>).results);
 
-export const entriesOf = <M,>(answer: unknown): M[] =>
-    isCataloguePage<M>(answer) ? answer.results : Array.isArray(answer) ? answer as M[] : [];
+export const entriesOf = <M>(answer: unknown): M[] =>
+    isCataloguePage<M>(answer) ? answer.results : Array.isArray(answer) ? (answer as M[]) : [];
 
 export const countOf = (answer: unknown): number =>
     isCataloguePage(answer) ? answer.count : Array.isArray(answer) ? answer.length : 0;
@@ -67,13 +73,17 @@ export const nameLookupUrl = (endpoint: string, name: string) =>
 export const supportFrom = (answer: unknown, name: string): CatalogueSupport | undefined => {
     if (isCataloguePage(answer)) return 'search';
     if (!Array.isArray(answer)) return undefined;
-    return answer.every((entry) => (entry as Partial<CatalogueEntry>)?.hasCommercialName === name) ? 'name-only' : 'none';
+    return answer.every((entry) => (entry as Partial<CatalogueEntry>)?.hasCommercialName === name)
+        ? 'name-only'
+        : 'none';
 };
 
-export const normaliseText = (text: string | null | undefined) => (text ?? '').split(/\s+/).filter(Boolean).join(' ').toLowerCase();
+export const normaliseText = (text: string | null | undefined) =>
+    (text ?? '').split(/\s+/).filter(Boolean).join(' ').toLowerCase();
 
 /** Equal apart from case and extra spaces. */
-export const sameText = (a: string | null | undefined, b: string | null | undefined) => normaliseText(a) === normaliseText(b);
+export const sameText = (a: string | null | undefined, b: string | null | undefined) =>
+    normaliseText(a) === normaliseText(b);
 
 /** The id used in the entry's page address, from its "@id" (e.g. "urn:farmcalendar:Pesticide:<id>"). */
 export const entryId = (entry: CatalogueEntry) => entry['@id']?.split(':').pop() ?? '';
@@ -88,10 +98,16 @@ export const findSameName = <M extends CatalogueEntry>(entries: M[], name: strin
  * Whether to look the name up exactly, after a search: always on an older Farm Calendar (no search),
  * and after a search whose first page has more matches waiting but not this exact name.
  */
-export const needsNameLookup = <M extends CatalogueEntry>(support: CatalogueSupport, found: CatalogueFound<M> | null, term: string): boolean => {
+export const needsNameLookup = <M extends CatalogueEntry>(
+    support: CatalogueSupport,
+    found: CatalogueFound<M> | null,
+    term: string,
+): boolean => {
     if (support === 'name-only') return true;
     if (support !== 'search' || !found || found.term !== term) return false;
-    return found.count > found.entries.length && !found.entries.some((entry) => sameText(entry.hasCommercialName, term));
+    return (
+        found.count > found.entries.length && !found.entries.some((entry) => sameText(entry.hasCommercialName, term))
+    );
 };
 
 const byLabel = (a: Suggestion, b: Suggestion) => a.label.localeCompare(b.label);
@@ -109,7 +125,9 @@ export const nameSuggestions = (entries: CatalogueEntry[]): Suggestion[] => {
         byName.set(key, item);
     }
     return [...byName.values()]
-        .map(({ label, substances }): Suggestion => (substances.length ? { label, detail: substances.join(' · ') } : { label }))
+        .map(({ label, substances }): Suggestion =>
+            substances.length ? { label, detail: substances.join(' · ') } : { label },
+        )
         .sort(byLabel);
 };
 
@@ -117,7 +135,11 @@ export const nameSuggestions = (entries: CatalogueEntry[]): Suggestion[] => {
  * Values found in the catalogue (active substances, targets), once each, leaving out blanks and the
  * values already offered (`exclude`), alphabetically.
  */
-export const valueSuggestions = (values: (string | null | undefined)[], group?: string, exclude: string[] = []): Suggestion[] => {
+export const valueSuggestions = (
+    values: (string | null | undefined)[],
+    group?: string,
+    exclude: string[] = [],
+): Suggestion[] => {
     const seen = new Set(exclude.map(normaliseText));
     const found: Suggestion[] = [];
     for (const value of values) {

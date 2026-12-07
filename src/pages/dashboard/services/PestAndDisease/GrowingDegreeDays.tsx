@@ -1,18 +1,33 @@
-import ContentGuard from "@components/shared/ContentGuard/ContentGuard";
-import LoadError from "@components/shared/LoadError/LoadError";
-import DateRangeSelect from "@components/shared/DateRangeSelect/DateRangeSelect";
-import { dateRangeProblem } from "@utils/dateRangeValidation";
-import { DateRangeIncomplete } from "@components/shared/DateRangeSelect/DateRangeSelect.types";
-import GenericSelect from "@components/shared/GenericSelect/GenericSelect";
-import { useSession } from "@contexts/SessionContext";
-import useFetch from "@hooks/useFetch";
-import { GDDModel } from "@models/GDD";
-import { PestModel, PestsResponseModel } from "@models/Pest";
-import { alpha, Box, Button, Card, CardContent, Skeleton, Stack, Table, TableBody, TableCell, TableHead, TableRow, Typography, useTheme } from "@mui/material";
-import { LineChart } from "@mui/x-charts/LineChart";
-import { ChartsReferenceLine } from "@mui/x-charts/ChartsReferenceLine";
-import dayjs, { Dayjs } from "dayjs";
-import { useMemo, useState } from "react";
+import ContentGuard from '@components/shared/ContentGuard/ContentGuard';
+import LoadError from '@components/shared/LoadError/LoadError';
+import DateRangeSelect from '@components/shared/DateRangeSelect/DateRangeSelect';
+import { dateRangeProblem } from '@utils/dateRangeValidation';
+import { DateRangeIncomplete } from '@components/shared/DateRangeSelect/DateRangeSelect.types';
+import GenericSelect from '@components/shared/GenericSelect/GenericSelect';
+import { useSession } from '@contexts/SessionContext';
+import useFetch from '@hooks/useFetch';
+import { GDDModel } from '@models/GDD';
+import { PestModel, PestsResponseModel } from '@models/Pest';
+import {
+    alpha,
+    Box,
+    Button,
+    Card,
+    CardContent,
+    Skeleton,
+    Stack,
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableRow,
+    Typography,
+    useTheme,
+} from '@mui/material';
+import { LineChart } from '@mui/x-charts/LineChart';
+import { ChartsReferenceLine } from '@mui/x-charts/ChartsReferenceLine';
+import dayjs, { Dayjs } from 'dayjs';
+import { useMemo, useState } from 'react';
 
 interface StageRow {
     start: number;
@@ -69,8 +84,7 @@ const daySpan = (from: Dayjs, to: Dayjs) => {
 const GDD_MAX_DATE = dayjs().subtract(2, 'days');
 
 const GrowingDegreeDaysPage = () => {
-
-    const { session } = useSession()
+    const { session } = useSession();
 
     const [fromDate, setFromDate] = useState<Dayjs | null>(dayjs().subtract(16, 'days'));
     const [toDate, setToDate] = useState<Dayjs | null>(dayjs().subtract(2, 'days'));
@@ -78,10 +92,10 @@ const GrowingDegreeDaysPage = () => {
     const [selectedPest, setSelectedPest] = useState<string>('');
 
     const { fetchData, response, error, loading } = useFetch<GDDModel>(
-        `proxy/pdm/api/v1/model/${selectedPest}/gdd/?formatting=JSON&parcel_id=${session?.farm_parcel?.["@id"].split(":")[3]}&from_date=${fromDate?.format('YYYY-MM-DD')}&to_date=${toDate?.format('YYYY-MM-DD')}`,
+        `proxy/pdm/api/v1/model/${selectedPest}/gdd/?formatting=JSON&parcel_id=${session?.farm_parcel?.['@id'].split(':')[3]}&from_date=${fromDate?.format('YYYY-MM-DD')}&to_date=${toDate?.format('YYYY-MM-DD')}`,
         {
             method: 'GET',
-        }
+        },
     );
 
     // Always fresh: the same period asked again after a pest was edited must show the edit.
@@ -98,7 +112,9 @@ const GrowingDegreeDaysPage = () => {
             const values = [...(model.gdd_values ?? [])].sort((a, b) => a.date.localeCompare(b.date));
             const total = values.length ? values[values.length - 1].accumulated_gdd : 0;
             const stages: StageRow[] = (model.gdd_points ?? []).map((point) => {
-                const inStage = values.filter((v) => v.accumulated_gdd >= point.start && v.accumulated_gdd <= point.end);
+                const inStage = values.filter(
+                    (v) => v.accumulated_gdd >= point.start && v.accumulated_gdd <= point.end,
+                );
                 return {
                     start: point.start,
                     end: point.end,
@@ -128,14 +144,14 @@ const GrowingDegreeDaysPage = () => {
             <ContentGuard condition={session?.farm_parcel}>
                 <Box display={'flex'} flexDirection={'column'} gap={2}>
                     <GenericSelect<PestModel, PestsResponseModel>
-                        endpoint='proxy/pdm/api/v1/disease/'
-                        label='Pests'
-                        transformResponse={response => response.diseases}
+                        endpoint="proxy/pdm/api/v1/disease/"
+                        label="Pests"
+                        transformResponse={(response) => response.diseases}
                         selectedValue={selectedPest}
                         setSelectedValue={setSelectedPest}
-                        getOptionLabel={item => item.name}
-                        getOptionValue={item => item.id}>
-                    </GenericSelect>
+                        getOptionLabel={(item) => item.name}
+                        getOptionValue={(item) => item.id}
+                    ></GenericSelect>
                     <DateRangeSelect
                         fromDate={fromDate}
                         setFromDate={setFromDate}
@@ -144,114 +160,188 @@ const GrowingDegreeDaysPage = () => {
                         onIncompleteChange={setDateIncomplete}
                         maxDate={GDD_MAX_DATE}
                         required
-                        showErrors>
-                    </DateRangeSelect>
-                    <Box><Button
-                        onClick={() => handleDisplayGDD()}
-                        variant="contained"
-                        disabled={!session?.farm_parcel || !selectedPest || Boolean(dateRangeProblem(fromDate, toDate, { required: true, maxDate: GDD_MAX_DATE }, dateIncomplete))}
-                    >
-                        Show pest development
-                    </Button></Box>
+                        showErrors
+                    ></DateRangeSelect>
+                    <Box>
+                        <Button
+                            onClick={() => handleDisplayGDD()}
+                            variant="contained"
+                            disabled={
+                                !session?.farm_parcel ||
+                                !selectedPest ||
+                                Boolean(
+                                    dateRangeProblem(
+                                        fromDate,
+                                        toDate,
+                                        { required: true, maxDate: GDD_MAX_DATE },
+                                        dateIncomplete,
+                                    ),
+                                )
+                            }
+                        >
+                            Show pest development
+                        </Button>
+                    </Box>
                     {loading && <Skeleton variant="rectangular" height={320} />}
-                    {!loading && error && <LoadError what="the pest development" error={error} onRetry={handleDisplayGDD} />}
-                    {!loading && !error && response && developments.length === 0 && (
-                        <Typography color="text.secondary">No development figures came back for this pest and period.</Typography>
+                    {!loading && error && (
+                        <LoadError what="the pest development" error={error} onRetry={handleDisplayGDD} />
                     )}
-                    {!loading && !error && developments.map((pest) => (
-                        <Card key={pest.name}>
-                            <CardContent>
-                                <Stack spacing={2}>
-                                    <div>
-                                        <Typography variant="h5" component="h2">{pest.name}</Typography>
-                                        {pest.description && (
-                                            <Typography variant="body2" color="text.secondary">{pest.description}</Typography>
+                    {!loading && !error && response && developments.length === 0 && (
+                        <Typography color="text.secondary">
+                            No development figures came back for this pest and period.
+                        </Typography>
+                    )}
+                    {!loading &&
+                        !error &&
+                        developments.map((pest) => (
+                            <Card key={pest.name}>
+                                <CardContent>
+                                    <Stack spacing={2}>
+                                        <div>
+                                            <Typography variant="h5" component="h2">
+                                                {pest.name}
+                                            </Typography>
+                                            {pest.description && (
+                                                <Typography variant="body2" color="text.secondary">
+                                                    {pest.description}
+                                                </Typography>
+                                            )}
+                                        </div>
+                                        {pest.lastDate && (
+                                            <Typography>
+                                                By {pest.lastDate.format('D MMMM YYYY')}:{' '}
+                                                <strong>{degreeDays(pest.total)} degree-days</strong> above {pest.base}{' '}
+                                                °C
+                                                {pest.current ? (
+                                                    <>
+                                                        {' '}
+                                                        · now:{' '}
+                                                        <strong>
+                                                            {shortStage(pest.current.descriptor).toLowerCase()}
+                                                        </strong>
+                                                    </>
+                                                ) : null}
+                                                {!pest.current && pest.beyond
+                                                    ? ' · past the last stage listed for this pest'
+                                                    : null}
+                                                .
+                                            </Typography>
                                         )}
-                                    </div>
-                                    {pest.lastDate && (
-                                        <Typography>
-                                            By {pest.lastDate.format('D MMMM YYYY')}: <strong>{degreeDays(pest.total)} degree-days</strong> above {pest.base} °C
-                                            {pest.current ? <> · now: <strong>{shortStage(pest.current.descriptor).toLowerCase()}</strong></> : null}
-                                            {!pest.current && pest.beyond ? ' · past the last stage listed for this pest' : null}.
-                                        </Typography>
-                                    )}
-                                    {pest.points.length > 1 && (
-                                        <Box sx={{ width: '100%', minWidth: 0 }}>
-                                            <LineChart
-                                                height={300}
-                                                margin={{ left: 8, right: 16, top: 16, bottom: 8 }}
-                                                grid={{ horizontal: true }}
-                                                hideLegend
-                                                xAxis={[{
-                                                    data: pest.points.map((p) => p.date),
-                                                    scaleType: 'time',
-                                                    domainLimit: 'strict',
-                                                    valueFormatter: (value: Date, context) => context.location === 'tooltip'
-                                                        ? dayjs(value).format('ddd D MMMM YYYY')
-                                                        : dayjs(value).format('D MMM'),
-                                                }]}
-                                                yAxis={[{ label: `Degree-days above ${pest.base} °C`, min: 0, width: 64 }]}
-                                                series={[{
-                                                    data: pest.points.map((p) => p.value),
-                                                    color: theme.palette.primary.main,
-                                                    showMark: false,
-                                                    area: true,
-                                                    valueFormatter: (v: number | null) => (v === null ? '' : `${degreeDays(v)} degree-days`),
-                                                }]}
-                                                sx={{ '& .MuiAreaElement-root': { fillOpacity: 0.12 } }}
-                                            >
-                                                {labelledStages(pest).map(({ stage, labelled }) => (
-                                                    <ChartsReferenceLine
-                                                        key={stage.start}
-                                                        y={stage.start}
-                                                        label={labelled ? shortStage(stage.descriptor) : undefined}
-                                                        labelAlign="start"
-                                                        lineStyle={{ stroke: theme.palette.text.secondary, strokeDasharray: '4 4', strokeWidth: 1 }}
-                                                        labelStyle={{ fontSize: 11, fill: theme.palette.text.secondary }}
-                                                    />
-                                                ))}
-                                            </LineChart>
-                                        </Box>
-                                    )}
-                                    <Box sx={{ overflowX: 'auto' }}>
-                                        <Table size="small">
-                                            <TableHead>
-                                                <TableRow>
-                                                    <TableCell>Degree-days</TableCell>
-                                                    <TableCell>Dates</TableCell>
-                                                    <TableCell>Stage</TableCell>
-                                                </TableRow>
-                                            </TableHead>
-                                            <TableBody>
-                                                {pest.stages.map((stage) => (
-                                                    <TableRow
-                                                        key={`${stage.start}-${stage.end}`}
-                                                        sx={stage.current ? { backgroundColor: alpha(theme.palette.primary.main, 0.07) } : undefined}
-                                                    >
-                                                        <TableCell sx={{ whiteSpace: 'nowrap', fontWeight: 600 }}>
-                                                            {`${degreeDays(stage.start)}\u2013${degreeDays(stage.end)}`}
-                                                        </TableCell>
-                                                        <TableCell sx={{ whiteSpace: 'nowrap', color: stage.from ? 'text.primary' : 'text.secondary' }}>
-                                                            {stage.from && stage.to
-                                                                ? daySpan(stage.from, stage.to)
-                                                                : `Not reached by ${pest.lastDate?.format('D MMM YYYY') ?? 'the end of the period'}`}
-                                                        </TableCell>
-                                                        <TableCell sx={{ fontWeight: stage.current ? 600 : undefined }}>
-                                                            {stage.descriptor}{stage.current ? ' (now)' : ''}
-                                                        </TableCell>
+                                        {pest.points.length > 1 && (
+                                            <Box sx={{ width: '100%', minWidth: 0 }}>
+                                                <LineChart
+                                                    height={300}
+                                                    margin={{ left: 8, right: 16, top: 16, bottom: 8 }}
+                                                    grid={{ horizontal: true }}
+                                                    hideLegend
+                                                    xAxis={[
+                                                        {
+                                                            data: pest.points.map((p) => p.date),
+                                                            scaleType: 'time',
+                                                            domainLimit: 'strict',
+                                                            valueFormatter: (value: Date, context) =>
+                                                                context.location === 'tooltip'
+                                                                    ? dayjs(value).format('ddd D MMMM YYYY')
+                                                                    : dayjs(value).format('D MMM'),
+                                                        },
+                                                    ]}
+                                                    yAxis={[
+                                                        {
+                                                            label: `Degree-days above ${pest.base} °C`,
+                                                            min: 0,
+                                                            width: 64,
+                                                        },
+                                                    ]}
+                                                    series={[
+                                                        {
+                                                            data: pest.points.map((p) => p.value),
+                                                            color: theme.palette.primary.main,
+                                                            showMark: false,
+                                                            area: true,
+                                                            valueFormatter: (v: number | null) =>
+                                                                v === null ? '' : `${degreeDays(v)} degree-days`,
+                                                        },
+                                                    ]}
+                                                    sx={{ '& .MuiAreaElement-root': { fillOpacity: 0.12 } }}
+                                                >
+                                                    {labelledStages(pest).map(({ stage, labelled }) => (
+                                                        <ChartsReferenceLine
+                                                            key={stage.start}
+                                                            y={stage.start}
+                                                            label={labelled ? shortStage(stage.descriptor) : undefined}
+                                                            labelAlign="start"
+                                                            lineStyle={{
+                                                                stroke: theme.palette.text.secondary,
+                                                                strokeDasharray: '4 4',
+                                                                strokeWidth: 1,
+                                                            }}
+                                                            labelStyle={{
+                                                                fontSize: 11,
+                                                                fill: theme.palette.text.secondary,
+                                                            }}
+                                                        />
+                                                    ))}
+                                                </LineChart>
+                                            </Box>
+                                        )}
+                                        <Box sx={{ overflowX: 'auto' }}>
+                                            <Table size="small">
+                                                <TableHead>
+                                                    <TableRow>
+                                                        <TableCell>Degree-days</TableCell>
+                                                        <TableCell>Dates</TableCell>
+                                                        <TableCell>Stage</TableCell>
                                                     </TableRow>
-                                                ))}
-                                            </TableBody>
-                                        </Table>
-                                    </Box>
-                                </Stack>
-                            </CardContent>
-                        </Card>
-                    ))}
+                                                </TableHead>
+                                                <TableBody>
+                                                    {pest.stages.map((stage) => (
+                                                        <TableRow
+                                                            key={`${stage.start}-${stage.end}`}
+                                                            sx={
+                                                                stage.current
+                                                                    ? {
+                                                                          backgroundColor: alpha(
+                                                                              theme.palette.primary.main,
+                                                                              0.07,
+                                                                          ),
+                                                                      }
+                                                                    : undefined
+                                                            }
+                                                        >
+                                                            <TableCell sx={{ whiteSpace: 'nowrap', fontWeight: 600 }}>
+                                                                {`${degreeDays(stage.start)}\u2013${degreeDays(stage.end)}`}
+                                                            </TableCell>
+                                                            <TableCell
+                                                                sx={{
+                                                                    whiteSpace: 'nowrap',
+                                                                    color: stage.from
+                                                                        ? 'text.primary'
+                                                                        : 'text.secondary',
+                                                                }}
+                                                            >
+                                                                {stage.from && stage.to
+                                                                    ? daySpan(stage.from, stage.to)
+                                                                    : `Not reached by ${pest.lastDate?.format('D MMM YYYY') ?? 'the end of the period'}`}
+                                                            </TableCell>
+                                                            <TableCell
+                                                                sx={{ fontWeight: stage.current ? 600 : undefined }}
+                                                            >
+                                                                {stage.descriptor}
+                                                                {stage.current ? ' (now)' : ''}
+                                                            </TableCell>
+                                                        </TableRow>
+                                                    ))}
+                                                </TableBody>
+                                            </Table>
+                                        </Box>
+                                    </Stack>
+                                </CardContent>
+                            </Card>
+                        ))}
                 </Box>
             </ContentGuard>
         </>
-    )
-}
+    );
+};
 
 export default GrowingDegreeDaysPage;

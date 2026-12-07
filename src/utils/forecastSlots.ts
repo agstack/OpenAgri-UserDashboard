@@ -1,16 +1,16 @@
-import dayjs, { Dayjs } from "dayjs";
-import { WeatherForecastModel } from "@models/WeatherForecast";
-import { forecastLocalTime } from "./weatherFormat";
+import dayjs, { Dayjs } from 'dayjs';
+import { WeatherForecastModel } from '@models/WeatherForecast';
+import { forecastLocalTime } from './weatherFormat';
 
 /** One three-hour forecast step for a parcel, in local time. */
 export interface ForecastSlot {
     time: Dayjs;
-    temperature?: number;     // °C
-    humidity?: number;        // %
-    windSpeed?: number;       // m/s, as the weather service sends it
-    windDirection?: number;   // degrees the wind comes from
-    rainChance?: number;      // 0..1
-    rainMm?: number;          // expected rain in the three hours
+    temperature?: number; // °C
+    humidity?: number; // %
+    windSpeed?: number; // m/s, as the weather service sends it
+    windDirection?: number; // degrees the wind comes from
+    rainChance?: number; // 0..1
+    rainMm?: number; // expected rain in the three hours
 }
 
 /** Turns the weather service's one-measurement-per-row list into forecast steps, oldest first. */
@@ -19,12 +19,24 @@ export const forecastSlots = (items: WeatherForecastModel[] | undefined): Foreca
     for (const item of Array.isArray(items) ? items : []) {
         const slot = byTime.get(item.timestamp) ?? { time: forecastLocalTime(item.timestamp) };
         switch (item.measurement_type) {
-            case 'ambient_temperature': slot.temperature = item.value; break;
-            case 'ambient_humidity': slot.humidity = item.value; break;
-            case 'wind_speed': slot.windSpeed = item.value; break;
-            case 'wind_direction': slot.windDirection = item.value; break;
-            case 'precipitation': slot.rainChance = item.value; break;
-            case 'rainfall_3h': slot.rainMm = item.value; break;
+            case 'ambient_temperature':
+                slot.temperature = item.value;
+                break;
+            case 'ambient_humidity':
+                slot.humidity = item.value;
+                break;
+            case 'wind_speed':
+                slot.windSpeed = item.value;
+                break;
+            case 'wind_direction':
+                slot.windDirection = item.value;
+                break;
+            case 'precipitation':
+                slot.rainChance = item.value;
+                break;
+            case 'rainfall_3h':
+                slot.rainMm = item.value;
+                break;
         }
         byTime.set(item.timestamp, slot);
     }
@@ -45,7 +57,9 @@ const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 
 /** Compass point the wind comes from, e.g. 100° → "E". */
 export const compassPoint = (degrees?: number): string | undefined =>
-    degrees === undefined || Number.isNaN(degrees) ? undefined : COMPASS[Math.round(((degrees % 360) + 360) % 360 / 45) % 8];
+    degrees === undefined || Number.isNaN(degrees)
+        ? undefined
+        : COMPASS[Math.round((((degrees % 360) + 360) % 360) / 45) % 8];
 
 /** "today", "tomorrow" or the weekday, for plain sentences. */
 export const dayWord = (time: Dayjs): string => {
@@ -63,7 +77,11 @@ export interface TimeWindow {
  * Joins consecutive good steps (of `stepHours` each) into windows.
  * Used for spraying and drone flights, where the services rate each three-hour step.
  */
-export const goodWindows = <T extends { time: Dayjs }>(steps: T[], isGood: (step: T) => boolean, stepHours = 3): TimeWindow[] => {
+export const goodWindows = <T extends { time: Dayjs }>(
+    steps: T[],
+    isGood: (step: T) => boolean,
+    stepHours = 3,
+): TimeWindow[] => {
     const windows: TimeWindow[] = [];
     let current: TimeWindow | undefined;
     for (const step of steps) {
@@ -85,4 +103,6 @@ export const goodWindows = <T extends { time: Dayjs }>(steps: T[], isGood: (step
  * (eight good three-hour steps run from 01:00 to 01:00, which read as no time at all).
  */
 export const windowText = (window: TimeWindow): string =>
-    window.end.diff(window.start, 'hour') >= 24 ? 'all day' : `${window.start.format('HH:mm')}–${window.end.format('HH:mm')}`;
+    window.end.diff(window.start, 'hour') >= 24
+        ? 'all day'
+        : `${window.start.format('HH:mm')}–${window.end.format('HH:mm')}`;

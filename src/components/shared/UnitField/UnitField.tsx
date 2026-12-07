@@ -1,7 +1,24 @@
-import { Autocomplete, TextField } from "@mui/material";
+import { Autocomplete, TextField } from '@mui/material';
 
 /** Common units on a farm; any other unit can still be typed. */
-export const COMMON_UNITS = ['kg', 'kg/ha', 'g', 't', 't/ha', 'l', 'l/ha', 'ml', 'm³', 'm³/ha', 'mm', 'ha', 'm²', '%', '°C', 'pcs'];
+export const COMMON_UNITS = [
+    'kg',
+    'kg/ha',
+    'g',
+    't',
+    't/ha',
+    'l',
+    'l/ha',
+    'ml',
+    'm³',
+    'm³/ha',
+    'mm',
+    'ha',
+    'm²',
+    '%',
+    '°C',
+    'pcs',
+];
 
 interface UnitFieldProps {
     name: string;
@@ -20,7 +37,18 @@ interface UnitFieldProps {
 }
 
 /** A unit box that suggests common units instead of making people type them. */
-const UnitField = ({ name, label = 'Unit', value, onChange, required, error, helperText, readOnly, options = COMMON_UNITS, margin = 'normal' }: UnitFieldProps) => {
+const UnitField = ({
+    name,
+    label = 'Unit',
+    value,
+    onChange,
+    required,
+    error,
+    helperText,
+    readOnly,
+    options = COMMON_UNITS,
+    margin = 'normal',
+}: UnitFieldProps) => {
     const emit = (unit: string) => onChange({ target: { name, value: unit } } as React.ChangeEvent<HTMLInputElement>);
     return (
         <Autocomplete
@@ -33,7 +61,16 @@ const UnitField = ({ name, label = 'Unit', value, onChange, required, error, hel
             onChange={(_, unit) => emit(unit ?? '')}
             sx={{ minWidth: 140 }}
             renderInput={(params) => (
-                <TextField {...params} name={name} label={label} required={required} error={error} helperText={helperText} margin={margin} fullWidth />
+                <TextField
+                    {...params}
+                    name={name}
+                    label={label}
+                    required={required}
+                    error={error}
+                    helperText={helperText}
+                    margin={margin}
+                    fullWidth
+                />
             )}
         />
     );

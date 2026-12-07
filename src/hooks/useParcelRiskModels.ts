@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
-import useFetch from "@hooks/useFetch";
-import { Crop } from "@models/Crop";
-import { FarmCropModel } from "@models/FarmCrop";
-import { ThreatModel } from "@models/ThreatModel";
-import { cropKey, farmCropKeys } from "@utils/riskCrops";
+import { useEffect, useMemo, useState } from 'react';
+import useFetch from '@hooks/useFetch';
+import { Crop } from '@models/Crop';
+import { FarmCropModel } from '@models/FarmCrop';
+import { ThreatModel } from '@models/ThreatModel';
+import { cropKey, farmCropKeys } from '@utils/riskCrops';
 
 export interface ParcelRiskModels {
     /** True once the parcel's crops and the risk models are known. */
@@ -38,10 +38,14 @@ const useParcelRiskModels = (parcelId: string | undefined): ParcelRiskModels => 
         threatModels.fetchData();
     };
 
-    useEffect(() => { reload(); }, [parcelId]);
+    useEffect(() => {
+        reload();
+    }, [parcelId]);
 
-    const parcelCrops = useMemo(() => (Array.isArray(crops.response) ? crops.response : [])
-        .filter((c) => !c.status || c.status === 1), [crops.response]);
+    const parcelCrops = useMemo(
+        () => (Array.isArray(crops.response) ? crops.response : []).filter((c) => !c.status || c.status === 1),
+        [crops.response],
+    );
 
     const models = useMemo(() => {
         if (!Array.isArray(pdmCrops.response) || !Array.isArray(threatModels.response)) return [];
@@ -50,12 +54,18 @@ const useParcelRiskModels = (parcelId: string | undefined): ParcelRiskModels => 
         return threatModels.response.filter((m) => cropIds.has(m.crop_id));
     }, [parcelCrops, pdmCrops.response, threatModels.response]);
 
-    const cropNames = useMemo(() => [...new Set(parcelCrops.map((c) => c.name || c.cropSpecies?.name).filter(Boolean))],
-        [parcelCrops]);
+    const cropNames = useMemo(
+        () => [...new Set(parcelCrops.map((c) => c.name || c.cropSpecies?.name).filter(Boolean))],
+        [parcelCrops],
+    );
 
     return {
-        ready: requestedFor === parcelId && !crops.loading
-            && Array.isArray(crops.response) && Array.isArray(pdmCrops.response) && Array.isArray(threatModels.response),
+        ready:
+            requestedFor === parcelId &&
+            !crops.loading &&
+            Array.isArray(crops.response) &&
+            Array.isArray(pdmCrops.response) &&
+            Array.isArray(threatModels.response),
         loading: crops.loading || pdmCrops.loading || threatModels.loading,
         error: crops.error || pdmCrops.error || threatModels.error,
         cropNames,

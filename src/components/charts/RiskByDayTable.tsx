@@ -1,9 +1,19 @@
-import { useMemo } from "react";
-import { Box, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from "@mui/material";
-import dayjs from "dayjs";
-import { FuzzyRiskForecastResponse } from "@models/FuzzyRiskForecast";
-import StatusChip from "@components/shared/StatusChip/StatusChip";
-import { RISK_RANK as RANK, RISK_STATUS as LEVEL } from "@utils/riskClasses";
+import { useMemo } from 'react';
+import {
+    Box,
+    Stack,
+    Table,
+    TableBody,
+    TableCell,
+    TableContainer,
+    TableHead,
+    TableRow,
+    Typography,
+} from '@mui/material';
+import dayjs from 'dayjs';
+import { FuzzyRiskForecastResponse } from '@models/FuzzyRiskForecast';
+import StatusChip from '@components/shared/StatusChip/StatusChip';
+import { RISK_RANK as RANK, RISK_STATUS as LEVEL } from '@utils/riskClasses';
 
 interface ThreatRow {
     name: string;
@@ -57,14 +67,32 @@ const RiskByDayTable = ({ rows }: { rows: FuzzyRiskForecastResponse }) => {
                 </Typography>
             )}
             {threats.length > 0 && (
-                <TableContainer sx={{ border: 1, borderColor: 'divider', borderRadius: 2, bgcolor: 'background.paper' }}>
+                <TableContainer
+                    sx={{ border: 1, borderColor: 'divider', borderRadius: 2, bgcolor: 'background.paper' }}
+                >
                     <Table size="small" aria-label="Risk level by day">
                         <TableHead>
                             <TableRow>
-                                <TableCell sx={{ position: 'sticky', left: 0, zIndex: 1, minWidth: { xs: 112, sm: 150 }, px: { xs: 1, sm: 2 } }}>Threat</TableCell>
+                                <TableCell
+                                    sx={{
+                                        position: 'sticky',
+                                        left: 0,
+                                        zIndex: 1,
+                                        minWidth: { xs: 112, sm: 150 },
+                                        px: { xs: 1, sm: 2 },
+                                    }}
+                                >
+                                    Threat
+                                </TableCell>
                                 {dates.map((date) => (
-                                    <TableCell key={date} align="center" sx={{ whiteSpace: 'nowrap', px: { xs: 0.5, sm: 2 } }}>
-                                        {dayjs(date).format('ddd')}<br />{dayjs(date).format('D MMM')}
+                                    <TableCell
+                                        key={date}
+                                        align="center"
+                                        sx={{ whiteSpace: 'nowrap', px: { xs: 0.5, sm: 2 } }}
+                                    >
+                                        {dayjs(date).format('ddd')}
+                                        <br />
+                                        {dayjs(date).format('D MMM')}
                                     </TableCell>
                                 ))}
                             </TableRow>
@@ -72,18 +100,50 @@ const RiskByDayTable = ({ rows }: { rows: FuzzyRiskForecastResponse }) => {
                         <TableBody>
                             {threats.map((threat) => (
                                 <TableRow key={`${threat.name}-${threat.scientific}`}>
-                                    <TableCell component="th" scope="row" sx={{ position: 'sticky', left: 0, zIndex: 1, bgcolor: 'background.paper', px: { xs: 1, sm: 2 } }}>
-                                        <Typography variant="body2" sx={{ fontWeight: 600 }}>{threat.name}</Typography>
-                                        {threat.scientific && <Typography variant="caption" color="text.secondary" sx={{ fontStyle: 'italic', display: { xs: 'none', sm: 'block' } }}>{threat.scientific}</Typography>}
+                                    <TableCell
+                                        component="th"
+                                        scope="row"
+                                        sx={{
+                                            position: 'sticky',
+                                            left: 0,
+                                            zIndex: 1,
+                                            bgcolor: 'background.paper',
+                                            px: { xs: 1, sm: 2 },
+                                        }}
+                                    >
+                                        <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                                            {threat.name}
+                                        </Typography>
+                                        {threat.scientific && (
+                                            <Typography
+                                                variant="caption"
+                                                color="text.secondary"
+                                                sx={{ fontStyle: 'italic', display: { xs: 'none', sm: 'block' } }}
+                                            >
+                                                {threat.scientific}
+                                            </Typography>
+                                        )}
                                     </TableCell>
                                     {dates.map((date) => {
                                         const level = threat.byDate[date];
                                         return (
                                             <TableCell key={date} align="center" sx={{ px: { xs: 0.5, sm: 2 } }}>
-                                                {!level && <Box component="span" sx={{ color: 'text.disabled' }}>–</Box>}
-                                                {level && LEVEL[level] && <StatusChip size="small" level={LEVEL[level]} label={level} />}
+                                                {!level && (
+                                                    <Box component="span" sx={{ color: 'text.disabled' }}>
+                                                        –
+                                                    </Box>
+                                                )}
+                                                {level && LEVEL[level] && (
+                                                    <StatusChip size="small" level={LEVEL[level]} label={level} />
+                                                )}
                                                 {level && !LEVEL[level] && (
-                                                    <Typography variant="caption" color="text.secondary" sx={{ whiteSpace: 'nowrap' }}>{level}</Typography>
+                                                    <Typography
+                                                        variant="caption"
+                                                        color="text.secondary"
+                                                        sx={{ whiteSpace: 'nowrap' }}
+                                                    >
+                                                        {level}
+                                                    </Typography>
                                                 )}
                                             </TableCell>
                                         );
@@ -96,7 +156,10 @@ const RiskByDayTable = ({ rows }: { rows: FuzzyRiskForecastResponse }) => {
             )}
             {grouped.map(([status, names]) => (
                 <Typography key={status} variant="body2" color="text.secondary">
-                    <strong>{status} on every day ({names.length}):</strong> {names.join(', ')}.
+                    <strong>
+                        {status} on every day ({names.length}):
+                    </strong>{' '}
+                    {names.join(', ')}.
                 </Typography>
             ))}
         </Stack>

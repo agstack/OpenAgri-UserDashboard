@@ -55,8 +55,14 @@ const boundaryStyle = (color: string, edge: string, fill: string, drawing: boole
     }),
 ];
 const boundaryStyles = ({ primary, common }: Palette) => ({
-    map: { done: boundaryStyle(primary.main, common.white, alpha(primary.main, 0.15), false), drawing: boundaryStyle(primary.main, common.white, alpha(primary.main, 0.10), true) },
-    satellite: { done: boundaryStyle('#FFE14D', alpha(common.black, 0.65), 'rgba(255, 225, 77, 0.12)', false), drawing: boundaryStyle('#FFE14D', alpha(common.black, 0.65), 'rgba(255, 225, 77, 0.08)', true) },
+    map: {
+        done: boundaryStyle(primary.main, common.white, alpha(primary.main, 0.15), false),
+        drawing: boundaryStyle(primary.main, common.white, alpha(primary.main, 0.1), true),
+    },
+    satellite: {
+        done: boundaryStyle('#FFE14D', alpha(common.black, 0.65), 'rgba(255, 225, 77, 0.12)', false),
+        drawing: boundaryStyle('#FFE14D', alpha(common.black, 0.65), 'rgba(255, 225, 77, 0.08)', true),
+    },
 });
 
 const geometryToPolygons = (geom: Geometry): Polygon[] => {
@@ -84,7 +90,7 @@ const readPolygonFeatures = (wkt: string): Feature[] => {
         const geom = feature.getGeometry();
         if (!geom) return [];
         const polygons = geometryToPolygons(geom);
-        return polygons.map(p => new Feature({ geometry: p }));
+        return polygons.map((p) => new Feature({ geometry: p }));
     } catch {
         // A boundary that can't be read yet (often while it is being typed) shows as no boundary; the
         // form's own boundary check says what is wrong, so nothing is logged on every keystroke.
@@ -164,12 +170,15 @@ const WKTPolygonMap: React.FC<WKTPolygonMapProps> = ({
     }, []);
 
     /** A boundary changed on the map: remember the previous one and pass the new one up. */
-    const commit = useCallback((wkt: string) => {
-        if (wkt === lastSourceWKTRef.current) return;
-        remember();
-        lastSourceWKTRef.current = wkt;
-        onChangeRef.current(wkt);
-    }, [remember]);
+    const commit = useCallback(
+        (wkt: string) => {
+            if (wkt === lastSourceWKTRef.current) return;
+            remember();
+            lastSourceWKTRef.current = wkt;
+            onChangeRef.current(wkt);
+        },
+        [remember],
+    );
 
     useEffect(() => {
         if (inputFocusedRef.current) return;
@@ -212,9 +221,7 @@ const WKTPolygonMap: React.FC<WKTPolygonMapProps> = ({
 
         const hasCenter = center && center.lat != null && center.long != null;
         const view = new View({
-            center: fromLonLat(
-                hasCenter ? [center!.long as number, center!.lat as number] : DEFAULT_CENTER
-            ),
+            center: fromLonLat(hasCenter ? [center!.long as number, center!.lat as number] : DEFAULT_CENTER),
             zoom: hasCenter ? 14 : DEFAULT_ZOOM,
         });
 
@@ -302,7 +309,11 @@ const WKTPolygonMap: React.FC<WKTPolygonMapProps> = ({
             };
         }
 
-        const draw = new Draw({ source, type: 'Polygon', style: () => stylesRef.current[backgroundRef.current].drawing });
+        const draw = new Draw({
+            source,
+            type: 'Polygon',
+            style: () => stylesRef.current[backgroundRef.current].drawing,
+        });
         drawRef.current = draw;
         // Counts corners while drawing. The finished shape keeps the same geometry, so the listener
         // is removed when drawing ends, or later edits would look like drawing again.
@@ -341,7 +352,8 @@ const WKTPolygonMap: React.FC<WKTPolygonMapProps> = ({
         if (placed === null) return;
         const onKey = (event: KeyboardEvent) => {
             const target = event.target as HTMLElement | null;
-            if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
+            if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable))
+                return;
             if (event.key === 'Escape') drawRef.current?.abortDrawing();
             else if (event.key === 'Backspace') drawRef.current?.removeLastPoint();
             else if (event.key === 'Enter' && placed >= 3) drawRef.current?.finishDrawing();
@@ -372,10 +384,12 @@ const WKTPolygonMap: React.FC<WKTPolygonMapProps> = ({
     const inputProblem = inputError ? (checkWKTPolygon(inputValue).problem ?? 'Invalid WKT polygon') : undefined;
 
     const drawing = mode === 'draw' && placed !== null;
-    const hint = mode === 'view' ? null
-        : mode === 'edit'
-            ? 'Drag a corner to move it, drag a point on an edge to add a corner, or click a corner to remove it. To start again, use Clear boundary.'
-            : drawing
+    const hint =
+        mode === 'view'
+            ? null
+            : mode === 'edit'
+              ? 'Drag a corner to move it, drag a point on an edge to add a corner, or click a corner to remove it. To start again, use Clear boundary.'
+              : drawing
                 ? `${placed} ${placed === 1 ? 'corner' : 'corners'} placed. Click to add more; finish by clicking the first corner, double-clicking or pressing Finish.`
                 : 'Click on the map to place the first corner of the boundary.';
 
@@ -395,15 +409,34 @@ const WKTPolygonMap: React.FC<WKTPolygonMapProps> = ({
                 />
                 {background.available && <MapBackgroundSwitch shown={background.shown} onChange={background.choose} />}
             </Box>
-            {background.notice && <Alert severity="info" onClose={background.dismissNotice}>{background.notice}</Alert>}
-            {hint && <Typography variant="body2" color="text.secondary">{hint}</Typography>}
+            {background.notice && (
+                <Alert severity="info" onClose={background.dismissNotice}>
+                    {background.notice}
+                </Alert>
+            )}
+            {hint && (
+                <Typography variant="body2" color="text.secondary">
+                    {hint}
+                </Typography>
+            )}
             <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
                 {drawing ? (
                     <>
-                        <Button size="small" startIcon={<UndoIcon />} onClick={() => drawRef.current?.removeLastPoint()} disabled={!placed}>
+                        <Button
+                            size="small"
+                            startIcon={<UndoIcon />}
+                            onClick={() => drawRef.current?.removeLastPoint()}
+                            disabled={!placed}
+                        >
                             Undo last corner
                         </Button>
-                        <Button size="small" variant="contained" startIcon={<CheckIcon />} onClick={() => drawRef.current?.finishDrawing()} disabled={(placed ?? 0) < 3}>
+                        <Button
+                            size="small"
+                            variant="contained"
+                            startIcon={<CheckIcon />}
+                            onClick={() => drawRef.current?.finishDrawing()}
+                            disabled={(placed ?? 0) < 3}
+                        >
                             Finish
                         </Button>
                         <Button size="small" startIcon={<CloseIcon />} onClick={() => drawRef.current?.abortDrawing()}>
@@ -412,7 +445,12 @@ const WKTPolygonMap: React.FC<WKTPolygonMapProps> = ({
                     </>
                 ) : (
                     <>
-                        <Button size="small" startIcon={<CenterFocusStrongIcon />} onClick={fitToSource} disabled={!value}>
+                        <Button
+                            size="small"
+                            startIcon={<CenterFocusStrongIcon />}
+                            onClick={fitToSource}
+                            disabled={!value}
+                        >
                             Zoom to boundary
                         </Button>
                         {!readOnly && (
@@ -432,7 +470,9 @@ const WKTPolygonMap: React.FC<WKTPolygonMapProps> = ({
                 label="WKT"
                 value={inputValue}
                 onChange={handleInputChange}
-                onFocus={() => { inputFocusedRef.current = true; }}
+                onFocus={() => {
+                    inputFocusedRef.current = true;
+                }}
                 onBlur={() => {
                     inputFocusedRef.current = false;
                     if (inputError || !inputValue.trim()) {

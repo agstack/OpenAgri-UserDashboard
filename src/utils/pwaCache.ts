@@ -6,12 +6,12 @@
  * (the Workbox precache) stay, so the dashboard still opens offline.
  */
 export const clearUserCaches = async (): Promise<void> => {
-    try { localStorage.removeItem('oa-offline-prepared'); } catch { /* storage unavailable */ }
+    try {
+        localStorage.removeItem('oa-offline-prepared');
+    } catch {
+        /* storage unavailable */
+    }
     if (!('caches' in window)) return;
     const names = await caches.keys();
-    await Promise.all(
-        names
-            .filter(n => !n.startsWith('workbox-precache'))
-            .map(n => caches.delete(n))
-    );
+    await Promise.all(names.filter((n) => !n.startsWith('workbox-precache')).map((n) => caches.delete(n)));
 };

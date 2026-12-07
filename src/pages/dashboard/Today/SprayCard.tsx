@@ -1,14 +1,14 @@
-import { useEffect, useMemo } from "react";
-import { Stack, Typography } from "@mui/material";
+import { useEffect, useMemo } from 'react';
+import { Stack, Typography } from '@mui/material';
 import SanitizerIcon from '@mui/icons-material/Sanitizer';
-import dayjs from "dayjs";
-import useFetch from "@hooks/useFetch";
-import { SprayForecastModel, SprayStatus } from "@models/SprayForecast";
-import { forecastLocalTime } from "@utils/weatherFormat";
-import { dayWord, goodWindows } from "@utils/forecastSlots";
-import LoadError from "@components/shared/LoadError/LoadError";
-import StatusChip, { StatusLevel } from "@components/shared/StatusChip/StatusChip";
-import TodayCard from "./TodayCard";
+import dayjs from 'dayjs';
+import useFetch from '@hooks/useFetch';
+import { SprayForecastModel, SprayStatus } from '@models/SprayForecast';
+import { forecastLocalTime } from '@utils/weatherFormat';
+import { dayWord, goodWindows } from '@utils/forecastSlots';
+import LoadError from '@components/shared/LoadError/LoadError';
+import StatusChip, { StatusLevel } from '@components/shared/StatusChip/StatusChip';
+import TodayCard from './TodayCard';
 
 /** Forecast slots are three hours long. */
 const SLOT_HOURS = 3;
@@ -19,7 +19,6 @@ const VERDICT: Record<SprayStatus, { level: StatusLevel; label: string }> = {
     unsuitable: { level: 'bad', label: 'Not suitable for spraying' },
 };
 
-
 /** Spraying conditions now, and the next good window in the coming three days. */
 const SprayCard = ({ lat, lon }: { lat: number; lon: number }) => {
     const { fetchData, loading, response, error } = useFetch<SprayForecastModel[]>(
@@ -27,7 +26,9 @@ const SprayCard = ({ lat, lon }: { lat: number; lon: number }) => {
         { method: 'GET' },
     );
 
-    useEffect(() => { fetchData(); }, [lat, lon]);
+    useEffect(() => {
+        fetchData();
+    }, [lat, lon]);
 
     const { current, nextWindow } = useMemo(() => {
         const steps = (Array.isArray(response) ? response : [])
@@ -35,11 +36,13 @@ const SprayCard = ({ lat, lon }: { lat: number; lon: number }) => {
             .sort((a, b) => a.time.valueOf() - b.time.valueOf());
         const now = dayjs();
         const horizon = now.add(3, 'day');
-        const currentStep = steps.find((s) => !now.isBefore(s.time) && now.isBefore(s.time.add(SLOT_HOURS, 'hour')))
-            ?? steps.find((s) => s.time.isAfter(now));
+        const currentStep =
+            steps.find((s) => !now.isBefore(s.time) && now.isBefore(s.time.add(SLOT_HOURS, 'hour'))) ??
+            steps.find((s) => s.time.isAfter(now));
         // First good window that has not ended yet, within three days; it starts no earlier than now.
-        const window = goodWindows(steps, (s) => s.status === 'optimal', SLOT_HOURS)
-            .find((w) => w.end.isAfter(now) && !w.start.isAfter(horizon));
+        const window = goodWindows(steps, (s) => s.status === 'optimal', SLOT_HOURS).find(
+            (w) => w.end.isAfter(now) && !w.start.isAfter(horizon),
+        );
         return {
             current: currentStep,
             nextWindow: window && { start: window.start.isBefore(now) ? now : window.start, end: window.end },
@@ -47,12 +50,25 @@ const SprayCard = ({ lat, lon }: { lat: number; lon: number }) => {
     }, [response]);
 
     return (
-        <TodayCard icon={<SanitizerIcon />} title="Spraying" to="/weather-data" linkLabel="Spray window" loading={loading}>
+        <TodayCard
+            icon={<SanitizerIcon />}
+            title="Spraying"
+            to="/weather-data"
+            linkLabel="Spray window"
+            loading={loading}
+        >
             {error && <LoadError what="the spray forecast" error={error} onRetry={() => fetchData()} />}
-            {!error && response && !current && <Typography color="text.secondary">No spray forecast is available for this parcel right now.</Typography>}
+            {!error && response && !current && (
+                <Typography color="text.secondary">
+                    No spray forecast is available for this parcel right now.
+                </Typography>
+            )}
             {!error && current && (
                 <Stack spacing={1.5} alignItems="flex-start">
-                    <StatusChip level={VERDICT[current.status]?.level ?? 'info'} label={`${VERDICT[current.status]?.label ?? current.status} now`} />
+                    <StatusChip
+                        level={VERDICT[current.status]?.level ?? 'info'}
+                        label={`${VERDICT[current.status]?.label ?? current.status} now`}
+                    />
                     <Typography>
                         {nextWindow
                             ? `Next good window: ${dayWord(nextWindow.start)} ${nextWindow.start.format('HH:mm')}–${nextWindow.end.format('HH:mm')}${nextWindow.end.isSame(nextWindow.start, 'day') ? '' : ` (${dayWord(nextWindow.end)})`}.`

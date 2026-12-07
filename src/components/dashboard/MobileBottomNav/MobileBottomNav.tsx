@@ -1,7 +1,7 @@
-import { BottomNavigation, BottomNavigationAction, Paper } from "@mui/material";
-import { useLocation, useNavigate } from "react-router-dom";
-import { useSession } from "@contexts/SessionContext";
-import { bottomTabs } from "@navigation";
+import { BottomNavigation, BottomNavigationAction, Paper } from '@mui/material';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { useSession } from '@contexts/SessionContext';
+import { bottomTabs } from '@navigation';
 
 /** Thumb-reach navigation on phones; hidden from tablet width up, where the sidebar is used. */
 const MobileBottomNav = () => {
@@ -10,7 +10,9 @@ const MobileBottomNav = () => {
     const { pathname } = useLocation();
 
     const tabs = bottomTabs(session);
-    const active = tabs.findIndex((tab) => tab.match.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)));
+    const active = tabs.findIndex((tab) =>
+        tab.match.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)),
+    );
 
     return (
         <Paper
@@ -18,8 +20,14 @@ const MobileBottomNav = () => {
             aria-label="Main sections"
             sx={{
                 display: { xs: 'block', md: 'none' },
-                position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: (theme) => theme.zIndex.appBar,
-                borderRadius: 0, borderTop: 1, borderColor: 'divider',
+                position: 'fixed',
+                left: 0,
+                right: 0,
+                bottom: 0,
+                zIndex: (theme) => theme.zIndex.appBar,
+                borderRadius: 0,
+                borderTop: 1,
+                borderColor: 'divider',
                 pb: 'env(safe-area-inset-bottom, 0px)',
             }}
         >

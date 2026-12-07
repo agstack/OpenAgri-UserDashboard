@@ -13,4 +13,6 @@ export const INSTALLATION_URL = 'https://github.com/agstack/OpenAgri-Bootstrap-D
  * reset and that real use means installing OpenAgri on one's own server. Unset, nothing is shown.
  */
 export const EVALUATION_SERVICE =
-    String(window.env?.VITE_EVALUATION_NOTICE || import.meta.env.VITE_EVALUATION_NOTICE || '').trim().toLowerCase() === 'true';
+    String(window.env?.VITE_EVALUATION_NOTICE || import.meta.env.VITE_EVALUATION_NOTICE || '')
+        .trim()
+        .toLowerCase() === 'true';

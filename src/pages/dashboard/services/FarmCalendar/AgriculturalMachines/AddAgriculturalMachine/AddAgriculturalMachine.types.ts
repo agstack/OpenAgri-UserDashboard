@@ -1,6 +1,6 @@
-import { AgriculturalMachine } from "@models/AgriculturalMachine";
-import { maxLengthProblem, problemsOf, requiredProblem } from "@utils/formValidation";
-import dayjs, { Dayjs } from "dayjs";
+import { AgriculturalMachine } from '@models/AgriculturalMachine';
+import { maxLengthProblem, problemsOf, requiredProblem } from '@utils/formValidation';
+import dayjs, { Dayjs } from 'dayjs';
 
 export interface AddAgriculturalMachineProps {
     onAction?: () => void;
@@ -46,7 +46,13 @@ export interface MachineBody {
  * number and purchase date (trailers and simple tools often have none). A drone still needs its
  * model, which the Weather service uses to find its flight limits.
  */
-export const machineProblems = (v: MachineTextValues, purchaseDate: Dayjs | null, parcel: string, machineType?: string, detailsOptional = false) => {
+export const machineProblems = (
+    v: MachineTextValues,
+    purchaseDate: Dayjs | null,
+    parcel: string,
+    machineType?: string,
+    detailsOptional = false,
+) => {
     const missing = problemsOf<MachineField>({
         machineType: machineType === undefined ? undefined : requiredProblem(machineType),
         name: requiredProblem(v.name),
@@ -61,15 +67,22 @@ export const machineProblems = (v: MachineTextValues, purchaseDate: Dayjs | null
         manufacturer: maxLengthProblem(v.manufacturer, 255),
         model: maxLengthProblem(v.model, 255),
         seria_number: maxLengthProblem(v.seria_number, 255),
-        purchaseDate: !purchaseDate ? undefined
-            : !purchaseDate.isValid() ? 'Enter a valid date.'
-                : purchaseDate.isAfter(dayjs(), 'day') ? "Can't be later than today." : undefined,
+        purchaseDate: !purchaseDate
+            ? undefined
+            : !purchaseDate.isValid()
+              ? 'Enter a valid date.'
+              : purchaseDate.isAfter(dayjs(), 'day')
+                ? "Can't be later than today."
+                : undefined,
     });
     return { missing, invalid, ok: !Object.keys(missing).length && !Object.keys(invalid).length };
 };
 
 /** Call only when machineProblems reports no problems. */
-export const machineBody = (v: MachineTextValues, other: { purchaseDate: Dayjs | null; parcel: string; status: string; machineType?: string }): MachineBody => ({
+export const machineBody = (
+    v: MachineTextValues,
+    other: { purchaseDate: Dayjs | null; parcel: string; status: string; machineType?: string },
+): MachineBody => ({
     name: v.name.trim(),
     description: v.description.trim(),
     manufacturer: v.manufacturer.trim(),

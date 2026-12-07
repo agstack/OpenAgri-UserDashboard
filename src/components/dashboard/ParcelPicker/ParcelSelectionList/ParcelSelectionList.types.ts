@@ -1,4 +1,4 @@
-import { FarmParcelModel } from "@models/FarmParcel";
+import { FarmParcelModel } from '@models/FarmParcel';
 
 export interface ParcelSelectionListProps {
     parcels: FarmParcelModel[];

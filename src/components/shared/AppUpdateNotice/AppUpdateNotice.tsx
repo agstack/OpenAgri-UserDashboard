@@ -1,6 +1,6 @@
-import { useEffect } from "react";
-import { useNotify } from "@contexts/NotificationContext";
-import { publishNotice } from "@utils/notices";
+import { useEffect } from 'react';
+import { useNotify } from '@contexts/NotificationContext';
+import { publishNotice } from '@utils/notices';
 
 const CHECK_EVERY_MS = 30 * 60 * 1000;
 const RELOAD_GUARD_KEY = 'oa-chunk-reload-at';
@@ -26,7 +26,9 @@ const AppUpdateNotice = () => {
 
         const openedAt = Date.now();
         let touched = false;
-        const onTouch = () => { touched = true; };
+        const onTouch = () => {
+            touched = true;
+        };
 
         let hadController = !!navigator.serviceWorker.controller;
         const onControllerChange = () => {
@@ -54,13 +56,18 @@ const AppUpdateNotice = () => {
 
         const check = () => {
             if (!navigator.onLine) return;
-            navigator.serviceWorker.getRegistration().then((r) => r?.update()).catch(() => { });
+            navigator.serviceWorker
+                .getRegistration()
+                .then((r) => r?.update())
+                .catch(() => {});
         };
-        const onVisible = () => { if (document.visibilityState === 'visible') check(); };
+        const onVisible = () => {
+            if (document.visibilityState === 'visible') check();
+        };
 
         const onPreloadError = (event: Event) => {
             const last = Number(sessionStorage.getItem(RELOAD_GUARD_KEY) ?? 0);
-            if (Date.now() - last < 60_000) return;   // reloaded a moment ago: let the error page show
+            if (Date.now() - last < 60_000) return; // reloaded a moment ago: let the error page show
             event.preventDefault();
             sessionStorage.setItem(RELOAD_GUARD_KEY, String(Date.now()));
             window.location.reload();

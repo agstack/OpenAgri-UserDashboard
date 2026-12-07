@@ -1,12 +1,12 @@
-import useFetch from "@hooks/useFetch";
-import useSnackbar from "@hooks/useSnackbar";
-import { ServiceContextType } from "@layouts/services/FarmCalendarLayout";
-import { FarmCalendarActivityTypeModel } from "@models/FarmCalendarActivityType";
-import { failureMessage } from "@utils/formValidation";
-import { Box, Typography } from "@mui/material";
-import { useEffect, useState } from "react";
-import { useNavigate, useOutletContext } from "react-router-dom";
-import ActivityTypeForm, { ActivityTypeFormValues } from "./ActivityTypeForm";
+import useFetch from '@hooks/useFetch';
+import useSnackbar from '@hooks/useSnackbar';
+import { ServiceContextType } from '@layouts/services/FarmCalendarLayout';
+import { FarmCalendarActivityTypeModel } from '@models/FarmCalendarActivityType';
+import { failureMessage } from '@utils/formValidation';
+import { Box, Typography } from '@mui/material';
+import { useEffect, useState } from 'react';
+import { useNavigate, useOutletContext } from 'react-router-dom';
+import ActivityTypeForm, { ActivityTypeFormValues } from './ActivityTypeForm';
 
 const emptyValues: ActivityTypeFormValues = {
     name: '',
@@ -27,7 +27,7 @@ const AddActivityTypePage = () => {
 
     const { fetchData, response, error, loading } = useFetch<FarmCalendarActivityTypeModel>(
         `proxy/farmcalendar/api/v1/FarmCalendarActivityTypes/`,
-        { method: 'POST' }
+        { method: 'POST' },
     );
 
     const handleSubmit = (valid: ActivityTypeFormValues) => {

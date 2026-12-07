@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import useFetch from "@hooks/useFetch";
+import { useEffect, useState } from 'react';
+import useFetch from '@hooks/useFetch';
 
 export interface ApiChoice {
     value: string | number;
@@ -30,7 +30,9 @@ const useApiFields = (endpoint: string): Record<string, ApiField> | undefined =>
     );
     const [fields, setFields] = useState<Record<string, ApiField> | undefined>();
 
-    useEffect(() => { fetchData(); }, [endpoint]);
+    useEffect(() => {
+        fetchData();
+    }, [endpoint]);
     useEffect(() => {
         if (response) setFields(response.actions?.POST ?? {});
     }, [response]);

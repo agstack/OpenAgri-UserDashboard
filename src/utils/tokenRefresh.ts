@@ -1,4 +1,4 @@
-import { HttpError, messageFromErrorBody, retryAfterSeconds, sessionRenewalMessage } from "./httpError";
+import { HttpError, messageFromErrorBody, retryAfterSeconds, sessionRenewalMessage } from './httpError';
 
 /**
  * One way to renew the sign-in, shared by every part of the app.
@@ -31,7 +31,7 @@ interface StoredSession {
 const readStored = (): StoredSession | null => {
     try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        return raw ? JSON.parse(raw) as StoredSession : null;
+        return raw ? (JSON.parse(raw) as StoredSession) : null;
     } catch {
         return null;
     }
@@ -50,7 +50,7 @@ const writeStoredTokens = (tokens: SessionTokens) => {
 };
 
 /** Runs `task` while holding a lock shared by all tabs of this site (or directly, if the browser has no Web Locks). */
-const withTabLock = <T,>(task: () => Promise<T>): Promise<T> => {
+const withTabLock = <T>(task: () => Promise<T>): Promise<T> => {
     const locks = (navigator as Navigator & { locks?: LockManager }).locks;
     return locks ? locks.request(LOCK_NAME, task) : task();
 };
@@ -89,7 +89,7 @@ const doRefresh = async (apiUrl: string, current: SessionTokens): Promise<Sessio
         );
     }
 
-    const body = await response.json().catch(() => null) as { access?: string; refresh?: string } | null;
+    const body = (await response.json().catch(() => null)) as { access?: string; refresh?: string } | null;
     // An answer without tokens (e.g. a captive portal's page) did not come from GateKeeper: not a refusal.
     if (!body?.access) throw new HttpError(sessionRenewalMessage(0), 0);
     const next: SessionTokens = { access: body.access, refresh: body.refresh ?? refresh };
@@ -106,7 +106,9 @@ let inFlight: Promise<SessionTokens | null> | null = null;
  */
 export const refreshSession = (apiUrl: string, current: SessionTokens): Promise<SessionTokens | null> => {
     if (!inFlight) {
-        inFlight = withTabLock(() => doRefresh(apiUrl, current)).finally(() => { inFlight = null; });
+        inFlight = withTabLock(() => doRefresh(apiUrl, current)).finally(() => {
+            inFlight = null;
+        });
     }
     return inFlight;
 };

@@ -3,7 +3,12 @@ export type RiskLevel = 'low' | 'moderate' | 'high' | 'critical';
 export const RISK_LEVELS: RiskLevel[] = ['low', 'moderate', 'high', 'critical'];
 
 // Shown with a capital, like the risk forecast's levels; the service stores them in lower case.
-export const RISK_LEVEL_LABELS: Record<RiskLevel, string> = { low: 'Low', moderate: 'Moderate', high: 'High', critical: 'Critical' };
+export const RISK_LEVEL_LABELS: Record<RiskLevel, string> = {
+    low: 'Low',
+    moderate: 'Moderate',
+    high: 'High',
+    critical: 'Critical',
+};
 
 export interface BioParams {
     t_base?: number | null;

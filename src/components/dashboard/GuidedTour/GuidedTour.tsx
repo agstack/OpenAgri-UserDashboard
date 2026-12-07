@@ -48,10 +48,13 @@ export const GuidedTourProvider = ({ children }: { children: ReactNode }) => {
 
     const value = useMemo(() => ({ startTour: () => setOpen(true) }), []);
 
-    const close = useCallback((outcome: Outcome) => {
-        setOpen(false);
-        if (username) markSeen(username, outcome);
-    }, [username]);
+    const close = useCallback(
+        (outcome: Outcome) => {
+            setOpen(false);
+            if (username) markSeen(username, outcome);
+        },
+        [username],
+    );
 
     return (
         <GuidedTourContext.Provider value={value}>
@@ -97,10 +100,14 @@ const placeCard = (
     const side = ([preferred, 'bottom', 'top', 'right'] as TourPlacement[]).find((s) => fits[s]);
     const alongX = clampX(spot.left + spot.width / 2 - card.width / 2);
     switch (side) {
-        case 'bottom': return { left: alongX, top: bottom + GAP };
-        case 'top': return { left: alongX, top: spot.top - GAP - card.height };
-        case 'right': return { left: right + GAP, top: clampY(spot.top + spot.height / 2 - card.height / 2) };
-        default: return { left: alongX, top: view.height - card.height - MARGIN };
+        case 'bottom':
+            return { left: alongX, top: bottom + GAP };
+        case 'top':
+            return { left: alongX, top: spot.top - GAP - card.height };
+        case 'right':
+            return { left: right + GAP, top: clampY(spot.top + spot.height / 2 - card.height / 2) };
+        default:
+            return { left: alongX, top: view.height - card.height - MARGIN };
     }
 };
 
@@ -119,7 +126,12 @@ const outline = (elements: HTMLElement[]): Area | null => {
 };
 
 const visuallyHidden = {
-    position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap',
+    position: 'absolute',
+    width: 1,
+    height: 1,
+    overflow: 'hidden',
+    clip: 'rect(0 0 0 0)',
+    whiteSpace: 'nowrap',
 } as const;
 
 const MOTION = '250ms ease';
@@ -142,9 +154,12 @@ const GuidedTour = ({ onClose }: { onClose: (outcome: Outcome) => void }) => {
     const first = index === 0;
     const last = index === steps.length - 1;
 
-    const goTo = useCallback((next: number) => {
-        if (next >= 0 && next < steps.length) setPosition({ id: steps[next].id, index: next });
-    }, [steps]);
+    const goTo = useCallback(
+        (next: number) => {
+            if (next >= 0 && next < steps.length) setPosition({ id: steps[next].id, index: next });
+        },
+        [steps],
+    );
 
     // Follow the elements as the page moves (scrolling, resizing, the sidebar opening).
     const [spot, setSpot] = useState<Area | null>(null);
@@ -161,7 +176,9 @@ const GuidedTour = ({ onClose }: { onClose: (outcome: Outcome) => void }) => {
             const seen = `${r ? [r.left, r.top, r.width, r.height].join() : '-'}|${window.innerWidth}x${window.innerHeight}`;
             if (seen !== lastSeen) {
                 lastSeen = seen;
-                setSpot(r && { left: r.left - PAD, top: r.top - PAD, width: r.width + 2 * PAD, height: r.height + 2 * PAD });
+                setSpot(
+                    r && { left: r.left - PAD, top: r.top - PAD, width: r.width + 2 * PAD, height: r.height + 2 * PAD },
+                );
                 setView({ width: window.innerWidth, height: window.innerHeight });
             }
             frame = requestAnimationFrame(track);
@@ -176,8 +193,12 @@ const GuidedTour = ({ onClose }: { onClose: (outcome: Outcome) => void }) => {
     const measureCard = useCallback((card: HTMLDivElement | null) => {
         cardRef.current = card;
         if (!card) return;
-        const measure = () => setCardSize((size) =>
-            size.width === card.offsetWidth && size.height === card.offsetHeight ? size : { width: card.offsetWidth, height: card.offsetHeight });
+        const measure = () =>
+            setCardSize((size) =>
+                size.width === card.offsetWidth && size.height === card.offsetHeight
+                    ? size
+                    : { width: card.offsetWidth, height: card.offsetHeight },
+            );
         measure();
         const observer = new ResizeObserver(measure);
         observer.observe(card);
@@ -219,7 +240,13 @@ const GuidedTour = ({ onClose }: { onClose: (outcome: Outcome) => void }) => {
     const primaryLabel = first ? 'Show me around' : !last ? 'Next' : step.choosesParcel ? 'Choose parcel' : 'Finish';
 
     return (
-        <Modal open hideBackdrop onClose={(_, reason) => { if (reason === 'escapeKeyDown') onClose('skipped'); }}>
+        <Modal
+            open
+            hideBackdrop
+            onClose={(_, reason) => {
+                if (reason === 'escapeKeyDown') onClose('skipped');
+            }}
+        >
             <Box onKeyDown={onKeyDown} sx={{ position: 'fixed', inset: 0, outline: 'none' }}>
                 <Box
                     aria-hidden
@@ -253,22 +280,51 @@ const GuidedTour = ({ onClose }: { onClose: (outcome: Outcome) => void }) => {
                         '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
                     }}
                 >
-                    <LinearProgress variant="determinate" value={((index + 1) / steps.length) * 100} aria-hidden sx={{ height: 4 }} />
+                    <LinearProgress
+                        variant="determinate"
+                        value={((index + 1) / steps.length) * 100}
+                        aria-hidden
+                        sx={{ height: 4 }}
+                    />
                     <Box sx={{ p: 2.5, pb: 2 }}>
                         <Box aria-live="polite">
                             <Stack direction="row" justifyContent="space-between" alignItems="baseline" spacing={2}>
-                                <Typography id="tour-title" variant="h6" component="h2" sx={{ fontWeight: 600, lineHeight: 1.3 }}>
+                                <Typography
+                                    id="tour-title"
+                                    variant="h6"
+                                    component="h2"
+                                    sx={{ fontWeight: 600, lineHeight: 1.3 }}
+                                >
                                     {step.title}
                                 </Typography>
-                                <Typography variant="body2" color="text.secondary" sx={{ flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>
-                                    <Box component="span" sx={visuallyHidden}>Step {index + 1} of {steps.length}</Box>
-                                    <span aria-hidden>{index + 1} / {steps.length}</span>
+                                <Typography
+                                    variant="body2"
+                                    color="text.secondary"
+                                    sx={{ flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}
+                                >
+                                    <Box component="span" sx={visuallyHidden}>
+                                        Step {index + 1} of {steps.length}
+                                    </Box>
+                                    <span aria-hidden>
+                                        {index + 1} / {steps.length}
+                                    </span>
                                 </Typography>
                             </Stack>
-                            <Typography id="tour-body" color="text.secondary" sx={{ mt: 1, whiteSpace: 'pre-line' }}>{step.body}</Typography>
+                            <Typography id="tour-body" color="text.secondary" sx={{ mt: 1, whiteSpace: 'pre-line' }}>
+                                {step.body}
+                            </Typography>
                         </Box>
                         {/* On a narrow phone the buttons may take two rows; their labels never break. */}
-                        <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1, mt: 2.5, '& .MuiButton-root': { minHeight: 44, whiteSpace: 'nowrap' } }}>
+                        <Box
+                            sx={{
+                                display: 'flex',
+                                flexWrap: 'wrap',
+                                alignItems: 'center',
+                                gap: 1,
+                                mt: 2.5,
+                                '& .MuiButton-root': { minHeight: 44, whiteSpace: 'nowrap' },
+                            }}
+                        >
                             {(!last || step.choosesParcel) && (
                                 <Button onClick={() => onClose(last ? 'finished' : 'skipped')} sx={{ ml: -1 }}>
                                     {last ? 'Later' : 'Skip tour'}

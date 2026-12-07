@@ -1,17 +1,45 @@
-import { Accordion, AccordionDetails, AccordionSummary, Box, Button, Card, CardContent, Divider, FormControl, FormHelperText, IconButton, InputLabel, MenuItem, Select, Stack, TextField, Typography, useTheme } from "@mui/material";
+import {
+    Accordion,
+    AccordionDetails,
+    AccordionSummary,
+    Box,
+    Button,
+    Card,
+    CardContent,
+    Divider,
+    FormControl,
+    FormHelperText,
+    IconButton,
+    InputLabel,
+    MenuItem,
+    Select,
+    Stack,
+    TextField,
+    Typography,
+    useTheme,
+} from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import SaveIcon from '@mui/icons-material/Save';
 import DeleteIcon from '@mui/icons-material/Delete';
 import RemoveCircleOutlineIcon from '@mui/icons-material/RemoveCircleOutline';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
-import { useState, useEffect } from "react";
-import { ThreatModelCRUDActionsProps } from "./ThreatModelCRUDActions.types";
-import { BioParams, FuzzyRule, RISK_LEVEL_LABELS, RISK_LEVELS, RiskLevel, ThreatModel, ThreatModelCreate, ThreatModelUpdate } from "@models/ThreatModel";
-import useFetch from "@hooks/useFetch";
-import useSnackbar from "@hooks/useSnackbar";
-import useDialog from "@hooks/useDialog";
-import GenericDialog from "@components/shared/GenericDialog/GenericDialog";
-import { failureMessage, NumberRules, numberProblem, problemsOf, requiredProblem } from "@utils/formValidation";
+import { useState, useEffect } from 'react';
+import { ThreatModelCRUDActionsProps } from './ThreatModelCRUDActions.types';
+import {
+    BioParams,
+    FuzzyRule,
+    RISK_LEVEL_LABELS,
+    RISK_LEVELS,
+    RiskLevel,
+    ThreatModel,
+    ThreatModelCreate,
+    ThreatModelUpdate,
+} from '@models/ThreatModel';
+import useFetch from '@hooks/useFetch';
+import useSnackbar from '@hooks/useSnackbar';
+import useDialog from '@hooks/useDialog';
+import GenericDialog from '@components/shared/GenericDialog/GenericDialog';
+import { failureMessage, NumberRules, numberProblem, problemsOf, requiredProblem } from '@utils/formValidation';
 
 interface FormState {
     scientific_name: string;
@@ -25,19 +53,63 @@ interface FormState {
 
 /** The bio parameters, each with a plain explanation shown under the field (checked against the risk engine). */
 const BIO_PARAM_FIELDS: { key: keyof BioParams; label: string; hint: string }[] = [
-    { key: 't_base', label: 'T base', hint: 'Base temperature (°C) for the degree days that decide the season window.' },
-    { key: 't_lethal_min', label: 'T lethal min', hint: 'Below this temperature (°C) the threat stops; the risk is then 0.' },
-    { key: 't_lethal_max', label: 'T lethal max', hint: 'Above this temperature (°C) the threat stops; the risk is then 0.' },
-    { key: 't_optimal_min', label: 'T optimal min', hint: 'Lowest preferred temperature (°C); for reference, not used in the score.' },
-    { key: 't_optimal_max', label: 'T optimal max', hint: 'Highest preferred temperature (°C); for reference, not used in the score.' },
-    { key: 'min_streak', label: 'Min streak', hint: 'Days in a row the right humid weather must last; shorter spells score lower.' },
-    { key: 'pheno_frac_lo', label: 'Pheno frac lo', hint: "Start of the active season, as a share (0–1) of a year's degree days." },
-    { key: 'pheno_frac_hi', label: 'Pheno frac hi', hint: "End of the active season, as a share (0–1) of a year's degree days." },
-    { key: 'pheno_frac_ref_gdd5', label: 'Pheno frac ref GDD5', hint: 'A typical year\'s degree days above 5 °C; for reference: the score uses last year\'s recorded total.' },
+    {
+        key: 't_base',
+        label: 'T base',
+        hint: 'Base temperature (°C) for the degree days that decide the season window.',
+    },
+    {
+        key: 't_lethal_min',
+        label: 'T lethal min',
+        hint: 'Below this temperature (°C) the threat stops; the risk is then 0.',
+    },
+    {
+        key: 't_lethal_max',
+        label: 'T lethal max',
+        hint: 'Above this temperature (°C) the threat stops; the risk is then 0.',
+    },
+    {
+        key: 't_optimal_min',
+        label: 'T optimal min',
+        hint: 'Lowest preferred temperature (°C); for reference, not used in the score.',
+    },
+    {
+        key: 't_optimal_max',
+        label: 'T optimal max',
+        hint: 'Highest preferred temperature (°C); for reference, not used in the score.',
+    },
+    {
+        key: 'min_streak',
+        label: 'Min streak',
+        hint: 'Days in a row the right humid weather must last; shorter spells score lower.',
+    },
+    {
+        key: 'pheno_frac_lo',
+        label: 'Pheno frac lo',
+        hint: "Start of the active season, as a share (0–1) of a year's degree days.",
+    },
+    {
+        key: 'pheno_frac_hi',
+        label: 'Pheno frac hi',
+        hint: "End of the active season, as a share (0–1) of a year's degree days.",
+    },
+    {
+        key: 'pheno_frac_ref_gdd5',
+        label: 'Pheno frac ref GDD5',
+        hint: "A typical year's degree days above 5 °C; for reference: the score uses last year's recorded total.",
+    },
     { key: 'pheno_lo', label: 'Pheno lo', hint: 'Start of the active season in degree days (instead of a share).' },
     { key: 'pheno_hi', label: 'Pheno hi', hint: 'End of the active season in degree days (instead of a share).' },
-    { key: 'min_wetness_hours_critical', label: 'Min wetness hours critical', hint: 'Hours of wet leaves needed before the risk can be Critical.' },
-    { key: 'min_wetness_hours_high', label: 'Min wetness hours high', hint: 'Hours of wet leaves needed before the risk can be High.' },
+    {
+        key: 'min_wetness_hours_critical',
+        label: 'Min wetness hours critical',
+        hint: 'Hours of wet leaves needed before the risk can be Critical.',
+    },
+    {
+        key: 'min_wetness_hours_high',
+        label: 'Min wetness hours high',
+        hint: 'Hours of wet leaves needed before the risk can be High.',
+    },
 ];
 
 /**
@@ -75,7 +147,7 @@ const RULE_NUMBER_RULES: Record<RuleNumberKey, NumberRules> = {
     rain_min: { min: 0 },
 };
 
-const labelOf = (key: keyof BioParams) => BIO_PARAM_FIELDS.find(f => f.key === key)?.label ?? key;
+const labelOf = (key: keyof BioParams) => BIO_PARAM_FIELDS.find((f) => f.key === key)?.label ?? key;
 const asText = (v: number | null | undefined) => (v === undefined || v === null || Number.isNaN(v) ? '' : v);
 const isSet = (v: number | null | undefined): v is number => v !== undefined && v !== null && !Number.isNaN(v);
 
@@ -103,13 +175,14 @@ const threatModelProblems = (form: FormState, showRequired: boolean) => {
         }
     });
 
-    const rules = form.fuzzy_rules.map(rule => {
+    const rules = form.fuzzy_rules.map((rule) => {
         const out = problemsOf<RuleNumberKey>({
             hum_lo: required(asText(rule.hum_lo)) ?? numberProblem(asText(rule.hum_lo), RULE_NUMBER_RULES.hum_lo),
             hum_hi: required(asText(rule.hum_hi)) ?? numberProblem(asText(rule.hum_hi), RULE_NUMBER_RULES.hum_hi),
             temp_lo: required(asText(rule.temp_lo)) ?? numberProblem(asText(rule.temp_lo), RULE_NUMBER_RULES.temp_lo),
             temp_hi: required(asText(rule.temp_hi)) ?? numberProblem(asText(rule.temp_hi), RULE_NUMBER_RULES.temp_hi),
-            rain_min: required(asText(rule.rain_min)) ?? numberProblem(asText(rule.rain_min), RULE_NUMBER_RULES.rain_min),
+            rain_min:
+                required(asText(rule.rain_min)) ?? numberProblem(asText(rule.rain_min), RULE_NUMBER_RULES.rain_min),
         });
         if (!out.hum_lo && !out.hum_hi && isSet(rule.hum_lo) && isSet(rule.hum_hi) && rule.hum_hi < rule.hum_lo) {
             out.hum_hi = 'Must be at least Hum lo.';
@@ -120,10 +193,12 @@ const threatModelProblems = (form: FormState, showRequired: boolean) => {
         return out;
     });
 
-    const any = Object.keys(fields).length > 0 || Object.keys(bio).length > 0
-        || form.fuzzy_rules.length < 1
-        || form.fuzzy_rules.some(r => !RISK_LEVELS.includes(r.risk_level))
-        || rules.some(r => Object.keys(r).length > 0);
+    const any =
+        Object.keys(fields).length > 0 ||
+        Object.keys(bio).length > 0 ||
+        form.fuzzy_rules.length < 1 ||
+        form.fuzzy_rules.some((r) => !RISK_LEVELS.includes(r.risk_level)) ||
+        rules.some((r) => Object.keys(r).length > 0);
     return { fields, bio, rules, any };
 };
 
@@ -154,9 +229,10 @@ const fromThreatModel = (tm: ThreatModel): FormState => ({
     note: tm.note ?? '',
     crop_id: tm.crop_id ?? '',
     bio_params: { ...(tm.definition?.bio_params ?? {}) },
-    fuzzy_rules: Array.isArray(tm.definition?.fuzzy_rules) && tm.definition.fuzzy_rules.length > 0
-        ? tm.definition.fuzzy_rules.map(r => ({ ...r }))
-        : [createEmptyRule()],
+    fuzzy_rules:
+        Array.isArray(tm.definition?.fuzzy_rules) && tm.definition.fuzzy_rules.length > 0
+            ? tm.definition.fuzzy_rules.map((r) => ({ ...r }))
+            : [createEmptyRule()],
 });
 
 const parseOptionalNumber = (raw: string): number | null => {
@@ -167,7 +243,7 @@ const parseOptionalNumber = (raw: string): number | null => {
 
 const sanitizeBioParams = (bp: BioParams): BioParams => {
     const out: BioParams = {};
-    (Object.keys(bp) as (keyof BioParams)[]).forEach(key => {
+    (Object.keys(bp) as (keyof BioParams)[]).forEach((key) => {
         const value = bp[key];
         if (value !== undefined && value !== null && !Number.isNaN(value)) {
             out[key] = value;
@@ -212,7 +288,13 @@ const buildUpdatePayload = (form: FormState): ThreatModelUpdate & { crop_id: str
     },
 });
 
-const ThreatModelCRUDActions: React.FC<ThreatModelCRUDActionsProps> = ({ threatModel, crops, onAction, canEdit, canDelete }) => {
+const ThreatModelCRUDActions: React.FC<ThreatModelCRUDActionsProps> = ({
+    threatModel,
+    crops,
+    onAction,
+    canEdit,
+    canDelete,
+}) => {
     const theme = useTheme();
 
     const [formData, setFormData] = useState<FormState>(createEmptyForm);
@@ -226,20 +308,26 @@ const ThreatModelCRUDActions: React.FC<ThreatModelCRUDActionsProps> = ({ threatM
     const { dialogProps, showDialog } = useDialog();
     const { showSnackbar } = useSnackbar();
 
-    const { fetchData: postFetch, response: postResponse, error: postError, loading: postLoading } = useFetch<ThreatModel>(
-        `proxy/pdm/api/v1/threat-model/`,
-        { method: 'POST' }
-    );
+    const {
+        fetchData: postFetch,
+        response: postResponse,
+        error: postError,
+        loading: postLoading,
+    } = useFetch<ThreatModel>(`proxy/pdm/api/v1/threat-model/`, { method: 'POST' });
 
-    const { fetchData: patchFetch, response: patchResponse, error: patchError, loading: patchLoading } = useFetch<ThreatModel>(
-        `proxy/pdm/api/v1/threat-model/${threatModel?.id}/`,
-        { method: 'PATCH' }
-    );
+    const {
+        fetchData: patchFetch,
+        response: patchResponse,
+        error: patchError,
+        loading: patchLoading,
+    } = useFetch<ThreatModel>(`proxy/pdm/api/v1/threat-model/${threatModel?.id}/`, { method: 'PATCH' });
 
-    const { fetchData: deleteFetch, response: deleteResponse, error: deleteError, loading: deleteLoading } = useFetch<ThreatModel>(
-        `proxy/pdm/api/v1/threat-model/${threatModel?.id}/`,
-        { method: 'DELETE' }
-    );
+    const {
+        fetchData: deleteFetch,
+        response: deleteResponse,
+        error: deleteError,
+        loading: deleteLoading,
+    } = useFetch<ThreatModel>(`proxy/pdm/api/v1/threat-model/${threatModel?.id}/`, { method: 'DELETE' });
 
     useEffect(() => {
         if (postResponse) {
@@ -277,17 +365,18 @@ const ThreatModelCRUDActions: React.FC<ThreatModelCRUDActionsProps> = ({ threatM
         if (deleteError) showSnackbar('error', failureMessage("Couldn't delete the risk model.", deleteError));
     }, [deleteError]);
 
-    const handleTextChange = (field: keyof Pick<FormState, 'scientific_name' | 'common_name' | 'label' | 'note'>) =>
+    const handleTextChange =
+        (field: keyof Pick<FormState, 'scientific_name' | 'common_name' | 'label' | 'note'>) =>
         (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-            setFormData(prev => ({ ...prev, [field]: e.target.value }));
+            setFormData((prev) => ({ ...prev, [field]: e.target.value }));
         };
 
     const handleCropChange = (cropId: string) => {
-        setFormData(prev => ({ ...prev, crop_id: cropId }));
+        setFormData((prev) => ({ ...prev, crop_id: cropId }));
     };
 
     const handleBioParamChange = (key: keyof BioParams, raw: string) => {
-        setFormData(prev => ({
+        setFormData((prev) => ({
             ...prev,
             bio_params: { ...prev.bio_params, [key]: parseOptionalNumber(raw) },
         }));
@@ -295,36 +384,37 @@ const ThreatModelCRUDActions: React.FC<ThreatModelCRUDActionsProps> = ({ threatM
 
     const handleRuleNumberChange = (idx: number, key: RuleNumberKey, raw: string) => {
         const parsed = parseOptionalNumber(raw);
-        setFormData(prev => ({
+        setFormData((prev) => ({
             ...prev,
             fuzzy_rules: prev.fuzzy_rules.map((r, i) =>
-                i === idx ? { ...r, [key]: parsed === null ? undefined : parsed } : r
+                i === idx ? { ...r, [key]: parsed === null ? undefined : parsed } : r,
             ),
         }));
     };
 
     const handleRuleRiskLevelChange = (idx: number, level: RiskLevel) => {
-        setFormData(prev => ({
+        setFormData((prev) => ({
             ...prev,
-            fuzzy_rules: prev.fuzzy_rules.map((r, i) => i === idx ? { ...r, risk_level: level } : r),
+            fuzzy_rules: prev.fuzzy_rules.map((r, i) => (i === idx ? { ...r, risk_level: level } : r)),
         }));
     };
 
     const handleRuleTypeChange = (idx: number, value: string) => {
-        setFormData(prev => ({
+        setFormData((prev) => ({
             ...prev,
-            fuzzy_rules: prev.fuzzy_rules.map((r, i) => i === idx ? { ...r, type: value } : r),
+            fuzzy_rules: prev.fuzzy_rules.map((r, i) => (i === idx ? { ...r, type: value } : r)),
         }));
     };
 
     const handleAddRule = () => {
-        setFormData(prev => ({ ...prev, fuzzy_rules: [...prev.fuzzy_rules, createEmptyRule()] }));
+        setFormData((prev) => ({ ...prev, fuzzy_rules: [...prev.fuzzy_rules, createEmptyRule()] }));
     };
 
     const handleRemoveRule = (idx: number) => {
-        setFormData(prev => prev.fuzzy_rules.length <= 1
-            ? prev
-            : { ...prev, fuzzy_rules: prev.fuzzy_rules.filter((_, i) => i !== idx) }
+        setFormData((prev) =>
+            prev.fuzzy_rules.length <= 1
+                ? prev
+                : { ...prev, fuzzy_rules: prev.fuzzy_rules.filter((_, i) => i !== idx) },
         );
     };
 
@@ -355,7 +445,12 @@ const ThreatModelCRUDActions: React.FC<ThreatModelCRUDActionsProps> = ({ threatM
 
     return (
         <>
-            <Box component="form" noValidate autoComplete="off" sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 1 }}>
+            <Box
+                component="form"
+                noValidate
+                autoComplete="off"
+                sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 1 }}
+            >
                 <Stack direction="column" spacing={2}>
                     <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
                         <TextField
@@ -402,8 +497,10 @@ const ThreatModelCRUDActions: React.FC<ThreatModelCRUDActionsProps> = ({ threatM
                                 <MenuItem value="">
                                     <em>Please select a crop</em>
                                 </MenuItem>
-                                {crops.map(c => (
-                                    <MenuItem key={c.id} value={c.id}>{c.name}</MenuItem>
+                                {crops.map((c) => (
+                                    <MenuItem key={c.id} value={c.id}>
+                                        {c.name}
+                                    </MenuItem>
                                 ))}
                             </Select>
                             {problems.fields.crop_id && <FormHelperText>{problems.fields.crop_id}</FormHelperText>}
@@ -426,7 +523,11 @@ const ThreatModelCRUDActions: React.FC<ThreatModelCRUDActionsProps> = ({ threatM
                         <Typography variant="h6">Bio parameters</Typography>
                     </AccordionSummary>
                     <AccordionDetails>
-                        <Box display="grid" gap={2} gridTemplateColumns={{ xs: '1fr', sm: '1fr 1fr', md: '1fr 1fr 1fr' }}>
+                        <Box
+                            display="grid"
+                            gap={2}
+                            gridTemplateColumns={{ xs: '1fr', sm: '1fr 1fr', md: '1fr 1fr 1fr' }}
+                        >
                             {BIO_PARAM_FIELDS.map(({ key, label, hint }) => {
                                 const value = formData.bio_params[key];
                                 return (
@@ -435,7 +536,9 @@ const ThreatModelCRUDActions: React.FC<ThreatModelCRUDActionsProps> = ({ threatM
                                         slotProps={{ input: { readOnly: !canEdit } }}
                                         label={label}
                                         type="number"
-                                        value={value === undefined || value === null || Number.isNaN(value) ? '' : value}
+                                        value={
+                                            value === undefined || value === null || Number.isNaN(value) ? '' : value
+                                        }
                                         onChange={(e) => handleBioParamChange(key, e.target.value)}
                                         error={!!problems.bio[key]}
                                         helperText={problems.bio[key] ?? hint}
@@ -448,8 +551,8 @@ const ThreatModelCRUDActions: React.FC<ThreatModelCRUDActionsProps> = ({ threatM
 
                 <Typography variant="h6">Fuzzy rules</Typography>
                 <Typography variant="body2" color="text.secondary" sx={{ mt: -1 }}>
-                    Each rule is weather this threat likes and the risk level it brings. Every day the weather is compared
-                    with each rule; the closer the match, the more that rule's level counts in the day's score.
+                    Each rule is weather this threat likes and the risk level it brings. Every day the weather is
+                    compared with each rule; the closer the match, the more that rule's level counts in the day's score.
                 </Typography>
                 {formData.fuzzy_rules.map((rule, idx) => {
                     const shouldShowRemoveButton = formData.fuzzy_rules.length > 1;
@@ -459,7 +562,9 @@ const ThreatModelCRUDActions: React.FC<ThreatModelCRUDActionsProps> = ({ threatM
                             <CardContent>
                                 <Stack direction="column" spacing={2}>
                                     <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems="center">
-                                        <Typography variant="body1" sx={{ minWidth: 60 }}>#{idx + 1}</Typography>
+                                        <Typography variant="body1" sx={{ minWidth: 60 }}>
+                                            #{idx + 1}
+                                        </Typography>
                                         <FormControl fullWidth>
                                             <InputLabel id={`risk-level-${idx}`}>Risk level</InputLabel>
                                             <Select
@@ -467,10 +572,14 @@ const ThreatModelCRUDActions: React.FC<ThreatModelCRUDActionsProps> = ({ threatM
                                                 label="Risk level"
                                                 value={rule.risk_level}
                                                 readOnly={!canEdit}
-                                                onChange={(e) => handleRuleRiskLevelChange(idx, e.target.value as RiskLevel)}
+                                                onChange={(e) =>
+                                                    handleRuleRiskLevelChange(idx, e.target.value as RiskLevel)
+                                                }
                                             >
-                                                {RISK_LEVELS.map(l => (
-                                                    <MenuItem key={l} value={l}>{RISK_LEVEL_LABELS[l]}</MenuItem>
+                                                {RISK_LEVELS.map((l) => (
+                                                    <MenuItem key={l} value={l}>
+                                                        {RISK_LEVEL_LABELS[l]}
+                                                    </MenuItem>
                                                 ))}
                                             </Select>
                                         </FormControl>
@@ -483,7 +592,11 @@ const ThreatModelCRUDActions: React.FC<ThreatModelCRUDActionsProps> = ({ threatM
                                             helperText="A label for the rule, for your own use."
                                         />
                                         {shouldShowRemoveButton && (
-                                            <IconButton disabled={!canEdit} aria-label="remove rule" onClick={() => handleRemoveRule(idx)}>
+                                            <IconButton
+                                                disabled={!canEdit}
+                                                aria-label="remove rule"
+                                                onClick={() => handleRemoveRule(idx)}
+                                            >
                                                 <RemoveCircleOutlineIcon />
                                             </IconButton>
                                         )}
@@ -544,7 +657,10 @@ const ThreatModelCRUDActions: React.FC<ThreatModelCRUDActionsProps> = ({ threatM
                                             onChange={(e) => handleRuleNumberChange(idx, 'rain_min', e.target.value)}
                                             required
                                             error={!!ruleProblems.rain_min}
-                                            helperText={ruleProblems.rain_min ?? 'Rain over 3 days (mm); a full match at 1 to 3 times this.'}
+                                            helperText={
+                                                ruleProblems.rain_min ??
+                                                'Rain over 3 days (mm); a full match at 1 to 3 times this.'
+                                            }
                                             inputProps={{ min: 0 }}
                                         />
                                     </Stack>

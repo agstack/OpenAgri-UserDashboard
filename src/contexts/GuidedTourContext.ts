@@ -4,7 +4,7 @@ interface GuidedTourContextValue {
     startTour: () => void;
 }
 
-const GuidedTourContext = createContext<GuidedTourContextValue>({ startTour: () => { } });
+const GuidedTourContext = createContext<GuidedTourContextValue>({ startTour: () => {} });
 
 export default GuidedTourContext;
 

@@ -1,21 +1,21 @@
-import ContentGuard from "@components/shared/ContentGuard/ContentGuard";
-import GenericDialog from "@components/shared/GenericDialog/GenericDialog";
-import StyledFullCalendar from "@components/shared/styled/StyledFullCalendar/StyledFullCalendar";
-import { useSession } from "@contexts/SessionContext";
-import { EventClickArg, EventInput } from "@fullcalendar/core/index.js";
-import useDialog from "@hooks/useDialog";
-import useFetch from "@hooks/useFetch";
-import useSnackbar from "@hooks/useSnackbar";
-import { CompostOperationModel } from "@models/CompostOperation";
-import { Alert, Box, Button, Typography } from "@mui/material";
-import { dateRangeProblem } from "@utils/dateRangeValidation";
-import { failureMessage } from "@utils/formValidation";
-import { eventDays, TO_DATE_NOTE } from "@utils/reportPrecheck";
-import { DateRangeIncomplete } from "@components/shared/DateRangeSelect/DateRangeSelect.types";
-import { useEffect, useMemo, useState } from "react";
+import ContentGuard from '@components/shared/ContentGuard/ContentGuard';
+import GenericDialog from '@components/shared/GenericDialog/GenericDialog';
+import StyledFullCalendar from '@components/shared/styled/StyledFullCalendar/StyledFullCalendar';
+import { useSession } from '@contexts/SessionContext';
+import { EventClickArg, EventInput } from '@fullcalendar/core/index.js';
+import useDialog from '@hooks/useDialog';
+import useFetch from '@hooks/useFetch';
+import useSnackbar from '@hooks/useSnackbar';
+import { CompostOperationModel } from '@models/CompostOperation';
+import { Alert, Box, Button, Typography } from '@mui/material';
+import { dateRangeProblem } from '@utils/dateRangeValidation';
+import { failureMessage } from '@utils/formValidation';
+import { eventDays, TO_DATE_NOTE } from '@utils/reportPrecheck';
+import { DateRangeIncomplete } from '@components/shared/DateRangeSelect/DateRangeSelect.types';
+import { useEffect, useMemo, useState } from 'react';
 import InsertDriveFileIcon from '@mui/icons-material/InsertDriveFile';
-import DateRangeSelect from "@components/shared/DateRangeSelect/DateRangeSelect";
-import { Dayjs } from "dayjs";
+import DateRangeSelect from '@components/shared/DateRangeSelect/DateRangeSelect';
+import { Dayjs } from 'dayjs';
 
 interface ReportHelper {
     reportType: string;
@@ -25,13 +25,15 @@ interface ReportHelper {
 }
 
 const CompostOperationsReportPage = () => {
-
     const { session } = useSession();
 
     const [reportHelper, setReportHelper] = useState<ReportHelper>({ reportType: '', compostOperationID: '' });
     const [loadingReport, setLoadingReport] = useState<boolean>(false);
     const [reportUUID, setReportUUID] = useState<string>('');
-    const [dateRange, setDateRange] = useState<{ start: string | null, end: string | null }>({ start: null, end: null });
+    const [dateRange, setDateRange] = useState<{ start: string | null; end: string | null }>({
+        start: null,
+        end: null,
+    });
 
     const [tries, setTries] = useState<number>(0);
 
@@ -41,30 +43,37 @@ const CompostOperationsReportPage = () => {
 
     const [activeEventInfo, setActiveEventInfo] = useState<EventClickArg | null>(null);
 
-    const { fetchData: fetchDataCompostActivities, response: responseCompostActivities } = useFetch<CompostOperationModel[]>(
-        `proxy/farmcalendar/api/v1/CompostOperations/?format=json&parcel=${session?.farm_parcel?.["@id"].split(':')[3]}`,
+    const { fetchData: fetchDataCompostActivities, response: responseCompostActivities } = useFetch<
+        CompostOperationModel[]
+    >(
+        `proxy/farmcalendar/api/v1/CompostOperations/?format=json&parcel=${session?.farm_parcel?.['@id'].split(':')[3]}`,
         {
             method: 'GET',
-        }
+        },
     );
 
-    const { fetchData: fetchDataGenerate, response: responseGenerate, error: errorGenerate } = useFetch<{ uuid: string }>(
-        `proxy/reporting/api/v1/openagri-report/${reportHelper.reportType}/?parcel_id=${session?.farm_parcel?.["@id"].split(':')[3]}`
-        + `&operation_id=${reportHelper.compostOperationID}`
-        + `${reportHelper.fromDate ? '&from_date=' + reportHelper.fromDate : ''}`
-        + `${reportHelper.toDate ? '&to_date=' + reportHelper.toDate : ''}`,
+    const {
+        fetchData: fetchDataGenerate,
+        response: responseGenerate,
+        error: errorGenerate,
+    } = useFetch<{ uuid: string }>(
+        `proxy/reporting/api/v1/openagri-report/${reportHelper.reportType}/?parcel_id=${session?.farm_parcel?.['@id'].split(':')[3]}` +
+            `&operation_id=${reportHelper.compostOperationID}` +
+            `${reportHelper.fromDate ? '&from_date=' + reportHelper.fromDate : ''}` +
+            `${reportHelper.toDate ? '&to_date=' + reportHelper.toDate : ''}`,
         {
             method: 'POST',
-        }
+        },
     );
 
-    const { fetchData: fetchDataReport, response: responseReport, error: errorReport } = useFetch<unknown>(
-        `proxy/reporting/api/v1/openagri-report/${reportUUID}/`,
-        {
-            method: 'GET',
-            responseType: 'blob'
-        }
-    );
+    const {
+        fetchData: fetchDataReport,
+        response: responseReport,
+        error: errorReport,
+    } = useFetch<unknown>(`proxy/reporting/api/v1/openagri-report/${reportUUID}/`, {
+        method: 'GET',
+        responseType: 'blob',
+    });
 
     const { showSnackbar } = useSnackbar();
 
@@ -75,7 +84,7 @@ const CompostOperationsReportPage = () => {
         if (reportHelper.reportType) {
             fetchDataGenerate();
         }
-    }, [reportHelper])
+    }, [reportHelper]);
 
     useEffect(() => {
         if (reportUUID) {
@@ -84,14 +93,14 @@ const CompostOperationsReportPage = () => {
                 fetchDataReport();
             }, 1000);
         }
-    }, [reportUUID])
+    }, [reportUUID]);
 
     /** Reacting to the responses */
     useEffect(() => {
         if (responseGenerate) {
             setReportUUID(responseGenerate.uuid);
         }
-    }, [responseGenerate])
+    }, [responseGenerate]);
 
     useEffect(() => {
         if (responseReport) {
@@ -115,7 +124,7 @@ const CompostOperationsReportPage = () => {
                 if (tries > 3) {
                     setLoadingReport(false);
                     setTries(0);
-                    showSnackbar('error', "The report is taking longer than expected. Please try again in a minute.");
+                    showSnackbar('error', 'The report is taking longer than expected. Please try again in a minute.');
                 } else {
                     setTimeout(() => {
                         fetchDataReport();
@@ -123,8 +132,7 @@ const CompostOperationsReportPage = () => {
                 }
             }
         }
-    }, [responseReport])
-
+    }, [responseReport]);
 
     /** Reacting to the errors */
     useEffect(() => {
@@ -134,13 +142,13 @@ const CompostOperationsReportPage = () => {
             // The reporting service says why, e.g. the operation was deleted.
             showSnackbar('error', failureMessage("Couldn't make the report.", errorGenerate ?? errorReport));
         }
-    }, [errorGenerate, errorReport])
+    }, [errorGenerate, errorReport]);
 
     useEffect(() => {
         if (session?.farm_parcel) {
             fetchDataCompostActivities();
         }
-    }, [session?.farm_parcel, dateRange])
+    }, [session?.farm_parcel, dateRange]);
 
     const calendarEvents = useMemo(() => {
         if (!Array.isArray(responseCompostActivities)) {
@@ -154,7 +162,7 @@ const CompostOperationsReportPage = () => {
             extendedProps: {
                 details: event.details,
                 activityType: event.activityType,
-            }
+            },
         }));
     }, [responseCompostActivities]);
 
@@ -166,8 +174,8 @@ const CompostOperationsReportPage = () => {
 
     const handleCloseDialog = () => {
         dialogProps.onClose();
-        setFromDate(null)
-        setToDate(null)
+        setFromDate(null);
+        setToDate(null);
         setActiveEventInfo(null);
     };
 
@@ -177,28 +185,28 @@ const CompostOperationsReportPage = () => {
                 <Box display={'flex'} flexDirection={'column'} gap={2}>
                     <Typography>Click a compost operation in the calendar to make its report.</Typography>
                     {Array.isArray(responseCompostActivities) && responseCompostActivities.length === 0 && (
-                        <Alert severity="info">No compost operations are recorded for this parcel, so there is nothing to report yet.</Alert>
+                        <Alert severity="info">
+                            No compost operations are recorded for this parcel, so there is nothing to report yet.
+                        </Alert>
                     )}
                     <StyledFullCalendar
                         events={calendarEvents}
-                        eventClick={
-                            (info) => {
-                                // An operation without an end (still running) leaves To empty: everything since it started.
-                                const { from, to } = eventDays(info.event);
-                                setActiveEventInfo(info);
-                                setFromDate(from);
-                                setToDate(to);
-                                showDialog({
-                                    title: `Report actions for ${info.event.title}`,
-                                    variant: 'empty',
-                                    children: <></>
-                                });
-                            }
-                        }
+                        eventClick={(info) => {
+                            // An operation without an end (still running) leaves To empty: everything since it started.
+                            const { from, to } = eventDays(info.event);
+                            setActiveEventInfo(info);
+                            setFromDate(from);
+                            setToDate(to);
+                            showDialog({
+                                title: `Report actions for ${info.event.title}`,
+                                variant: 'empty',
+                                children: <></>,
+                            });
+                        }}
                         onDateRangeChange={setDateRange}
                     />
                 </Box>
-            </ContentGuard >
+            </ContentGuard>
 
             <GenericDialog {...dialogProps} onClose={handleCloseDialog}>
                 {activeEventInfo && (
@@ -213,19 +221,18 @@ const CompostOperationsReportPage = () => {
                                 toDate={toDate}
                                 setToDate={setToDate}
                                 onIncompleteChange={setDateIncomplete}
-                                helperText={`Leave To empty to include everything since From. ${TO_DATE_NOTE}`}>
-                            </DateRangeSelect>
+                                helperText={`Leave To empty to include everything since From. ${TO_DATE_NOTE}`}
+                            ></DateRangeSelect>
                             <Button
                                 variant="contained"
                                 startIcon={<InsertDriveFileIcon />}
-                                onClick={
-                                    () => handleGenerateReport(
-                                        {
-                                            reportType: 'compost-report',
-                                            compostOperationID: activeEventInfo.event.id.split(':')[3],
-                                            fromDate: fromDate?.format('YYYY-MM-DD'),
-                                            toDate: toDate?.format('YYYY-MM-DD')
-                                        })
+                                onClick={() =>
+                                    handleGenerateReport({
+                                        reportType: 'compost-report',
+                                        compostOperationID: activeEventInfo.event.id.split(':')[3],
+                                        fromDate: fromDate?.format('YYYY-MM-DD'),
+                                        toDate: toDate?.format('YYYY-MM-DD'),
+                                    })
                                 }
                                 disabled={Boolean(dateRangeProblem(fromDate, toDate, {}, dateIncomplete))}
                                 loading={loadingReport}
@@ -237,7 +244,7 @@ const CompostOperationsReportPage = () => {
                 )}
             </GenericDialog>
         </>
-    )
-}
+    );
+};
 
 export default CompostOperationsReportPage;

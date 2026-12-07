@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Autocomplete, CircularProgress, TextField } from "@mui/material";
-import useFetch from "@hooks/useFetch";
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Autocomplete, CircularProgress, TextField } from '@mui/material';
+import useFetch from '@hooks/useFetch';
 
 interface SearchableSelectProps<T> {
     /** List endpoint, e.g. "proxy/farmcalendar/api/v1/Fertilizers/?format=json". */
@@ -39,8 +39,17 @@ const DEBOUNCE_MS = 300;
  * matches are drawn, so catalogues of tens of thousands of entries stay usable.
  */
 const SearchableSelect = <T,>({
-    endpoint, itemEndpoint, label, selectedValue, setSelectedValue, getOptionLabel, getOptionValue,
-    required, error, canEdit = true, limit = 50,
+    endpoint,
+    itemEndpoint,
+    label,
+    selectedValue,
+    setSelectedValue,
+    getOptionLabel,
+    getOptionValue,
+    required,
+    error,
+    canEdit = true,
+    limit = 50,
 }: SearchableSelectProps<T>) => {
     const separator = endpoint.includes('?') ? '&' : '?';
     const { fetchData, loading, response } = useFetch<T[] | Page<T>>(endpoint, { method: 'GET' });
@@ -72,13 +81,15 @@ const SearchableSelect = <T,>({
     }, [mode, serverResults, response]);
 
     const search = (text: string) => {
-        if (mode === 'local') return;   // the whole list is here already
+        if (mode === 'local') return; // the whole list is here already
         window.clearTimeout(debounce.current);
         debounce.current = window.setTimeout(() => {
             const term = text.trim();
             if (mode === 'server' && term.length < MIN_CHARS) return;
             // The first request also tells us which kind of service this is.
-            fetchData({ url: `${endpoint}${separator}page_size=${limit}${term ? `&search=${encodeURIComponent(term)}` : ''}` });
+            fetchData({
+                url: `${endpoint}${separator}page_size=${limit}${term ? `&search=${encodeURIComponent(term)}` : ''}`,
+            });
         }, DEBOUNCE_MS);
     };
 
@@ -87,10 +98,12 @@ const SearchableSelect = <T,>({
         if (selectedValue && itemEndpoint) fetchItem({ url: itemEndpoint(selectedValue) });
     }, [selectedValue]);
 
-    const selected = options.find((item) => getOptionValue(item) === selectedValue)
-        ?? (savedItem && getOptionValue(savedItem as T) === selectedValue ? savedItem as T : null);
+    const selected =
+        options.find((item) => getOptionValue(item) === selectedValue) ??
+        (savedItem && getOptionValue(savedItem as T) === selectedValue ? (savedItem as T) : null);
 
-    const allOptions = selected && !options.some((o) => getOptionValue(o) === selectedValue) ? [selected, ...options] : options;
+    const allOptions =
+        selected && !options.some((o) => getOptionValue(o) === selectedValue) ? [selected, ...options] : options;
 
     return (
         <Autocomplete<T>
@@ -98,7 +111,9 @@ const SearchableSelect = <T,>({
             value={selected}
             loading={loading}
             disabled={!canEdit}
-            onOpen={() => { if (mode === 'unknown' && !loading) search(input); }}
+            onOpen={() => {
+                if (mode === 'unknown' && !loading) search(input);
+            }}
             inputValue={input}
             onInputChange={(_, text, reason) => {
                 setInput(text);
@@ -119,7 +134,13 @@ const SearchableSelect = <T,>({
                 }
                 return matches;
             }}
-            noOptionsText={loading ? 'Loading…' : mode === 'server' && input.trim().length < MIN_CHARS ? 'Type at least 2 letters to search.' : 'No matches. Try another word.'}
+            noOptionsText={
+                loading
+                    ? 'Loading…'
+                    : mode === 'server' && input.trim().length < MIN_CHARS
+                      ? 'Type at least 2 letters to search.'
+                      : 'No matches. Try another word.'
+            }
             renderInput={(params) => (
                 <TextField
                     {...params}
@@ -128,9 +149,11 @@ const SearchableSelect = <T,>({
                     error={error}
                     margin="normal"
                     placeholder="Type to search"
-                    helperText={total !== undefined && total > limit
-                        ? `${total.toLocaleString('en-GB')} ${mode === 'server' && input.trim() ? 'matches' : 'entries'}: type a name or substance to narrow the list.`
-                        : undefined}
+                    helperText={
+                        total !== undefined && total > limit
+                            ? `${total.toLocaleString('en-GB')} ${mode === 'server' && input.trim() ? 'matches' : 'entries'}: type a name or substance to narrow the list.`
+                            : undefined
+                    }
                     InputProps={{
                         ...params.InputProps,
                         endAdornment: (

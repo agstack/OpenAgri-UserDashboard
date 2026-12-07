@@ -1,5 +1,5 @@
 import { messageForStatus, messageFromErrorBody } from './httpError';
-import { getApiUrl } from "./apiUrl";
+import { getApiUrl } from './apiUrl';
 export interface QualityCertification {
     cert_type?: string | null;
     cert_number?: string | null;
@@ -64,22 +64,29 @@ export const generateFieldNotebook = async (
         const text = await postRes.text().catch(() => '');
         // Only a JSON body can carry a message for people; an HTML error page is never shown.
         let body: unknown = undefined;
-        try { body = text ? JSON.parse(text) : undefined; } catch { /* not JSON */ }
+        try {
+            body = text ? JSON.parse(text) : undefined;
+        } catch {
+            /* not JSON */
+        }
         throw new Error(`Couldn't start the report. ${messageFromErrorBody(body) ?? messageForStatus(postRes.status)}`);
     }
-    const { uuid } = await postRes.json() as { uuid: string };
+    const { uuid } = (await postRes.json()) as { uuid: string };
 
     for (let tries = 0; tries < MAX_POLL_TRIES; tries++) {
-        await new Promise(r => setTimeout(r, POLL_INTERVAL_MS));
-        const pollRes = await fetch(
-            `${apiUrl}proxy/reporting/api/v1/openagri-report/${uuid}/`,
-            { method: 'GET', headers: authHeader, cache: 'no-store' },
-        );
+        await new Promise((r) => setTimeout(r, POLL_INTERVAL_MS));
+        const pollRes = await fetch(`${apiUrl}proxy/reporting/api/v1/openagri-report/${uuid}/`, {
+            method: 'GET',
+            headers: authHeader,
+            cache: 'no-store',
+        });
         // Reporting records why a report failed and answers 422 or 500 with the reason; other
         // non-OK answers (e.g. a gateway hiccup) are retried until the time runs out.
         if (pollRes.status === 422 || pollRes.status === 500) {
             const body = await pollRes.json().catch(() => undefined);
-            throw new Error(`Couldn't make the report. ${messageFromErrorBody(body) ?? messageForStatus(pollRes.status)}`);
+            throw new Error(
+                `Couldn't make the report. ${messageFromErrorBody(body) ?? messageForStatus(pollRes.status)}`,
+            );
         }
         if (!pollRes.ok) continue;
         const contentType = pollRes.headers.get('content-type') ?? '';
@@ -89,5 +96,7 @@ export const generateFieldNotebook = async (
             return;
         }
     }
-    throw new Error("The report wasn't ready after a minute. Try again; if it keeps happening, the reporting service may be down.");
+    throw new Error(
+        "The report wasn't ready after a minute. Try again; if it keeps happening, the reporting service may be down.",
+    );
 };

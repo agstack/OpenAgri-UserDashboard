@@ -1,12 +1,18 @@
-import { useSession } from "@contexts/SessionContext";
-import { HttpError, SESSION_EXPIRED_MESSAGE, messageForFailure, messageForStatus, messageFromErrorBody } from "@utils/httpError";
-import { refreshSession } from "@utils/tokenRefresh";
-import { reportServiceOk, reportServiceProblem } from "@utils/notices";
-import { useState } from "react";
-import { getApiUrl } from "@utils/apiUrl";
+import { useSession } from '@contexts/SessionContext';
+import {
+    HttpError,
+    SESSION_EXPIRED_MESSAGE,
+    messageForFailure,
+    messageForStatus,
+    messageFromErrorBody,
+} from '@utils/httpError';
+import { refreshSession } from '@utils/tokenRefresh';
+import { reportServiceOk, reportServiceProblem } from '@utils/notices';
+import { useState } from 'react';
+import { getApiUrl } from '@utils/apiUrl';
 
 interface FetchOptions {
-    method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "OPTIONS";
+    method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'OPTIONS';
     headers?: Record<string, string>;
     body?: any;
     responseType?: 'json' | 'blob';
@@ -22,7 +28,7 @@ interface FetchOptions {
 
 const useFetch = <FetchResponse = any>(
     url: string,
-    { method = 'GET', headers = {}, body = null, responseType = 'json', noAuth = false }: FetchOptions = {}
+    { method = 'GET', headers = {}, body = null, responseType = 'json', noAuth = false }: FetchOptions = {},
 ) => {
     const [response, setResponse] = useState<FetchResponse | undefined>();
     const [loading, setLoading] = useState(false);
@@ -42,7 +48,7 @@ const useFetch = <FetchResponse = any>(
             const getFetchOptions = (token: string | undefined) => {
                 let finalBody: BodyInit | null = null;
 
-                if (currentOptions.body && currentOptions.method !== "GET" && currentOptions.method !== "DELETE") {
+                if (currentOptions.body && currentOptions.method !== 'GET' && currentOptions.method !== 'DELETE') {
                     if (currentOptions.body instanceof FormData) {
                         finalBody = currentOptions.body;
                     } else if (currentOptions.body instanceof URLSearchParams) {
@@ -55,11 +61,11 @@ const useFetch = <FetchResponse = any>(
                 const finalHeaders: Record<string, string> = { ...currentOptions.headers };
 
                 if (currentOptions.responseType === 'json' && !(currentOptions.body instanceof FormData)) {
-                    finalHeaders["Content-Type"] = "application/json";
+                    finalHeaders['Content-Type'] = 'application/json';
                 }
 
                 if (token) {
-                    finalHeaders["Authorization"] = `Bearer ${token}`;
+                    finalHeaders['Authorization'] = `Bearer ${token}`;
                 }
 
                 const opts: RequestInit = {
@@ -89,14 +95,22 @@ const useFetch = <FetchResponse = any>(
             if (response.status === 401 && initialToken) {
                 // One shared refresh for all requests and tabs; keeps a rotated refresh token.
                 // A busy or failing GateKeeper rejects with an HttpError (429, 5xx, 0): the session stays.
-                const tokens = await refreshSession(apiUrl, { access: initialToken, refresh: session?.user?.refresh_token });
+                const tokens = await refreshSession(apiUrl, {
+                    access: initialToken,
+                    refresh: session?.user?.refresh_token,
+                });
                 if (!tokens) {
                     throw new HttpError(SESSION_EXPIRED_MESSAGE, 401);
                 }
 
-                setSession(prevSession => prevSession
-                    ? { ...prevSession, user: { ...prevSession.user, token: tokens.access, refresh_token: tokens.refresh } }
-                    : null);
+                setSession((prevSession) =>
+                    prevSession
+                        ? {
+                              ...prevSession,
+                              user: { ...prevSession.user, token: tokens.access, refresh_token: tokens.refresh },
+                          }
+                        : null,
+                );
 
                 fetchOptions = getFetchOptions(tokens.access);
                 response = await send(fetchOptions);
@@ -113,21 +127,21 @@ const useFetch = <FetchResponse = any>(
                 }
                 const serverMessage = messageFromErrorBody(parsedBody);
                 // A 401 that still fails after a token refresh means the session is gone.
-                const message = response.status === 401 && initialToken
-                    ? SESSION_EXPIRED_MESSAGE
-                    : messageForFailure(response.status, serverMessage, response);
+                const message =
+                    response.status === 401 && initialToken
+                        ? SESSION_EXPIRED_MESSAGE
+                        : messageForFailure(response.status, serverMessage, response);
                 // A server error is the service's problem, not this request's: it goes into the notices.
-                if (response.status >= 500) reportServiceProblem(currentOptions.url ?? url, response.status, serverMessage);
+                if (response.status >= 500)
+                    reportServiceProblem(currentOptions.url ?? url, response.status, serverMessage);
                 throw new HttpError(message, response.status);
             }
             reportServiceOk(currentOptions.url ?? url);
             if (response.status === 202) {
                 setResponse('202' as FetchResponse);
-
             } else if (response.status === 204) {
                 setResponse(true as FetchResponse);
-            }
-            else if (currentOptions.responseType === 'blob') {
+            } else if (currentOptions.responseType === 'blob') {
                 const blobResult = await response.blob();
                 setResponse(blobResult as FetchResponse);
             } else {

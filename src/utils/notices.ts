@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { useSyncExternalStore } from 'react';
 
 /**
  * The notices behind the bell in the top bar: things worth knowing that are not tied to one page. They
@@ -43,7 +43,11 @@ const dismissed = readDismissed();
 // Problems are never kept dismissed (see dismissNotice); drop any record of one from an earlier version.
 for (const id of [...dismissed]) if (id.startsWith('problem:')) dismissed.delete(id);
 const saveDismissed = () => {
-    try { sessionStorage.setItem(DISMISSED_KEY, JSON.stringify([...dismissed])); } catch { /* storage unavailable */ }
+    try {
+        sessionStorage.setItem(DISMISSED_KEY, JSON.stringify([...dismissed]));
+    } catch {
+        /* storage unavailable */
+    }
 };
 
 let notices: Notice[] = [];
@@ -61,8 +65,11 @@ export const publishNotice = (notice: NewNotice): void => {
     const at = notice.at ?? Date.now();
     const existing = notices.find((n) => n.id === notice.id);
     if (existing) {
-        const changed = existing.title !== notice.title || existing.text !== notice.text || existing.detail !== notice.detail;
-        notices = notices.map((n) => n.id === notice.id ? { ...n, ...notice, at, read: changed ? false : n.read } : n);
+        const changed =
+            existing.title !== notice.title || existing.text !== notice.text || existing.detail !== notice.detail;
+        notices = notices.map((n) =>
+            n.id === notice.id ? { ...n, ...notice, at, read: changed ? false : n.read } : n,
+        );
     } else {
         notices = [{ ...notice, at, read: false }, ...notices];
     }
@@ -104,7 +111,12 @@ const subscribe = (listener: () => void) => {
     return () => listeners.delete(listener);
 };
 
-export const useNotices = (): Notice[] => useSyncExternalStore(subscribe, () => snapshot, () => snapshot);
+export const useNotices = (): Notice[] =>
+    useSyncExternalStore(
+        subscribe,
+        () => snapshot,
+        () => snapshot,
+    );
 
 // ------------------------------------------------------------------------------------ service problems
 const SERVICES: Record<string, { name: string; what: string }> = {
@@ -124,16 +136,17 @@ export const serviceOfUrl = (url: string): string => {
 
 /** A request got no answer (status 0) or a server error: one notice per service, until it answers again. */
 export const reportServiceProblem = (url: string, status: number, serverMessage?: string): void => {
-    if (status === 0 && !navigator.onLine) return;   // the offline notice covers this
+    if (status === 0 && !navigator.onLine) return; // the offline notice covers this
     const key = serviceOfUrl(url);
     const service = SERVICES[key] ?? GATEKEEPER;
     publishNotice({
         id: `problem:${key}`,
         kind: 'problem',
         title: `${service.name} isn't available`,
-        text: status === 0
-            ? `${service.what} can't be loaded: the server could not be reached.`
-            : `${service.what} aren't available right now.`,
+        text:
+            status === 0
+                ? `${service.what} can't be loaded: the server could not be reached.`
+                : `${service.what} aren't available right now.`,
         detail: serverMessage ?? (status === 0 ? 'No answer from the server.' : `The service answered HTTP ${status}.`),
     });
 };

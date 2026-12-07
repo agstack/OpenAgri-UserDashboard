@@ -1,9 +1,9 @@
-import { useEffect, useMemo } from "react";
-import { Stack } from "@mui/material";
-import useFetch from "@hooks/useFetch";
-import { AgriculturalMachine } from "@models/AgriculturalMachine";
-import SuggestField, { Suggestion } from "@components/shared/SuggestField/SuggestField";
-import { MACHINE_MAKERS } from "@data/machineMakers";
+import { useEffect, useMemo } from 'react';
+import { Stack } from '@mui/material';
+import useFetch from '@hooks/useFetch';
+import { AgriculturalMachine } from '@models/AgriculturalMachine';
+import SuggestField, { Suggestion } from '@components/shared/SuggestField/SuggestField';
+import { MACHINE_MAKERS } from '@data/machineMakers';
 
 /** A drone model the Weather service's flight forecast knows. */
 interface DroneModel {
@@ -31,16 +31,32 @@ interface MachineMakerModelProps {
  * Weather service can match it; another model can still be typed, with a note that it won't
  * get flight forecasts.
  */
-const MachineMakerModel = ({ manufacturer, model, onChange, machineType, optional, problemFor, canEdit = true }: MachineMakerModelProps) => {
+const MachineMakerModel = ({
+    manufacturer,
+    model,
+    onChange,
+    machineType,
+    optional,
+    problemFor,
+    canEdit = true,
+}: MachineMakerModelProps) => {
     const isDrone = machineType === DRONE_TYPE;
 
     const { fetchData: fetchMachines, response: machines } = useFetch<AgriculturalMachine[]>(
-        'proxy/farmcalendar/api/v1/AgriculturalMachines/?format=json', { method: 'GET' });
+        'proxy/farmcalendar/api/v1/AgriculturalMachines/?format=json',
+        { method: 'GET' },
+    );
     const { fetchData: fetchDrones, response: drones } = useFetch<DroneModel[]>(
-        'proxy/weather_data/api/data/uav-models/', { method: 'GET' });
-    useEffect(() => { if (canEdit) fetchMachines(); }, [canEdit]); // eslint-disable-line react-hooks/exhaustive-deps
+        'proxy/weather_data/api/data/uav-models/',
+        { method: 'GET' },
+    );
+    useEffect(() => {
+        if (canEdit) fetchMachines();
+    }, [canEdit]); // eslint-disable-line react-hooks/exhaustive-deps
     // Asked only once a drone is chosen; a Weather service without this list leaves the field as free text.
-    useEffect(() => { if (canEdit && isDrone && drones === undefined) fetchDrones(); }, [canEdit, isDrone]); // eslint-disable-line react-hooks/exhaustive-deps
+    useEffect(() => {
+        if (canEdit && isDrone && drones === undefined) fetchDrones();
+    }, [canEdit, isDrone]); // eslint-disable-line react-hooks/exhaustive-deps
     const droneList = useMemo(() => (Array.isArray(drones) ? drones : []), [drones]);
 
     const makerSuggestions = useMemo<Suggestion[]>(() => {
@@ -52,21 +68,33 @@ const MachineMakerModel = ({ manufacturer, model, onChange, machineType, optiona
         const ownKeys = new Set(own.map(norm));
         const common = (MACHINE_MAKERS[machineType] ?? []).filter((m) => !ownKeys.has(norm(m)));
         return [
-            ...own.sort((a, b) => a.localeCompare(b)).map((m): Suggestion => ({ label: m, group: 'Used on this farm' })),
+            ...own
+                .sort((a, b) => a.localeCompare(b))
+                .map((m): Suggestion => ({ label: m, group: 'Used on this farm' })),
             ...common.map((m): Suggestion => ({ label: m, group: 'Common makers' })),
         ];
     }, [machines, machineType]);
 
-    const modelSuggestions = useMemo<Suggestion[]>(() => (isDrone
-        ? droneList.map((d): Suggestion => ({ label: d.model, group: d.manufacturer, keywords: [d.manufacturer] }))
-        : []), [isDrone, droneList]);
+    const modelSuggestions = useMemo<Suggestion[]>(
+        () =>
+            isDrone
+                ? droneList.map((d): Suggestion => ({
+                      label: d.model,
+                      group: d.manufacturer,
+                      keywords: [d.manufacturer],
+                  }))
+                : [],
+        [isDrone, droneList],
+    );
 
     const knownDrone = droneList.find((d) => norm(d.model) === norm(model));
-    const modelHelper = problemFor('model') ?? (isDrone && canEdit
-        ? (model.trim() && droneList.length && !knownDrone
-            ? "Not in the flight forecast's drone list, so this drone won't get flight forecasts."
-            : 'Choose it from the drone list so it gets flight forecasts.')
-        : undefined);
+    const modelHelper =
+        problemFor('model') ??
+        (isDrone && canEdit
+            ? model.trim() && droneList.length && !knownDrone
+                ? "Not in the flight forecast's drone list, so this drone won't get flight forecasts."
+                : 'Choose it from the drone list so it gets flight forecasts.'
+            : undefined);
 
     const setModel = (value: string) => {
         onChange('model', value);
@@ -79,16 +107,22 @@ const MachineMakerModel = ({ manufacturer, model, onChange, machineType, optiona
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
             <SuggestField
                 canEdit={canEdit}
-                label="Manufacturer" name="manufacturer" required={!optional}
-                value={manufacturer} onChange={(v) => onChange('manufacturer', v)}
+                label="Manufacturer"
+                name="manufacturer"
+                required={!optional}
+                value={manufacturer}
+                onChange={(v) => onChange('manufacturer', v)}
                 suggestions={makerSuggestions}
                 error={Boolean(problemFor('manufacturer'))}
                 helperText={problemFor('manufacturer')}
             />
             <SuggestField
                 canEdit={canEdit}
-                label="Model" name="model" required={!optional || isDrone}
-                value={model} onChange={setModel}
+                label="Model"
+                name="model"
+                required={!optional || isDrone}
+                value={model}
+                onChange={setModel}
                 suggestions={modelSuggestions}
                 error={Boolean(problemFor('model'))}
                 helperText={modelHelper}

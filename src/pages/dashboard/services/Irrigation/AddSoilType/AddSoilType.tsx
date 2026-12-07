@@ -1,11 +1,11 @@
-import { Box, Button, Stack, TextField } from "@mui/material";
-import { useEffect, useState } from "react";
+import { Box, Button, Stack, TextField } from '@mui/material';
+import { useEffect, useState } from 'react';
 import AddIcon from '@mui/icons-material/Add';
-import useFetch from "@hooks/useFetch";
-import useSnackbar from "@hooks/useSnackbar";
-import { SoilTypeModel } from "@models/SoilType";
-import { failureMessage } from "@utils/formValidation";
-import { AddSoilTypeProps, SoilTypeForm, soilTypeProblems } from "./AddSoilType.types";
+import useFetch from '@hooks/useFetch';
+import useSnackbar from '@hooks/useSnackbar';
+import { SoilTypeModel } from '@models/SoilType';
+import { failureMessage } from '@utils/formValidation';
+import { AddSoilTypeProps, SoilTypeForm, soilTypeProblems } from './AddSoilType.types';
 
 const emptyForm: SoilTypeForm = {
     soil_type: '',
@@ -19,7 +19,7 @@ const AddSoilType: React.FC<AddSoilTypeProps> = ({ onAction, existingNames = [] 
 
     const { fetchData, response, error, loading } = useFetch<SoilTypeModel>(
         'proxy/irrigation/api/v1/dataset/soil-types/',
-        { method: 'POST' }
+        { method: 'POST' },
     );
 
     const { showSnackbar } = useSnackbar();
@@ -39,9 +39,9 @@ const AddSoilType: React.FC<AddSoilTypeProps> = ({ onAction, existingNames = [] 
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
         const { name, value } = e.target;
-        setFormData(prev => ({
+        setFormData((prev) => ({
             ...prev,
-            [name]: name === 'soil_type' ? value : (value === '' ? NaN : parseFloat(value)),
+            [name]: name === 'soil_type' ? value : value === '' ? NaN : parseFloat(value),
         }));
     };
 
@@ -61,15 +61,23 @@ const AddSoilType: React.FC<AddSoilTypeProps> = ({ onAction, existingNames = [] 
         <Box display={'flex'} flexDirection={'column'} gap={2}>
             <Stack direction={'column'} spacing={2}>
                 <TextField
-                    fullWidth margin="normal" label="Soil type" name="soil_type"
-                    value={formData.soil_type} onChange={handleChange}
+                    fullWidth
+                    margin="normal"
+                    label="Soil type"
+                    name="soil_type"
+                    value={formData.soil_type}
+                    onChange={handleChange}
                     required
                     error={!!problems.soil_type}
                     helperText={problems.soil_type}
                 />
                 <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems="flex-start">
                     <TextField
-                        fullWidth margin="normal" label="Field capacity (0 < x < 1)" name="field_capacity" type="number"
+                        fullWidth
+                        margin="normal"
+                        label="Field capacity (0 < x < 1)"
+                        name="field_capacity"
+                        type="number"
                         slotProps={{ htmlInput: { step: 0.01, min: 0, max: 1 } }}
                         value={Number.isNaN(formData.field_capacity) ? '' : formData.field_capacity}
                         onChange={handleChange}
@@ -78,7 +86,11 @@ const AddSoilType: React.FC<AddSoilTypeProps> = ({ onAction, existingNames = [] 
                         helperText={problems.field_capacity}
                     />
                     <TextField
-                        fullWidth margin="normal" label="Wilting point (0 < x < 1)" name="wilting_point" type="number"
+                        fullWidth
+                        margin="normal"
+                        label="Wilting point (0 < x < 1)"
+                        name="wilting_point"
+                        type="number"
                         slotProps={{ htmlInput: { step: 0.01, min: 0, max: 1 } }}
                         value={Number.isNaN(formData.wilting_point) ? '' : formData.wilting_point}
                         onChange={handleChange}
@@ -90,7 +102,8 @@ const AddSoilType: React.FC<AddSoilTypeProps> = ({ onAction, existingNames = [] 
             </Stack>
             <Box sx={{ display: 'flex', gap: 2 }}>
                 <Button
-                    variant="contained" color="primary"
+                    variant="contained"
+                    color="primary"
                     startIcon={<AddIcon />}
                     loading={loading}
                     loadingPosition="start"

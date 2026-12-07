@@ -1,6 +1,6 @@
-import { useNavigate } from "react-router-dom";
-import { RedirectProps } from "./Redirect.types";
-import { useEffect } from "react";
+import { useNavigate } from 'react-router-dom';
+import { RedirectProps } from './Redirect.types';
+import { useEffect } from 'react';
 
 const Redirect: React.FC<RedirectProps> = ({ to }) => {
     const navigate = useNavigate();

@@ -1,11 +1,11 @@
 export interface AgriculturalMachine {
-    "@id": string;
-    "@type": string;
+    '@id': string;
+    '@type': string;
     name: string;
     description: string;
     hasAgriParcel: {
-        "@id": string;
-        "@type": string;
+        '@id': string;
+        '@type': string;
     };
     purchase_date: string | null;
     manufacturer: string;

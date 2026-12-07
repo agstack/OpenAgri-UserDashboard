@@ -2,7 +2,7 @@ interface GenericSelectPropsBase<T, R = T[]> {
     endpoint: string;
     data?: R;
     label: string;
-    method?: "GET" | "OPTIONS";
+    method?: 'GET' | 'OPTIONS';
     canEdit?: boolean;
     getOptionLabel: (item: T) => string;
     getOptionValue: (item: T) => string;
@@ -26,6 +26,4 @@ type GenericSelectPropsMultiple<T, R = T[]> = GenericSelectPropsBase<T, R> & {
     setSelectedValue: React.Dispatch<React.SetStateAction<string[]>>;
 };
 
-export type GenericSelectProps<T, R = T[]> =
-    | GenericSelectPropsSingle<T, R>
-    | GenericSelectPropsMultiple<T, R>;
+export type GenericSelectProps<T, R = T[]> = GenericSelectPropsSingle<T, R> | GenericSelectPropsMultiple<T, R>;

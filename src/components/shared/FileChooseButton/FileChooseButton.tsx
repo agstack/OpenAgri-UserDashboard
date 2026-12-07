@@ -1,5 +1,5 @@
-import { useRef } from "react";
-import { Button } from "@mui/material";
+import { useRef } from 'react';
+import { Button } from '@mui/material';
 import FileUploadIcon from '@mui/icons-material/FileUpload';
 
 interface FileChooseButtonProps {
@@ -17,7 +17,12 @@ const FileChooseButton = ({ accept, onChange, label = 'Choose file', disabled }:
     const input = useRef<HTMLInputElement>(null);
     return (
         <>
-            <Button variant="contained" startIcon={<FileUploadIcon />} onClick={() => input.current?.click()} disabled={disabled}>
+            <Button
+                variant="contained"
+                startIcon={<FileUploadIcon />}
+                onClick={() => input.current?.click()}
+                disabled={disabled}
+            >
                 {label}
             </Button>
             <input

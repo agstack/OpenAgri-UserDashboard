@@ -4,4 +4,6 @@
  * on the sign-in page and sends /sign-up to the sign-in page. Unset or anything else keeps sign-up.
  */
 export const SIGN_UP_ENABLED =
-    String(window.env?.VITE_DISABLE_SIGN_UP || import.meta.env.VITE_DISABLE_SIGN_UP || '').trim().toLowerCase() !== 'true';
+    String(window.env?.VITE_DISABLE_SIGN_UP || import.meta.env.VITE_DISABLE_SIGN_UP || '')
+        .trim()
+        .toLowerCase() !== 'true';

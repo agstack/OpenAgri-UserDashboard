@@ -6,15 +6,15 @@ export interface EToCalculation {
 interface ETOGraphEntry {
     '@id': string;
     '@type': string;
-    'description': string;
-    'resultTime': string;
-    'observerdProperty': {
+    description: string;
+    resultTime: string;
+    observerdProperty: {
         '@id': string;
         '@type': string[];
     };
-    'hasFeatureOfInterest': {
+    hasFeatureOfInterest: {
         '@id': string;
-        '@type': string[]
+        '@type': string[];
     };
-    'hasSimpleResult': number;
+    hasSimpleResult: number;
 }

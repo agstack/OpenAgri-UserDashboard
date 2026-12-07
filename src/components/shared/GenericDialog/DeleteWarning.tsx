@@ -1,4 +1,4 @@
-import { Stack, Typography } from "@mui/material";
+import { Stack, Typography } from '@mui/material';
 
 /** Body of a delete confirmation: what else changes (if anything), then that it's final. */
 const DeleteWarning = ({ consequence }: { consequence?: React.ReactNode }) => (

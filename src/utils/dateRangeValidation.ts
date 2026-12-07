@@ -1,5 +1,5 @@
-import dayjs, { Dayjs } from "dayjs";
-import { DateRangeIncomplete, DateRangeRules } from "@components/shared/DateRangeSelect/DateRangeSelect.types";
+import dayjs, { Dayjs } from 'dayjs';
+import { DateRangeIncomplete, DateRangeRules } from '@components/shared/DateRangeSelect/DateRangeSelect.types';
 
 export const INCOMPLETE_DATE = 'Finish this date (DD/MM/YYYY) or clear it.';
 
@@ -12,7 +12,8 @@ const fieldProblem = (value: Dayjs | null, rules: DateRangeRules): string | unde
     if (!value) return rules.required ? 'Choose a date.' : undefined;
     if (!value.isValid()) return 'Enter a valid date (DD/MM/YYYY).';
     if (rules.disableFuture && value.isAfter(dayjs(), 'day')) return "Can't be later than today.";
-    if (rules.maxDate && value.isAfter(rules.maxDate, 'day')) return `Can't be later than ${rules.maxDate.format('D MMM YYYY')}.`;
+    if (rules.maxDate && value.isAfter(rules.maxDate, 'day'))
+        return `Can't be later than ${rules.maxDate.format('D MMM YYYY')}.`;
     return undefined;
 };
 

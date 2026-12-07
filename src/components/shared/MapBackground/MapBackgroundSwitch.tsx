@@ -20,7 +20,9 @@ const MapBackgroundSwitch = ({ shown, onChange }: MapBackgroundSwitchProps) => (
             exclusive
             size="small"
             value={shown}
-            onChange={(_, next: MapBackground | null) => { if (next) onChange(next); }}
+            onChange={(_, next: MapBackground | null) => {
+                if (next) onChange(next);
+            }}
             aria-label="Map background"
             sx={{
                 position: 'absolute',
@@ -29,11 +31,23 @@ const MapBackgroundSwitch = ({ shown, onChange }: MapBackgroundSwitchProps) => (
                 zIndex: 2,
                 bgcolor: 'background.paper',
                 boxShadow: 2,
-                '& .MuiToggleButton-root': { minHeight: 44, px: 1.25, gap: 0.5, textTransform: 'none', fontWeight: 600 },
+                '& .MuiToggleButton-root': {
+                    minHeight: 44,
+                    px: 1.25,
+                    gap: 0.5,
+                    textTransform: 'none',
+                    fontWeight: 600,
+                },
             }}
         >
-            <ToggleButton value="map"><MapOutlinedIcon fontSize="small" />Map</ToggleButton>
-            <ToggleButton value="satellite"><SatelliteAltOutlinedIcon fontSize="small" />Satellite</ToggleButton>
+            <ToggleButton value="map">
+                <MapOutlinedIcon fontSize="small" />
+                Map
+            </ToggleButton>
+            <ToggleButton value="satellite">
+                <SatelliteAltOutlinedIcon fontSize="small" />
+                Satellite
+            </ToggleButton>
         </ToggleButtonGroup>
         {shown === 'satellite' && (
             <Box

@@ -1,12 +1,12 @@
-import { Box, Button, Card, CardContent, Stack, TextField } from "@mui/material";
-import { MuiColorInput } from "mui-color-input";
-import { FarmCalendarActivityTypeModel } from "@models/FarmCalendarActivityType";
+import { Box, Button, Card, CardContent, Stack, TextField } from '@mui/material';
+import { MuiColorInput } from 'mui-color-input';
+import { FarmCalendarActivityTypeModel } from '@models/FarmCalendarActivityType';
 import SaveIcon from '@mui/icons-material/Save';
-import GenericSelect from "@components/shared/GenericSelect/GenericSelect";
-import useFetch from "@hooks/useFetch";
-import useSnackbar from "@hooks/useSnackbar";
-import { maxLengthProblem, problemsOf, requiredProblem } from "@utils/formValidation";
-import { useEffect, useMemo, useState } from "react";
+import GenericSelect from '@components/shared/GenericSelect/GenericSelect';
+import useFetch from '@hooks/useFetch';
+import useSnackbar from '@hooks/useSnackbar';
+import { maxLengthProblem, problemsOf, requiredProblem } from '@utils/formValidation';
+import { useEffect, useMemo, useState } from 'react';
 
 export type ActivityTypeFormValues = Pick<
     FarmCalendarActivityTypeModel,
@@ -52,7 +52,15 @@ const colourProblem = (value: string): string | undefined =>
 
 const idOf = (type: FarmCalendarActivityTypeModel) => type['@id']?.split(':').pop() ?? '';
 
-const ActivityTypeForm: React.FC<ActivityTypeFormProps> = ({ values, setValues, onSubmit, loading, canEdit, submitLabel, currentId }) => {
+const ActivityTypeForm: React.FC<ActivityTypeFormProps> = ({
+    values,
+    setValues,
+    onSubmit,
+    loading,
+    canEdit,
+    submitLabel,
+    currentId,
+}) => {
     // "Required." shows only after the first save attempt; other problems show while typing.
     const [showErrors, setShowErrors] = useState(false);
     const { showSnackbar } = useSnackbar();
@@ -60,23 +68,30 @@ const ActivityTypeForm: React.FC<ActivityTypeFormProps> = ({ values, setValues, 
     // Names must be unique. The list is small, so load it to warn before saving.
     const { fetchData: fetchExisting, response: existing } = useFetch<FarmCalendarActivityTypeModel[]>(
         'proxy/farmcalendar/api/v1/FarmCalendarActivityTypes/?format=json',
-        { method: 'GET' }
+        { method: 'GET' },
     );
 
     useEffect(() => {
         fetchExisting();
     }, []);
 
-    const takenNames = useMemo(() => new Set(
-        (Array.isArray(existing) ? existing : [])
-            .filter(type => idOf(type) !== currentId)
-            .map(type => (type.name ?? '').trim().toLowerCase())
-    ), [existing, currentId]);
+    const takenNames = useMemo(
+        () =>
+            new Set(
+                (Array.isArray(existing) ? existing : [])
+                    .filter((type) => idOf(type) !== currentId)
+                    .map((type) => (type.name ?? '').trim().toLowerCase()),
+            ),
+        [existing, currentId],
+    );
 
     const name = values.name.trim();
     const problems = problemsOf<FieldKey>({
-        name: maxLengthProblem(name, 100)
-            ?? (name && takenNames.has(name.toLowerCase()) ? 'An activity type with this name already exists.' : undefined),
+        name:
+            maxLengthProblem(name, 100) ??
+            (name && takenNames.has(name.toLowerCase())
+                ? 'An activity type with this name already exists.'
+                : undefined),
         background_color: colourProblem(values.background_color ?? ''),
         border_color: colourProblem(values.border_color ?? ''),
         text_color: colourProblem(values.text_color ?? ''),
@@ -99,16 +114,17 @@ const ActivityTypeForm: React.FC<ActivityTypeFormProps> = ({ values, setValues, 
         onSubmit({ ...values, name });
     };
 
-    const handleText = (key: keyof ActivityTypeFormValues) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-        setValues(prev => ({ ...prev, [key]: e.target.value }));
-    };
+    const handleText =
+        (key: keyof ActivityTypeFormValues) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+            setValues((prev) => ({ ...prev, [key]: e.target.value }));
+        };
 
     const handleColor = (key: keyof ActivityTypeFormValues) => (value: string) => {
-        setValues(prev => ({ ...prev, [key]: value }));
+        setValues((prev) => ({ ...prev, [key]: value }));
     };
 
     const setCategory: React.Dispatch<React.SetStateAction<string>> = (val) => {
-        setValues(prev => ({
+        setValues((prev) => ({
             ...prev,
             category: typeof val === 'function' ? (val as (p: string) => string)(prev.category) : val,
         }));
@@ -121,27 +137,33 @@ const ActivityTypeForm: React.FC<ActivityTypeFormProps> = ({ values, setValues, 
                     <Stack direction="column" spacing={2}>
                         <TextField
                             slotProps={{ input: { readOnly: !canEdit } }}
-                            fullWidth margin="normal" label="Name"
+                            fullWidth
+                            margin="normal"
+                            label="Name"
                             value={values.name}
                             onChange={handleText('name')}
                             {...validation('name')}
                         />
                         <TextField
                             slotProps={{ input: { readOnly: !canEdit } }}
-                            fullWidth margin="normal" multiline rows={3} label="Description"
+                            fullWidth
+                            margin="normal"
+                            multiline
+                            rows={3}
+                            label="Description"
                             value={values.description}
                             onChange={handleText('description')}
                         />
                         <GenericSelect<CategoryChoice, CategoryOptionsResponse>
                             canEdit={canEdit}
-                            endpoint='proxy/farmcalendar/api/v1/FarmCalendarActivityTypes/?format=json'
+                            endpoint="proxy/farmcalendar/api/v1/FarmCalendarActivityTypes/?format=json"
                             method="OPTIONS"
-                            label='Category'
+                            label="Category"
                             selectedValue={values.category}
                             setSelectedValue={setCategory}
-                            transformResponse={r => r.actions?.POST?.category?.choices ?? []}
-                            getOptionLabel={item => item.display_name}
-                            getOptionValue={item => item.value}
+                            transformResponse={(r) => r.actions?.POST?.category?.choices ?? []}
+                            getOptionLabel={(item) => item.display_name}
+                            getOptionValue={(item) => item.value}
                             {...validation('category')}
                         />
                         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems="flex-start">

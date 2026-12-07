@@ -12,7 +12,7 @@ export interface DatasetRow {
     humidity: number;
 
     [key: string]: any; // Needed for chart
-};
+}
 
 export interface DatasetResponse {
     data_points: DatasetRow[];
@@ -29,74 +29,72 @@ export interface DatasetResponse {
 export interface SoilMoistureResponseJSONLD {
     '@context': string[];
     '@graph': SoilMoistureGraphEntry[];
-};
+}
 
 interface SoilMoistureGraphEntry {
     '@id': string;
     '@type': string;
-    'description': string;
-    'duringPeriod': {
+    description: string;
+    duringPeriod: {
         '@id': string;
         '@type': string;
-        'hasBeginning': {
+        hasBeginning: {
             '@id': string;
             '@type': string;
-            'inXSDDateTime': string;
+            inXSDDateTime: string;
         };
-        'hasEnd': {
+        hasEnd: {
             '@id': string;
             '@type': string;
-            'inXSDDateTime': string;
+            inXSDDateTime: string;
         };
     };
-    'irrigationAnalysis': {
+    irrigationAnalysis: {
         '@id': string;
         '@type': string;
-        'hasHighDoseIrrigationOperationDates': any; // TODO: proper model
-        'numberOfHighDoseIrrigationOperations': number;
-        'numberOfIrrigationOperations': number;
+        hasHighDoseIrrigationOperationDates: any; // TODO: proper model
+        numberOfHighDoseIrrigationOperations: number;
+        numberOfIrrigationOperations: number;
     };
-    'numberOfPrecipitationEvents': number;
-    'saturationAnalysis': {
+    numberOfPrecipitationEvents: number;
+    saturationAnalysis: {
         '@id': string;
         '@type': string;
-        'hasFieldCapacities': any // TODO: proper model
-        'hasSaturationDates': any // TODO: proper model
-        'numberOfSaturationDays': number;
+        hasFieldCapacities: any; // TODO: proper model
+        hasSaturationDates: any; // TODO: proper model
+        numberOfSaturationDays: number;
     };
-    'stressAnalysis': {
+    stressAnalysis: {
         '@id': string;
         '@type': string;
-        'numberOfStressDays': number;
-        'hasStressDates': string[][];
-        'hasStressLevels': {
+        numberOfStressDays: number;
+        hasStressDates: string[][];
+        hasStressLevels: {
             '@id': string;
             '@type': string;
-            'numericValue': number;
-            'unit': string;
-            'atDepth': {
+            numericValue: number;
+            unit: string;
+            atDepth: {
                 '@id': string;
                 '@type': string;
-                'hasNumericValue': string;
-                'hasUnit': string;
+                hasNumericValue: string;
+                hasUnit: string;
             };
         }[][];
     };
 }
 
 export interface SoilMoistureResponseJSON {
-
-    "dataset_id": string,
-    "time_period": string[],
-    "irrigation_events_detected": number,
-    "precipitation_events": number,
-    "high_dose_irrigation_events": number,
-    "high_dose_irrigation_events_dates": string[],
-    "field_capacity": number,
-    "stress_level": number,
-    "number_of_saturation_days": number,
-    "saturation_dates": string[],
-    "no_of_stress_days": number,
-    "stress_dates": string[]
-
+    dataset_id: string;
+    time_period: string[];
+    irrigation_events_detected: number;
+    precipitation_events: number;
+    high_dose_irrigation_events: number;
+    high_dose_irrigation_events_dates: string[];
+    field_capacity: number;
+    stress_level: number;
+    number_of_saturation_days: number;
+    saturation_dates: string[];
+    no_of_stress_days: number;
+    stress_dates: string[];
 }

@@ -47,19 +47,22 @@ const styleFor = (theme: Theme, feature: FeatureLike, resolution: number, select
     const selected = feature.get('parcelId') === selectedId;
     const geometry = feature.getGeometry();
     const extent = geometry?.getExtent();
-    const tooSmall = extent && geometry?.getType() !== 'Point'
-        && Math.max(getWidth(extent), getHeight(extent)) / resolution < MIN_SHAPE_PX;
+    const tooSmall =
+        extent &&
+        geometry?.getType() !== 'Point' &&
+        Math.max(getWidth(extent), getHeight(extent)) / resolution < MIN_SHAPE_PX;
     const isPoint = geometry?.getType() === 'Point' || Boolean(tooSmall);
-    const text = resolution < LABEL_MAX_RESOLUTION || selected
-        ? new Text({
-            text: feature.get('name') ?? '',
-            font: `600 12px ${theme.typography.fontFamily}`,
-            fill: new Fill({ color: textColor.primary }),
-            stroke: new Stroke({ color: common.white, width: 3 }),
-            offsetY: isPoint ? -14 : 0,
-            overflow: true,
-        })
-        : undefined;
+    const text =
+        resolution < LABEL_MAX_RESOLUTION || selected
+            ? new Text({
+                  text: feature.get('name') ?? '',
+                  font: `600 12px ${theme.typography.fontFamily}`,
+                  fill: new Fill({ color: textColor.primary }),
+                  stroke: new Stroke({ color: common.white, width: 3 }),
+                  offsetY: isPoint ? -14 : 0,
+                  overflow: true,
+              })
+            : undefined;
     if (isPoint) {
         return new Style({
             geometry: tooSmall && extent ? new Point(getCenter(extent)) : undefined,
@@ -83,26 +86,36 @@ const styleFor = (theme: Theme, feature: FeatureLike, resolution: number, select
     }
     return new Style({
         stroke: new Stroke({ color: selected ? primary.dark : primary.main, width: selected ? 3 : 2 }),
-        fill: new Fill({ color: selected ? alpha(primary.dark, 0.30) : alpha(primary.main, 0.15) }),
+        fill: new Fill({ color: selected ? alpha(primary.dark, 0.3) : alpha(primary.main, 0.15) }),
         text,
     });
 };
 
-const toFeatures = (parcels: MapParcel[]): Feature[] => parcels.flatMap((p) => {
-    if (p.wkt) {
-        try {
-            const feature = wktFormat.readFeature(p.wkt, { dataProjection: 'EPSG:4326', featureProjection: 'EPSG:3857' });
-            feature.setProperties({ parcelId: p.id, name: p.name });
-            return [feature];
-        } catch {
-            // An unreadable boundary falls back to the location point below.
+const toFeatures = (parcels: MapParcel[]): Feature[] =>
+    parcels.flatMap((p) => {
+        if (p.wkt) {
+            try {
+                const feature = wktFormat.readFeature(p.wkt, {
+                    dataProjection: 'EPSG:4326',
+                    featureProjection: 'EPSG:3857',
+                });
+                feature.setProperties({ parcelId: p.id, name: p.name });
+                return [feature];
+            } catch {
+                // An unreadable boundary falls back to the location point below.
+            }
         }
-    }
-    if (p.lat != null && p.long != null && Number.isFinite(Number(p.lat)) && Number.isFinite(Number(p.long))) {
-        return [new Feature({ geometry: new Point(fromLonLat([Number(p.long), Number(p.lat)])), parcelId: p.id, name: p.name })];
-    }
-    return [];
-});
+        if (p.lat != null && p.long != null && Number.isFinite(Number(p.lat)) && Number.isFinite(Number(p.long))) {
+            return [
+                new Feature({
+                    geometry: new Point(fromLonLat([Number(p.long), Number(p.lat)])),
+                    parcelId: p.id,
+                    name: p.name,
+                }),
+            ];
+        }
+        return [];
+    });
 
 /** All parcels on one map; click one to open it. The list next to it offers the same, for keyboards and screen readers. */
 const ParcelsMap = ({ parcels, selectedId, onOpen, height = { xs: 260, sm: 380 } }: ParcelsMapProps) => {
@@ -167,11 +180,23 @@ const ParcelsMap = ({ parcels, selectedId, onOpen, height = { xs: 260, sm: 380 }
                     ref={targetRef}
                     role="img"
                     aria-label="Map of your parcels. Click a parcel to open it; the same parcels are listed below."
-                    sx={{ height, width: '100%', borderRadius: 2, overflow: 'hidden', border: 1, borderColor: 'divider', bgcolor: 'background.paper' }}
+                    sx={{
+                        height,
+                        width: '100%',
+                        borderRadius: 2,
+                        overflow: 'hidden',
+                        border: 1,
+                        borderColor: 'divider',
+                        bgcolor: 'background.paper',
+                    }}
                 />
                 {background.available && <MapBackgroundSwitch shown={background.shown} onChange={background.choose} />}
             </Box>
-            {background.notice && <Alert severity="info" onClose={background.dismissNotice} sx={{ mt: 1 }}>{background.notice}</Alert>}
+            {background.notice && (
+                <Alert severity="info" onClose={background.dismissNotice} sx={{ mt: 1 }}>
+                    {background.notice}
+                </Alert>
+            )}
         </Box>
     );
 };

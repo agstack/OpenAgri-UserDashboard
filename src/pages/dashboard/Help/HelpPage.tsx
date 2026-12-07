@@ -1,10 +1,10 @@
-import { Box, Card, CardContent, Chip, InputAdornment, Stack, TextField, Typography } from "@mui/material";
+import { Box, Card, CardContent, Chip, InputAdornment, Stack, TextField, Typography } from '@mui/material';
 import SearchIcon from '@mui/icons-material/Search';
-import { useEffect, useMemo, useState } from "react";
-import { useLocation } from "react-router-dom";
-import { HELP_SECTIONS, HelpSection } from "./helpContent";
-import { EVALUATION_SERVICE } from "@utils/serviceNotice";
-import EvaluationNotice from "@components/shared/EvaluationNotice/EvaluationNotice";
+import { useEffect, useMemo, useState } from 'react';
+import { useLocation } from 'react-router-dom';
+import { HELP_SECTIONS, HelpSection } from './helpContent';
+import { EVALUATION_SERVICE } from '@utils/serviceNotice';
+import EvaluationNotice from '@components/shared/EvaluationNotice/EvaluationNotice';
 
 /** Space left above a section scrolled to from a link, so the header doesn't cover its title. */
 const SCROLL_MARGIN = 88;
@@ -27,15 +27,26 @@ const filterSections = (query: string): HelpSection[] => {
 const SectionCard = ({ section }: { section: HelpSection }) => (
     <Card id={section.id} sx={{ scrollMarginTop: SCROLL_MARGIN }}>
         <CardContent>
-            <Stack direction="row" spacing={1.5} alignItems="center" sx={{ mb: 1, '& .MuiSvgIcon-root': { color: 'primary.main' } }}>
+            <Stack
+                direction="row"
+                spacing={1.5}
+                alignItems="center"
+                sx={{ mb: 1, '& .MuiSvgIcon-root': { color: 'primary.main' } }}
+            >
                 {section.icon}
-                <Typography variant="h6" component="h2">{section.title}</Typography>
+                <Typography variant="h6" component="h2">
+                    {section.title}
+                </Typography>
             </Stack>
             <Typography sx={{ mb: 2 }}>{section.intro}</Typography>
 
             {section.steps && section.steps.length > 0 && (
                 <Box component="ol" sx={{ m: 0, mb: 2, pl: 3, '& li': { mb: 0.75 } }}>
-                    {section.steps.map((step) => <Typography component="li" key={step}>{step}</Typography>)}
+                    {section.steps.map((step) => (
+                        <Typography component="li" key={step}>
+                            {step}
+                        </Typography>
+                    ))}
                 </Box>
             )}
 
@@ -63,9 +74,15 @@ const SectionCard = ({ section }: { section: HelpSection }) => (
 
             {section.notes && section.notes.length > 0 && (
                 <Box sx={{ mt: section.terms?.length ? 2.5 : 0 }}>
-                    <Typography variant="subtitle2" sx={{ mb: 0.5 }}>Good to know</Typography>
+                    <Typography variant="subtitle2" sx={{ mb: 0.5 }}>
+                        Good to know
+                    </Typography>
                     <Box component="ul" sx={{ m: 0, pl: 3, '& li': { mb: 0.5 } }}>
-                        {section.notes.map((note) => <Typography component="li" key={note} color="text.secondary">{note}</Typography>)}
+                        {section.notes.map((note) => (
+                            <Typography component="li" key={note} color="text.secondary">
+                                {note}
+                            </Typography>
+                        ))}
                     </Box>
                 </Box>
             )}
@@ -83,7 +100,10 @@ const HelpPage = () => {
     // Open at a section when the address names one (e.g. /help#offline from the offline window).
     useEffect(() => {
         const id = location.hash.slice(1);
-        if (id) requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+        if (id)
+            requestAnimationFrame(() =>
+                document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+            );
     }, [location.hash]);
 
     const jumpTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -100,16 +120,32 @@ const HelpPage = () => {
                 placeholder="Search, e.g. ETo, offline or degree days"
                 aria-label="Search the help"
                 size="small"
-                slotProps={{ input: { startAdornment: <InputAdornment position="start"><SearchIcon /></InputAdornment> } }}
+                slotProps={{
+                    input: {
+                        startAdornment: (
+                            <InputAdornment position="start">
+                                <SearchIcon />
+                            </InputAdornment>
+                        ),
+                    },
+                }}
             />
             {!q && (
                 <Stack direction="row" flexWrap="wrap" gap={1} component="nav" aria-label="Help sections">
                     {HELP_SECTIONS.map((section) => (
-                        <Chip key={section.id} icon={section.icon} label={section.title} onClick={() => jumpTo(section.id)} variant="outlined" />
+                        <Chip
+                            key={section.id}
+                            icon={section.icon}
+                            label={section.title}
+                            onClick={() => jumpTo(section.id)}
+                            variant="outlined"
+                        />
                     ))}
                 </Stack>
             )}
-            {sections.map((section) => <SectionCard key={section.id} section={section} />)}
+            {sections.map((section) => (
+                <SectionCard key={section.id} section={section} />
+            ))}
             {q && sections.length === 0 && (
                 <Typography color="text.secondary">Nothing in the help matches “{query.trim()}”.</Typography>
             )}

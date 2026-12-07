@@ -1,6 +1,6 @@
-import FarmAssetListPage from "@pages/dashboard/services/FarmCalendar/FarmAssets/FarmAssetListPage";
-import { FarmAnimalModel } from "@models/FarmAnimalModel";
-import AddFarmAnimal from "./AddFarmAnimal/AddFarmAnimal";
+import FarmAssetListPage from '@pages/dashboard/services/FarmCalendar/FarmAssets/FarmAssetListPage';
+import { FarmAnimalModel } from '@models/FarmAnimalModel';
+import AddFarmAnimal from './AddFarmAnimal/AddFarmAnimal';
 
 const FarmAnimalsPage = () => (
     <FarmAssetListPage<FarmAnimalModel>

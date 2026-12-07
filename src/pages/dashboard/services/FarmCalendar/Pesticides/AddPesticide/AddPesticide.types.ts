@@ -1,6 +1,6 @@
-import { PesticideModel } from "@models/Pesticide";
-import { priceUnitProblem } from "@data/treatmentLists";
-import { maxLengthProblem, normaliseNumber, numberProblem, problemsOf, requiredProblem } from "@utils/formValidation";
+import { PesticideModel } from '@models/Pesticide';
+import { priceUnitProblem } from '@data/treatmentLists';
+import { maxLengthProblem, normaliseNumber, numberProblem, problemsOf, requiredProblem } from '@utils/formValidation';
 
 export interface AddPesticideProps {
     onAction?: () => void;
@@ -60,7 +60,7 @@ const MAX_WHOLE_NUMBER = 2147483647;
 export const pesticideProblems = (v: PesticideFormValues, saved?: PesticideFormValues) => {
     const unitChanged = v.isPricePer.trim() !== saved?.isPricePer.trim();
     const missing = problemsOf<PesticideField>(
-        Object.fromEntries([...PESTICIDE_REQUIRED_KEYS].map(k => [k, requiredProblem(v[k])]))
+        Object.fromEntries([...PESTICIDE_REQUIRED_KEYS].map((k) => [k, requiredProblem(v[k])])),
     );
     const invalid = problemsOf<PesticideField>({
         hasCommercialName: maxLengthProblem(v.hasCommercialName, 100),

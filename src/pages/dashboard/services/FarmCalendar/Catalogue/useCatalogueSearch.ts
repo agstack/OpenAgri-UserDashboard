@@ -1,8 +1,16 @@
-import { useEffect, useRef, useState } from "react";
-import useFetch from "@hooks/useFetch";
+import { useEffect, useRef, useState } from 'react';
+import useFetch from '@hooks/useFetch';
 import {
-    CatalogueEntry, CatalogueFound, CatalogueSupport, countOf, entriesOf, nameLookupUrl, needsNameLookup, searchUrl, supportFrom,
-} from "./catalogueSuggestions";
+    CatalogueEntry,
+    CatalogueFound,
+    CatalogueSupport,
+    countOf,
+    entriesOf,
+    nameLookupUrl,
+    needsNameLookup,
+    searchUrl,
+    supportFrom,
+} from './catalogueSuggestions';
 
 const MIN_CHARS = 2;
 const DEBOUNCE_MS = 300;
@@ -35,7 +43,11 @@ interface Options {
  * `found` holds the latest search's entries and `named` the latest exact-name lookup's; both are
  * empty while there is nothing to look up.
  */
-const useCatalogueSearch = <M extends CatalogueEntry>(endpoint: string, text: string, { active = true, checkName = false }: Options = {}) => {
+const useCatalogueSearch = <M extends CatalogueEntry>(
+    endpoint: string,
+    text: string,
+    { active = true, checkName = false }: Options = {},
+) => {
     const typed = active ? text.trim() : '';
     const wanted = typed.length >= MIN_CHARS ? typed : '';
 
@@ -79,7 +91,7 @@ const useCatalogueSearch = <M extends CatalogueEntry>(endpoint: string, text: st
             setNamed(NOTHING);
             return;
         }
-        if (loading) return;     // sent once the answer is in
+        if (loading) return; // sent once the answer is in
         const send = (kind: RequestKind) => {
             inFlight.current = { kind, term };
             asked.current[kind] = term;
@@ -96,8 +108,8 @@ const useCatalogueSearch = <M extends CatalogueEntry>(endpoint: string, text: st
     }, [term, loading, found]); // eslint-disable-line react-hooks/exhaustive-deps
 
     return {
-        found: wanted && found ? found.entries : NOTHING as M[],
-        named: wanted ? named : NOTHING as M[],
+        found: wanted && found ? found.entries : (NOTHING as M[]),
+        named: wanted ? named : (NOTHING as M[]),
     };
 };
 

@@ -1,7 +1,7 @@
-import { useMemo } from "react";
-import { ListItemText, ListSubheader, MenuItem, TextField } from "@mui/material";
-import type { ApiChoice } from "@hooks/useApiFields";
-import { groupMachineTypes, machineTypeExamples, machineTypeLabel } from "@utils/machineTypes";
+import { useMemo } from 'react';
+import { ListItemText, ListSubheader, MenuItem, TextField } from '@mui/material';
+import type { ApiChoice } from '@hooks/useApiFields';
+import { groupMachineTypes, machineTypeExamples, machineTypeLabel } from '@utils/machineTypes';
 
 interface MachineTypeFieldProps {
     /** A type code, or '' when none is chosen yet. */
@@ -41,7 +41,9 @@ const MachineTypeField = ({ value, onChange, choices, readOnly = false, error, h
         >
             {/* Select needs its options as direct children, so headings and options form one list. */}
             {groups.flatMap((group) => [
-                <ListSubheader key={`heading:${group.heading}`} sx={{ lineHeight: 2.5, fontWeight: 600 }}>{group.heading}</ListSubheader>,
+                <ListSubheader key={`heading:${group.heading}`} sx={{ lineHeight: 2.5, fontWeight: 600 }}>
+                    {group.heading}
+                </ListSubheader>,
                 ...group.options.map((option) => (
                     <MenuItem key={option.value} value={option.value} sx={{ pl: 3 }}>
                         <ListItemText

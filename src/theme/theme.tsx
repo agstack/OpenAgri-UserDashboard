@@ -4,7 +4,11 @@ import { fontFamily } from './typography';
 
 // A white-label primary colour (VITE_PRIMARY_COLOR) is lightened for dark mode, like OpenAgri blue.
 const darkPrimary = import.meta.env.VITE_PRIMARY_COLOR
-    ? { main: lighten(colors.primary.main, 0.45), dark: lighten(colors.primary.main, 0.3), light: lighten(colors.primary.main, 0.65) }
+    ? {
+          main: lighten(colors.primary.main, 0.45),
+          dark: lighten(colors.primary.main, 0.3),
+          light: lighten(colors.primary.main, 0.65),
+      }
     : darkColors.primary;
 
 const lightPalette: PaletteOptions = {
@@ -75,9 +79,9 @@ const themeOptions = (mode: 'light' | 'dark'): ThemeOptions => {
             h1: { fontSize: '2.25rem', fontWeight: 700, lineHeight: 1.2 },
             h2: { fontSize: '2rem', fontWeight: 700, lineHeight: 1.2 },
             h3: { fontSize: '1.875rem', fontWeight: 700, lineHeight: 1.2 },
-            h4: { fontSize: '1.75rem', fontWeight: 700, lineHeight: 1.25 },   // page titles
-            h5: { fontSize: '1.375rem', fontWeight: 600, lineHeight: 1.3 },   // sections
-            h6: { fontSize: '1.125rem', fontWeight: 600, lineHeight: 1.35 },  // card titles
+            h4: { fontSize: '1.75rem', fontWeight: 700, lineHeight: 1.25 }, // page titles
+            h5: { fontSize: '1.375rem', fontWeight: 600, lineHeight: 1.3 }, // sections
+            h6: { fontSize: '1.125rem', fontWeight: 600, lineHeight: 1.35 }, // card titles
             subtitle1: { fontSize: '1rem', fontWeight: 600 },
             subtitle2: { fontSize: '0.875rem', fontWeight: 600 },
             button: { fontSize: '0.9375rem', fontWeight: 600, textTransform: 'none' },
@@ -103,7 +107,12 @@ const themeOptions = (mode: 'light' | 'dark'): ThemeOptions => {
                     elevation2: { boxShadow: 'none', border: `1px solid ${divider}` },
                     elevation3: { boxShadow: 'none', border: `1px solid ${divider}` },
                     // Menus and dialogs float above dark surfaces with an edge, not only a shadow.
-                    ...(dark ? { elevation8: { backgroundImage: 'none', border: `1px solid ${divider}` }, elevation24: { backgroundImage: 'none', border: `1px solid ${divider}` } } : {}),
+                    ...(dark
+                        ? {
+                              elevation8: { backgroundImage: 'none', border: `1px solid ${divider}` },
+                              elevation24: { backgroundImage: 'none', border: `1px solid ${divider}` },
+                          }
+                        : {}),
                 },
             },
             MuiCard: {
@@ -119,13 +128,18 @@ const themeOptions = (mode: 'light' | 'dark'): ThemeOptions => {
                 },
             },
             MuiAccordionSummary: {
-                styleOverrides: { root: { minHeight: 52, '&.Mui-expanded': { minHeight: 52 } }, content: { fontWeight: 600 } },
+                styleOverrides: {
+                    root: { minHeight: 52, '&.Mui-expanded': { minHeight: 52 } },
+                    content: { fontWeight: 600 },
+                },
             },
             MuiOutlinedInput: {
                 styleOverrides: { root: { backgroundColor: paper, borderRadius: 8 } },
             },
             MuiTab: {
-                styleOverrides: { root: { textTransform: 'none', fontWeight: 600, minHeight: 48, fontSize: '0.9375rem' } },
+                styleOverrides: {
+                    root: { textTransform: 'none', fontWeight: 600, minHeight: 48, fontSize: '0.9375rem' },
+                },
             },
             MuiTableCell: {
                 styleOverrides: {
@@ -148,7 +162,12 @@ const themeOptions = (mode: 'light' | 'dark'): ThemeOptions => {
             MuiTooltip: {
                 styleOverrides: {
                     tooltip: dark
-                        ? { fontSize: '0.8125rem', backgroundColor: darkColors.tooltip.background, color: darkColors.tooltip.text, border: `1px solid ${divider}` }
+                        ? {
+                              fontSize: '0.8125rem',
+                              backgroundColor: darkColors.tooltip.background,
+                              color: darkColors.tooltip.text,
+                              border: `1px solid ${divider}`,
+                          }
                         : { fontSize: '0.8125rem', backgroundColor: colors.text.primary },
                 },
             },

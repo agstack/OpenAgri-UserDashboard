@@ -1,5 +1,5 @@
-import { Alert, Snackbar } from "@mui/material";
-import { createContext, ReactNode, useCallback, useContext, useMemo, useState } from "react";
+import { Alert, Snackbar } from '@mui/material';
+import { createContext, ReactNode, useCallback, useContext, useMemo, useState } from 'react';
 
 export type NotificationType = 'success' | 'error' | 'info' | 'warning';
 
@@ -52,7 +52,12 @@ export const NotificationProvider = ({ children }: { children: ReactNode }) => {
                 onClose={handleClose}
                 anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
             >
-                <Alert onClose={handleClose} severity={current?.type ?? 'info'} variant="filled" sx={{ width: '100%', alignItems: 'center' }}>
+                <Alert
+                    onClose={handleClose}
+                    severity={current?.type ?? 'info'}
+                    variant="filled"
+                    sx={{ width: '100%', alignItems: 'center' }}
+                >
                     {current?.message}
                 </Alert>
             </Snackbar>

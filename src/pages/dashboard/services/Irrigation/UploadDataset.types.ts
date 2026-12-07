@@ -1,5 +1,5 @@
-import { MAX_UPLOAD_MB, maxLengthProblem, requiredProblem } from "@utils/formValidation";
-import { DatasetRow } from "@models/SoilMoisture";
+import { MAX_UPLOAD_MB, maxLengthProblem, requiredProblem } from '@utils/formValidation';
+import { DatasetRow } from '@models/SoilMoisture';
 
 /** Longest dataset name the irrigation service accepts. */
 export const DATASET_NAME_MAX = 64;
@@ -17,7 +17,12 @@ const RESERVED_DATASET_NAMES = ['weights', 'soil-types', 'soil-moisture'];
  * replaced by "_" (e.g. "plot.v2.csv" gives "plot_v2"). Empty when nothing usable is left (e.g. ".csv").
  */
 export const datasetNameFromFile = (fileName: string): string =>
-    fileName.replace(/\.[^.]*$/, '').replace(NOT_IN_DATASET_NAME, '_').trim().slice(0, DATASET_NAME_MAX).trim();
+    fileName
+        .replace(/\.[^.]*$/, '')
+        .replace(NOT_IN_DATASET_NAME, '_')
+        .trim()
+        .slice(0, DATASET_NAME_MAX)
+        .trim();
 
 /**
  * What is wrong with a dataset name, as the irrigation service checks it (after trimming).
@@ -26,9 +31,13 @@ export const datasetNameFromFile = (fileName: string): string =>
 export const datasetNameProblem = (name: string, showRequired: boolean): string | undefined => {
     const trimmed = name.trim();
     if (!trimmed) return showRequired ? requiredProblem(trimmed) : undefined;
-    return maxLengthProblem(trimmed, DATASET_NAME_MAX)
-        ?? (!DATASET_NAME.test(trimmed) ? 'Use only letters, digits, spaces, _ and -.' : undefined)
-        ?? (RESERVED_DATASET_NAMES.includes(trimmed.toLowerCase()) ? `"${trimmed}" is used by the service itself; choose another name.` : undefined);
+    return (
+        maxLengthProblem(trimmed, DATASET_NAME_MAX) ??
+        (!DATASET_NAME.test(trimmed) ? 'Use only letters, digits, spaces, _ and -.' : undefined) ??
+        (RESERVED_DATASET_NAMES.includes(trimmed.toLowerCase())
+            ? `"${trimmed}" is used by the service itself; choose another name.`
+            : undefined)
+    );
 };
 
 type NumberKey = Exclude<keyof DatasetRow, 'dataset_id' | 'date'> & string;
@@ -80,11 +89,21 @@ const isValidDate = (text: string) => {
     if (!m) return false;
     const [, year, month, day, hour = '0', minute = '0', second = '0'] = m;
     const date = new Date(Date.UTC(+year, +month - 1, +day));
-    return date.getUTCFullYear() === +year && date.getUTCMonth() === +month - 1 && date.getUTCDate() === +day
-        && +hour < 24 && +minute < 60 && +second < 60;
+    return (
+        date.getUTCFullYear() === +year &&
+        date.getUTCMonth() === +month - 1 &&
+        date.getUTCDate() === +day &&
+        +hour < 24 &&
+        +minute < 60 &&
+        +second < 60
+    );
 };
 
-const unquote = (cell: string) => cell.trim().replace(/^"(.*)"$/, '$1').trim();
+const unquote = (cell: string) =>
+    cell
+        .trim()
+        .replace(/^"(.*)"$/, '$1')
+        .trim();
 
 export interface SoilMoistureParseResult {
     rows: DatasetRow[];
@@ -101,7 +120,7 @@ export interface SoilMoistureParseResult {
  */
 export const parseSoilMoistureCsv = (text: string): SoilMoistureParseResult => {
     const lines = text.replace(/^\uFEFF/, '').split(/\r\n|\n|\r/);
-    const firstLine = lines.findIndex(line => line.trim() !== '');
+    const firstLine = lines.findIndex((line) => line.trim() !== '');
     if (firstLine === -1) return { rows: [], problems: ['The file is empty.'] };
 
     const header = lines[firstLine];
@@ -113,14 +132,16 @@ export const parseSoilMoistureCsv = (text: string): SoilMoistureParseResult => {
     };
 
     const headerCells = split(header);
-    const expected = SOIL_MOISTURE_COLUMNS.map(c => c.example).join(', ');
+    const expected = SOIL_MOISTURE_COLUMNS.map((c) => c.example).join(', ');
     if (isValidDate(headerCells[0] ?? '')) {
         return { rows: [], problems: [`The first row should be the header (${expected}), but it holds data.`] };
     }
     if (headerCells.length !== SOIL_MOISTURE_COLUMNS.length) {
         return {
             rows: [],
-            problems: [`The header has ${headerCells.length} column${headerCells.length === 1 ? '' : 's'}; ${SOIL_MOISTURE_COLUMNS.length} are needed, in this order: ${expected}.`],
+            problems: [
+                `The header has ${headerCells.length} column${headerCells.length === 1 ? '' : 's'}; ${SOIL_MOISTURE_COLUMNS.length} are needed, in this order: ${expected}.`,
+            ],
         };
     }
     const misplaced = SOIL_MOISTURE_COLUMNS.findIndex((c, i) => !c.header.test(headerCells[i]));
@@ -128,7 +149,9 @@ export const parseSoilMoistureCsv = (text: string): SoilMoistureParseResult => {
         const c = SOIL_MOISTURE_COLUMNS[misplaced];
         return {
             rows: [],
-            problems: [`Column ${misplaced + 1} of the header is "${headerCells[misplaced]}", but it should be ${c.meaning} ("${c.example}"). Use the column order of the example file.`],
+            problems: [
+                `Column ${misplaced + 1} of the header is "${headerCells[misplaced]}", but it should be ${c.meaning} ("${c.example}"). Use the column order of the example file.`,
+            ],
         };
     }
 
@@ -139,7 +162,9 @@ export const parseSoilMoistureCsv = (text: string): SoilMoistureParseResult => {
         const rowNumber = firstLine + i + 2; // as numbered in a spreadsheet, header included
         const cells = split(line);
         if (cells.length !== SOIL_MOISTURE_COLUMNS.length) {
-            problems.push(`Row ${rowNumber} has ${cells.length} value${cells.length === 1 ? '' : 's'}; it should have ${SOIL_MOISTURE_COLUMNS.length}.`);
+            problems.push(
+                `Row ${rowNumber} has ${cells.length} value${cells.length === 1 ? '' : 's'}; it should have ${SOIL_MOISTURE_COLUMNS.length}.`,
+            );
             return;
         }
 
@@ -184,8 +209,10 @@ export const parseSoilMoistureCsv = (text: string): SoilMoistureParseResult => {
         // With room for the longest dataset name in every row, as it is added when sending.
         const bytes = new TextEncoder().encode(JSON.stringify(rows)).length + rows.length * DATASET_NAME_MAX;
         if (bytes > MAX_BODY_BYTES) {
-            const rowsPerFile = Math.floor(rows.length * MAX_BODY_BYTES / bytes);
-            problems.push(`The data is too large to send at once (${(bytes / 1024 / 1024).toFixed(1)} MB once prepared; the limit is ${MAX_UPLOAD_MB} MB). Split the file into parts of at most ${rowsPerFile} rows.`);
+            const rowsPerFile = Math.floor((rows.length * MAX_BODY_BYTES) / bytes);
+            problems.push(
+                `The data is too large to send at once (${(bytes / 1024 / 1024).toFixed(1)} MB once prepared; the limit is ${MAX_UPLOAD_MB} MB). Split the file into parts of at most ${rowsPerFile} rows.`,
+            );
         }
     }
     return { rows: problems.length ? [] : rows, problems };
@@ -194,5 +221,8 @@ export const parseSoilMoistureCsv = (text: string): SoilMoistureParseResult => {
 /** The first few problems, then how many more there are. */
 export const summariseProblems = (problems: string[]): string[] =>
     problems.length > SHOWN_PROBLEMS
-        ? [...problems.slice(0, SHOWN_PROBLEMS), `…and ${problems.length - SHOWN_PROBLEMS} more problem${problems.length - SHOWN_PROBLEMS === 1 ? '' : 's'}.`]
+        ? [
+              ...problems.slice(0, SHOWN_PROBLEMS),
+              `…and ${problems.length - SHOWN_PROBLEMS} more problem${problems.length - SHOWN_PROBLEMS === 1 ? '' : 's'}.`,
+          ]
         : problems;

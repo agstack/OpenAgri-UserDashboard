@@ -10,7 +10,16 @@ import { dateRangeProblems } from '@utils/dateRangeValidation';
  * The calendars also grey out days that would make the range invalid.
  */
 const DateRangeSelect: React.FC<DateRangeSelectProps> = ({
-    fromDate, setFromDate, toDate, setToDate, maxDate, required, disableFuture, showErrors = false, helperText, onIncompleteChange,
+    fromDate,
+    setFromDate,
+    toDate,
+    setToDate,
+    maxDate,
+    required,
+    disableFuture,
+    showErrors = false,
+    helperText,
+    onIncompleteChange,
 }) => {
     // The picker reports a half-typed date as empty; its hidden input still holds the typed text.
     const fromInput = useRef<HTMLInputElement>(null);
@@ -46,7 +55,15 @@ const DateRangeSelect: React.FC<DateRangeSelectProps> = ({
                         onChange={setFromDate}
                         disableFuture={disableFuture}
                         maxDate={validTo ?? maxDate}
-                        slotProps={{ textField: { error: Boolean(fromError), helperText: fromError, required, inputRef: fromInput, onBlur: checkIncomplete } }}
+                        slotProps={{
+                            textField: {
+                                error: Boolean(fromError),
+                                helperText: fromError,
+                                required,
+                                inputRef: fromInput,
+                                onBlur: checkIncomplete,
+                            },
+                        }}
                     />
                 </Box>
                 <Box flex={1}>
@@ -58,7 +75,15 @@ const DateRangeSelect: React.FC<DateRangeSelectProps> = ({
                         disableFuture={disableFuture}
                         minDate={validFrom}
                         maxDate={maxDate}
-                        slotProps={{ textField: { error: Boolean(toError), helperText: toError, required, inputRef: toInput, onBlur: checkIncomplete } }}
+                        slotProps={{
+                            textField: {
+                                error: Boolean(toError),
+                                helperText: toError,
+                                required,
+                                inputRef: toInput,
+                                onBlur: checkIncomplete,
+                            },
+                        }}
                     />
                 </Box>
             </Box>

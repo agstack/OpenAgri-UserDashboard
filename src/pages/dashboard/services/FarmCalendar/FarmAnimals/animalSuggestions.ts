@@ -1,9 +1,9 @@
-import { useEffect, useMemo } from "react";
-import useFetch from "@hooks/useFetch";
-import { FarmAnimalModel } from "@models/FarmAnimalModel";
-import { SPECIES_CATALOGUE, catalogueSpecies, normaliseAnimalName } from "@data/animalCatalogue";
-import { Suggestion } from "@components/shared/SuggestField/SuggestField";
-import { capitalise } from "@utils/text";
+import { useEffect, useMemo } from 'react';
+import useFetch from '@hooks/useFetch';
+import { FarmAnimalModel } from '@models/FarmAnimalModel';
+import { SPECIES_CATALOGUE, catalogueSpecies, normaliseAnimalName } from '@data/animalCatalogue';
+import { Suggestion } from '@components/shared/SuggestField/SuggestField';
+import { capitalise } from '@utils/text';
 
 /** What this farm already uses: species, breeds per species and group names. */
 export interface YourAnimals {
@@ -22,8 +22,12 @@ const addOnce = (list: string[], value: string | undefined) => {
 };
 
 export const useYourAnimals = (): YourAnimals => {
-    const { fetchData, response } = useFetch<FarmAnimalModel[]>('proxy/farmcalendar/api/v1/FarmAnimals/?format=json', { method: 'GET' });
-    useEffect(() => { fetchData(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    const { fetchData, response } = useFetch<FarmAnimalModel[]>('proxy/farmcalendar/api/v1/FarmAnimals/?format=json', {
+        method: 'GET',
+    });
+    useEffect(() => {
+        fetchData();
+    }, []); // eslint-disable-line react-hooks/exhaustive-deps
     return useMemo(() => {
         const species: string[] = [];
         const breeds = new Map<string, string[]>();
@@ -56,19 +60,27 @@ export const speciesSuggestions = (yours: YourAnimals): Suggestion[] => {
         const key = listed?.code ?? normaliseAnimalName(name);
         if (seen.has(key)) continue;
         seen.add(key);
-        own.push(listed
-            ? {
-                label: listed.name, group: 'Your animals', keywords: [listed.scientific, ...listed.aliases, name],
-                detail: normaliseAnimalName(name) === normaliseAnimalName(listed.name)
-                    ? listed.scientific
-                    : `${listed.scientific} · saved on this farm as “${name}”`,
-            }
-            : { label: capitalise(name), group: 'Your animals', detail: 'Kept on this farm' });
+        own.push(
+            listed
+                ? {
+                      label: listed.name,
+                      group: 'Your animals',
+                      keywords: [listed.scientific, ...listed.aliases, name],
+                      detail:
+                          normaliseAnimalName(name) === normaliseAnimalName(listed.name)
+                              ? listed.scientific
+                              : `${listed.scientific} · saved on this farm as “${name}”`,
+                  }
+                : { label: capitalise(name), group: 'Your animals', detail: 'Kept on this farm' },
+        );
     }
     const taken = new Set(yours.species.map((s) => catalogueSpecies(s)?.code).filter(Boolean));
-    const listed = SPECIES_CATALOGUE
-        .filter((s) => !taken.has(s.code))
-        .map((s): Suggestion => ({ label: s.name, group: s.group, detail: s.scientific, keywords: [s.scientific, ...s.aliases] }));
+    const listed = SPECIES_CATALOGUE.filter((s) => !taken.has(s.code)).map((s): Suggestion => ({
+        label: s.name,
+        group: s.group,
+        detail: s.scientific,
+        keywords: [s.scientific, ...s.aliases],
+    }));
     return [...own, ...listed];
 };
 

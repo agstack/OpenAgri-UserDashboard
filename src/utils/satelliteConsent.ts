@@ -14,7 +14,9 @@ const listeners = new Set<() => void>();
 
 export const satelliteAllowed = (): boolean => {
     try {
-        return localStorage.getItem(KEY) === 'yes' || EARLIER_CHOICES.some((k) => localStorage.getItem(k) === 'satellite');
+        return (
+            localStorage.getItem(KEY) === 'yes' || EARLIER_CHOICES.some((k) => localStorage.getItem(k) === 'satellite')
+        );
     } catch {
         return false;
     }

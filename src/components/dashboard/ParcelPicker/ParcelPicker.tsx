@@ -1,14 +1,25 @@
-import { ReactNode, useEffect, useMemo, useState } from "react";
-import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Skeleton, Typography, useMediaQuery, useTheme } from "@mui/material";
+import { ReactNode, useEffect, useMemo, useState } from 'react';
+import {
+    Box,
+    Button,
+    Dialog,
+    DialogActions,
+    DialogContent,
+    DialogTitle,
+    Skeleton,
+    Typography,
+    useMediaQuery,
+    useTheme,
+} from '@mui/material';
 import PlaceIcon from '@mui/icons-material/Place';
-import useFetch from "@hooks/useFetch";
-import { useSession } from "@contexts/SessionContext";
-import ParcelPickerContext, { useParcelPicker } from "@contexts/ParcelPickerContext";
-import { FarmParcelModel } from "@models/FarmParcel";
-import { FarmCropModel } from "@models/FarmCrop";
-import { FarmModel } from "@models/Farm";
-import LoadError from "@components/shared/LoadError/LoadError";
-import ParcelSelectionList from "@components/dashboard/ParcelPicker/ParcelSelectionList/ParcelSelectionList";
+import useFetch from '@hooks/useFetch';
+import { useSession } from '@contexts/SessionContext';
+import ParcelPickerContext, { useParcelPicker } from '@contexts/ParcelPickerContext';
+import { FarmParcelModel } from '@models/FarmParcel';
+import { FarmCropModel } from '@models/FarmCrop';
+import { FarmModel } from '@models/Farm';
+import LoadError from '@components/shared/LoadError/LoadError';
+import ParcelSelectionList from '@components/dashboard/ParcelPicker/ParcelSelectionList/ParcelSelectionList';
 
 /** Provides the parcel picker to the header and to every page. */
 export const ParcelPickerProvider = ({ children }: { children: ReactNode }) => {
@@ -49,18 +60,20 @@ const ParcelPickerDialog = ({ open, onClose }: { open: boolean; onClose: () => v
     const fullScreen = useMediaQuery(theme.breakpoints.down('sm'));
     const { session, setSession } = useSession();
 
-    const { fetchData: fetchParcels, loading, response: parcels, error } = useFetch<FarmParcelModel[]>(
-        "proxy/farmcalendar/api/v1/FarmParcels/?format=json",
-        { method: 'GET' },
-    );
+    const {
+        fetchData: fetchParcels,
+        loading,
+        response: parcels,
+        error,
+    } = useFetch<FarmParcelModel[]>('proxy/farmcalendar/api/v1/FarmParcels/?format=json', { method: 'GET' });
     const { fetchData: fetchFarms, response: farms } = useFetch<FarmModel[]>(
-        "proxy/farmcalendar/api/v1/Farm/?format=json",
+        'proxy/farmcalendar/api/v1/Farm/?format=json',
         { method: 'GET' },
     );
 
     // The crops say what each parcel is at a glance ("Durum wheat · 4.32 ha"); one request for all parcels.
     const { fetchData: fetchCrops, response: crops } = useFetch<FarmCropModel[]>(
-        "proxy/farmcalendar/api/v1/FarmCrops/?format=json",
+        'proxy/farmcalendar/api/v1/FarmCrops/?format=json',
         { method: 'GET' },
     );
 
@@ -77,7 +90,7 @@ const ParcelPickerDialog = ({ open, onClose }: { open: boolean; onClose: () => v
 
     const farmNamesById = useMemo(() => {
         const byId: Record<string, string> = {};
-        for (const farm of Array.isArray(farms) ? farms : []) byId[farm["@id"]] = farm.name;
+        for (const farm of Array.isArray(farms) ? farms : []) byId[farm['@id']] = farm.name;
         return byId;
     }, [farms]);
 
@@ -87,7 +100,7 @@ const ParcelPickerDialog = ({ open, onClose }: { open: boolean; onClose: () => v
         for (const farm of Array.isArray(farms) ? farms : []) {
             const a = farm.address;
             const parts = [a?.municipality, a?.adminUnitL2].map((part) => (part ?? '').trim()).filter(Boolean);
-            byId[farm["@id"]] = [...new Set(parts)].join(', ');
+            byId[farm['@id']] = [...new Set(parts)].join(', ');
         }
         return byId;
     }, [farms]);
@@ -95,7 +108,7 @@ const ParcelPickerDialog = ({ open, onClose }: { open: boolean; onClose: () => v
     const cropNamesByParcel = useMemo(() => {
         const byParcel: Record<string, string[]> = {};
         for (const crop of Array.isArray(crops) ? crops : []) {
-            const parcelId = crop.hasAgriParcel?.["@id"]?.split(':').pop();
+            const parcelId = crop.hasAgriParcel?.['@id']?.split(':').pop();
             const name = crop.name || crop.cropSpecies?.name;
             if (!parcelId || !name || (crop.status && crop.status !== 1)) continue;
             byParcel[parcelId] = [...new Set([...(byParcel[parcelId] ?? []), name])];
@@ -104,12 +117,19 @@ const ParcelPickerDialog = ({ open, onClose }: { open: boolean; onClose: () => v
     }, [crops]);
 
     const select = (parcel?: FarmParcelModel) => {
-        setSession((previous) => previous ? { ...previous, farm_parcel: parcel } : null);
+        setSession((previous) => (previous ? { ...previous, farm_parcel: parcel } : null));
         if (parcel) onClose();
     };
 
     return (
-        <Dialog open={open} onClose={onClose} fullScreen={fullScreen} fullWidth maxWidth="md" aria-labelledby="parcel-picker-title">
+        <Dialog
+            open={open}
+            onClose={onClose}
+            fullScreen={fullScreen}
+            fullWidth
+            maxWidth="md"
+            aria-labelledby="parcel-picker-title"
+        >
             <DialogTitle id="parcel-picker-title">Choose a parcel</DialogTitle>
             <DialogContent>
                 <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
@@ -123,7 +143,7 @@ const ParcelPickerDialog = ({ open, onClose }: { open: boolean; onClose: () => v
                 {!loading && !error && Array.isArray(parcels) && parcels.length > 0 && (
                     <ParcelSelectionList
                         parcels={parcels}
-                        selectedParcelId={session?.farm_parcel?.["@id"]}
+                        selectedParcelId={session?.farm_parcel?.['@id']}
                         f={select}
                         farmNamesById={farmNamesById}
                         farmPlacesById={farmPlacesById}
@@ -133,7 +153,9 @@ const ParcelPickerDialog = ({ open, onClose }: { open: boolean; onClose: () => v
             </DialogContent>
             <DialogActions sx={{ px: 3, pb: 2 }}>
                 {session?.farm_parcel && <Button onClick={() => select(undefined)}>Clear selection</Button>}
-                <Button variant="contained" onClick={onClose}>Close</Button>
+                <Button variant="contained" onClick={onClose}>
+                    Close
+                </Button>
             </DialogActions>
         </Dialog>
     );

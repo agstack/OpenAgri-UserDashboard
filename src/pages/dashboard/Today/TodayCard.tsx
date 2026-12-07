@@ -1,7 +1,7 @@
-import { Box, Button, Card, CardContent, Skeleton, Stack, Typography } from "@mui/material";
+import { Box, Button, Card, CardContent, Skeleton, Stack, Typography } from '@mui/material';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
-import { useNavigate } from "react-router-dom";
-import { ReactNode } from "react";
+import { useNavigate } from 'react-router-dom';
+import { ReactNode } from 'react';
 
 interface TodayCardProps {
     icon: ReactNode;
@@ -21,9 +21,16 @@ const TodayCard = ({ icon, title, to, linkLabel = 'Details', loading, children }
             <CardContent sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                 <Stack direction="row" alignItems="center" spacing={1}>
                     <Box sx={{ color: 'primary.main', display: 'flex' }}>{icon}</Box>
-                    <Typography variant="h6" component="h2" sx={{ flex: 1 }}>{title}</Typography>
+                    <Typography variant="h6" component="h2" sx={{ flex: 1 }}>
+                        {title}
+                    </Typography>
                     {to && (
-                        <Button size="small" endIcon={<ChevronRightIcon />} onClick={() => navigate(to)} sx={{ minHeight: 40 }}>
+                        <Button
+                            size="small"
+                            endIcon={<ChevronRightIcon />}
+                            onClick={() => navigate(to)}
+                            sx={{ minHeight: 40 }}
+                        >
                             {linkLabel}
                         </Button>
                     )}
@@ -34,7 +41,9 @@ const TodayCard = ({ icon, title, to, linkLabel = 'Details', loading, children }
                         <Skeleton variant="text" width="90%" />
                         <Skeleton variant="text" width="75%" />
                     </Stack>
-                ) : children}
+                ) : (
+                    children
+                )}
             </CardContent>
         </Card>
     );

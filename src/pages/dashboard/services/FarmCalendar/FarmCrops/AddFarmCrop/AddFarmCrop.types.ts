@@ -1,5 +1,12 @@
-import { FarmCropModel } from "@models/FarmCrop";
-import { maxLengthProblem, normaliseNumber, numberProblem, NumberRules, problemsOf, requiredProblem } from "@utils/formValidation";
+import { FarmCropModel } from '@models/FarmCrop';
+import {
+    maxLengthProblem,
+    normaliseNumber,
+    numberProblem,
+    NumberRules,
+    problemsOf,
+    requiredProblem,
+} from '@utils/formValidation';
 
 export interface AddFarmCropProps {
     onAction?: () => void;
@@ -47,7 +54,7 @@ const KC_RULES: NumberRules = { min: 0, minExclusive: true, max: 2, maxExclusive
 export const KC_OPTIONAL_NOTE =
     "Kc values are optional, but Crop water need can show this crop's own water use only for growth stages with a Kc value.";
 
-export const anyKcEmpty = (v: CropFormValues) => [v.kc_init, v.kc_mid, v.kc_end].some(kc => !kc.trim());
+export const anyKcEmpty = (v: CropFormValues) => [v.kc_init, v.kc_mid, v.kc_end].some((kc) => !kc.trim());
 
 /**
  * Limits mirror Farm Calendar: name at most 100 characters; variety and growth stage 255.

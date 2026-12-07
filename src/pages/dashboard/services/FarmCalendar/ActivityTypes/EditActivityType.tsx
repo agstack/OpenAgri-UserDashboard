@@ -1,12 +1,12 @@
-import useFetch from "@hooks/useFetch";
-import useSnackbar from "@hooks/useSnackbar";
-import { ServiceContextType } from "@layouts/services/FarmCalendarLayout";
-import { FarmCalendarActivityTypeModel } from "@models/FarmCalendarActivityType";
-import { failureMessage } from "@utils/formValidation";
-import { Box, Typography } from "@mui/material";
-import { useEffect, useState } from "react";
-import { useNavigate, useOutletContext, useParams } from "react-router-dom";
-import ActivityTypeForm, { ActivityTypeFormValues } from "./ActivityTypeForm";
+import useFetch from '@hooks/useFetch';
+import useSnackbar from '@hooks/useSnackbar';
+import { ServiceContextType } from '@layouts/services/FarmCalendarLayout';
+import { FarmCalendarActivityTypeModel } from '@models/FarmCalendarActivityType';
+import { failureMessage } from '@utils/formValidation';
+import { Box, Typography } from '@mui/material';
+import { useEffect, useState } from 'react';
+import { useNavigate, useOutletContext, useParams } from 'react-router-dom';
+import ActivityTypeForm, { ActivityTypeFormValues } from './ActivityTypeForm';
 
 const emptyValues: ActivityTypeFormValues = {
     name: '',
@@ -26,15 +26,23 @@ const EditActivityTypePage = () => {
     const { showSnackbar } = useSnackbar();
     const [values, setValues] = useState<ActivityTypeFormValues>(emptyValues);
 
-    const { fetchData: fetchOne, response: getResponse, error: getError } = useFetch<FarmCalendarActivityTypeModel>(
+    const {
+        fetchData: fetchOne,
+        response: getResponse,
+        error: getError,
+    } = useFetch<FarmCalendarActivityTypeModel>(
         `proxy/farmcalendar/api/v1/FarmCalendarActivityTypes/${id}/?format=json`,
-        { method: 'GET' }
+        { method: 'GET' },
     );
 
-    const { fetchData: doPatch, response: patchResponse, error: patchError, loading } = useFetch<FarmCalendarActivityTypeModel>(
-        `proxy/farmcalendar/api/v1/FarmCalendarActivityTypes/${id}/`,
-        { method: 'PATCH' }
-    );
+    const {
+        fetchData: doPatch,
+        response: patchResponse,
+        error: patchError,
+        loading,
+    } = useFetch<FarmCalendarActivityTypeModel>(`proxy/farmcalendar/api/v1/FarmCalendarActivityTypes/${id}/`, {
+        method: 'PATCH',
+    });
 
     useEffect(() => {
         if (id) fetchOne();

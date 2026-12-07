@@ -43,13 +43,17 @@ const useMapBackground = (name: string, preferred: MapBackground) => {
         const layers = createBackgroundLayers(shownRef.current, token);
         layersRef.current = layers;
         const source = layers.satellite?.getSource();
-        source?.on('tileloadend', () => { failuresRef.current = 0; });
+        source?.on('tileloadend', () => {
+            failuresRef.current = 0;
+        });
         source?.on('tileloaderror', () => {
             failuresRef.current += 1;
             if (failuresRef.current >= FAILURES_BEFORE_FALLBACK && shownRef.current === 'satellite') {
                 failuresRef.current = 0;
                 setShown('map');
-                setNotice("Satellite photos couldn't be loaded, so the street map is shown. Try Satellite again later.");
+                setNotice(
+                    "Satellite photos couldn't be loaded, so the street map is shown. Try Satellite again later.",
+                );
             }
         });
         return layers.satellite ? [layers.map, layers.satellite] : [layers.map];
@@ -62,17 +66,20 @@ const useMapBackground = (name: string, preferred: MapBackground) => {
         layers.map.setVisible(shown === 'map' || !layers.satellite);
     }, [shown]);
 
-    const choose = useCallback((next: MapBackground) => {
-        failuresRef.current = 0;
-        setNotice(null);
-        if (next === 'satellite') allowSatellite();
-        setShown(next);
-        try {
-            localStorage.setItem(storageKey, next);
-        } catch {
-            // Storage unavailable (e.g. private browsing): the choice just isn't remembered.
-        }
-    }, [storageKey]);
+    const choose = useCallback(
+        (next: MapBackground) => {
+            failuresRef.current = 0;
+            setNotice(null);
+            if (next === 'satellite') allowSatellite();
+            setShown(next);
+            try {
+                localStorage.setItem(storageKey, next);
+            } catch {
+                // Storage unavailable (e.g. private browsing): the choice just isn't remembered.
+            }
+        },
+        [storageKey],
+    );
 
     return { available: Boolean(token), shown, choose, notice, dismissNotice: () => setNotice(null), createLayers };
 };

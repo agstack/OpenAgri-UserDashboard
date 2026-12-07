@@ -1,8 +1,8 @@
-import { useState } from "react";
-import { Box, Button, Typography } from "@mui/material";
+import { useState } from 'react';
+import { Box, Button, Typography } from '@mui/material';
 import DeleteIcon from '@mui/icons-material/Delete';
-import GenericDialog from "@components/shared/GenericDialog/GenericDialog";
-import DeleteWarning from "@components/shared/GenericDialog/DeleteWarning";
+import GenericDialog from '@components/shared/GenericDialog/GenericDialog';
+import DeleteWarning from '@components/shared/GenericDialog/DeleteWarning';
 
 /**
  * Building blocks of the detail page template: a header with the item's name, a save bar that
@@ -16,8 +16,14 @@ interface DetailHeaderProps {
 
 export const DetailHeader = ({ title, subtitle }: DetailHeaderProps) => (
     <Box sx={{ minWidth: 0 }}>
-        <Typography variant="h5" component="h2" sx={{ overflowWrap: 'anywhere' }}>{title}</Typography>
-        {subtitle && <Typography variant="body2" color="text.secondary">{subtitle}</Typography>}
+        <Typography variant="h5" component="h2" sx={{ overflowWrap: 'anywhere' }}>
+            {title}
+        </Typography>
+        {subtitle && (
+            <Typography variant="body2" color="text.secondary">
+                {subtitle}
+            </Typography>
+        )}
     </Box>
 );
 
@@ -37,7 +43,14 @@ interface DeleteSectionProps {
  * The last thing on a detail page: a red outlined button, below a divider and apart from Save,
  * that asks for confirmation and says what else the delete takes with it.
  */
-export const DeleteSection = ({ thing, name, consequence, onConfirm, canDelete = true, busy = false }: DeleteSectionProps) => {
+export const DeleteSection = ({
+    thing,
+    name,
+    consequence,
+    onConfirm,
+    canDelete = true,
+    busy = false,
+}: DeleteSectionProps) => {
     const [open, setOpen] = useState(false);
     return (
         <Box sx={{ mt: 2, pt: 3, borderTop: 1, borderColor: 'divider' }}>
@@ -70,7 +83,10 @@ export const DeleteSection = ({ thing, name, consequence, onConfirm, canDelete =
 export const SaveBar = ({ children }: { children: React.ReactNode }) => (
     <Box
         sx={{
-            display: 'flex', gap: 2, flexWrap: 'wrap', alignItems: 'center',
+            display: 'flex',
+            gap: 2,
+            flexWrap: 'wrap',
+            alignItems: 'center',
             position: { xs: 'sticky', md: 'static' },
             bottom: { xs: 64, md: 'auto' },
             zIndex: 2,

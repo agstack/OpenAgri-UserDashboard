@@ -4,7 +4,7 @@ interface ParcelPickerContextValue {
     openPicker: () => void;
 }
 
-const ParcelPickerContext = createContext<ParcelPickerContextValue>({ openPicker: () => { } });
+const ParcelPickerContext = createContext<ParcelPickerContextValue>({ openPicker: () => {} });
 
 export default ParcelPickerContext;
 

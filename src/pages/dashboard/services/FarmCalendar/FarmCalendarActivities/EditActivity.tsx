@@ -1,8 +1,8 @@
-import useFetch from "@hooks/useFetch";
-import useSnackbar from "@hooks/useSnackbar";
-import { Box, Skeleton, Typography } from "@mui/material";
-import { useEffect, useState } from "react";
-import { useLocation, useNavigate, useOutletContext, useParams } from "react-router-dom";
+import useFetch from '@hooks/useFetch';
+import useSnackbar from '@hooks/useSnackbar';
+import { Box, Skeleton, Typography } from '@mui/material';
+import { useEffect, useState } from 'react';
+import { useLocation, useNavigate, useOutletContext, useParams } from 'react-router-dom';
 
 import {
     BaseActivityModel,
@@ -26,34 +26,36 @@ import {
     CropPlantingActivityModel,
     CropHarvestActivityModel,
     StartCultivationActivityModel,
-    EndCultivationActivityModel
+    EndCultivationActivityModel,
 } from '@models/FarmCalendarActivities';
-import ActivityDynamicCRUDActions from "@components/dashboard/services/FarmCalendar/ActivityDynamicCRUDActions/ActivityDynamicCRUDActions";
-import { FarmCalendarActivityTypeModel } from "@models/FarmCalendarActivityType";
-import { ServiceContextType } from "@layouts/services/FarmCalendarLayout";
+import ActivityDynamicCRUDActions from '@components/dashboard/services/FarmCalendar/ActivityDynamicCRUDActions/ActivityDynamicCRUDActions';
+import { FarmCalendarActivityTypeModel } from '@models/FarmCalendarActivityType';
+import { ServiceContextType } from '@layouts/services/FarmCalendarLayout';
 
 const ActivityFormComponentMap: { [key: string]: React.FC<any> } = {
-    'AddRawMaterialOperation': (props) => <ActivityDynamicCRUDActions<AddRawMaterialOperationModel> {...props} />,
-    'CompostOperation': (props) => <ActivityDynamicCRUDActions<CompostOperationModel> {...props} />,
-    'CompostTurningOperation': (props) => <ActivityDynamicCRUDActions<CompostTurningOperationModel> {...props} />,
-    'CropGrowthStageObservation': (props) => <ActivityDynamicCRUDActions<CropGrowthStageObservationModel> {...props} />,
-    'CropProtectionOperation': (props) => <ActivityDynamicCRUDActions<CropProtectionOperationModel> {...props} />,
-    'CropStressIndicatorObservation': (props) => <ActivityDynamicCRUDActions<CropStressIndicatorObservationModel> {...props} />,
-    'DiseaseDetection': (props) => <ActivityDynamicCRUDActions<DiseaseDetectionModel> {...props} />,
-    'FertilizationOperation': (props) => <ActivityDynamicCRUDActions<FertilizationOperationModel> {...props} />,
-    'FarmCalendarActivity': (props) => <ActivityDynamicCRUDActions<GenericActivityModel> {...props} />,
-    'Alert': (props) => <ActivityDynamicCRUDActions<GenericAlertModel> {...props} />,
-    'Observation': (props) => <ActivityDynamicCRUDActions<GenericObservationModel> {...props} />,
-    'IrrigationOperation': (props) => <ActivityDynamicCRUDActions<IrrigationOperationModel> {...props} />,
-    'SprayingRecommendation': (props) => <ActivityDynamicCRUDActions<SprayingRecommendationModel> {...props} />,
-    'VigorEstimation': (props) => <ActivityDynamicCRUDActions<VigorEstimationModel> {...props} />,
-    'YieldPrediction': (props) => <ActivityDynamicCRUDActions<YieldPredictionModel> {...props} />,
-    'AnimalActivity': (props) => <ActivityDynamicCRUDActions<AnimalActivityModel> {...props} />,
-    'AnimalLactatingActivity': (props) => <ActivityDynamicCRUDActions<AnimalLactatingActivityModel> {...props} />,
-    'CropPlantingActivity': (props) => <ActivityDynamicCRUDActions<CropPlantingActivityModel> {...props} />,
-    'CropHarvestActivity': (props) => <ActivityDynamicCRUDActions<CropHarvestActivityModel> {...props} />,
-    'StartCultivationActivity': (props) => <ActivityDynamicCRUDActions<StartCultivationActivityModel> {...props} />,
-    'EndCultivationActivity': (props) => <ActivityDynamicCRUDActions<EndCultivationActivityModel> {...props} />,
+    AddRawMaterialOperation: (props) => <ActivityDynamicCRUDActions<AddRawMaterialOperationModel> {...props} />,
+    CompostOperation: (props) => <ActivityDynamicCRUDActions<CompostOperationModel> {...props} />,
+    CompostTurningOperation: (props) => <ActivityDynamicCRUDActions<CompostTurningOperationModel> {...props} />,
+    CropGrowthStageObservation: (props) => <ActivityDynamicCRUDActions<CropGrowthStageObservationModel> {...props} />,
+    CropProtectionOperation: (props) => <ActivityDynamicCRUDActions<CropProtectionOperationModel> {...props} />,
+    CropStressIndicatorObservation: (props) => (
+        <ActivityDynamicCRUDActions<CropStressIndicatorObservationModel> {...props} />
+    ),
+    DiseaseDetection: (props) => <ActivityDynamicCRUDActions<DiseaseDetectionModel> {...props} />,
+    FertilizationOperation: (props) => <ActivityDynamicCRUDActions<FertilizationOperationModel> {...props} />,
+    FarmCalendarActivity: (props) => <ActivityDynamicCRUDActions<GenericActivityModel> {...props} />,
+    Alert: (props) => <ActivityDynamicCRUDActions<GenericAlertModel> {...props} />,
+    Observation: (props) => <ActivityDynamicCRUDActions<GenericObservationModel> {...props} />,
+    IrrigationOperation: (props) => <ActivityDynamicCRUDActions<IrrigationOperationModel> {...props} />,
+    SprayingRecommendation: (props) => <ActivityDynamicCRUDActions<SprayingRecommendationModel> {...props} />,
+    VigorEstimation: (props) => <ActivityDynamicCRUDActions<VigorEstimationModel> {...props} />,
+    YieldPrediction: (props) => <ActivityDynamicCRUDActions<YieldPredictionModel> {...props} />,
+    AnimalActivity: (props) => <ActivityDynamicCRUDActions<AnimalActivityModel> {...props} />,
+    AnimalLactatingActivity: (props) => <ActivityDynamicCRUDActions<AnimalLactatingActivityModel> {...props} />,
+    CropPlantingActivity: (props) => <ActivityDynamicCRUDActions<CropPlantingActivityModel> {...props} />,
+    CropHarvestActivity: (props) => <ActivityDynamicCRUDActions<CropHarvestActivityModel> {...props} />,
+    StartCultivationActivity: (props) => <ActivityDynamicCRUDActions<StartCultivationActivityModel> {...props} />,
+    EndCultivationActivity: (props) => <ActivityDynamicCRUDActions<EndCultivationActivityModel> {...props} />,
 };
 
 interface LocationState {
@@ -71,31 +73,44 @@ const EditCalendarActivityPage = () => {
 
     const state = location.state as LocationState;
     const [api, setApi] = useState<string | undefined>(state?.api);
-    const [activityTypes, setActivityTypes] = useState<FarmCalendarActivityTypeModel[] | undefined>(state?.activityTypes);
+    const [activityTypes, setActivityTypes] = useState<FarmCalendarActivityTypeModel[] | undefined>(
+        state?.activityTypes,
+    );
 
     // Opened from a link or after a reload, the page state is empty: look up the
     // activity's type to find where it is stored (this used to fail with "API path not specified").
-    const { fetchData: fetchGeneric, response: genericResponse, error: genericError } = useFetch<{ activityType?: { "@id": string } }>(
+    const {
+        fetchData: fetchGeneric,
+        response: genericResponse,
+        error: genericError,
+    } = useFetch<{ activityType?: { '@id': string } }>(
         `proxy/farmcalendar/api/v1/FarmCalendarActivities/${id}/?format=json`,
-        { method: 'GET' }
+        { method: 'GET' },
     );
-    const { fetchData: fetchTypes, response: typesResponse, error: typesError } = useFetch<FarmCalendarActivityTypeModel[]>(
-        'proxy/farmcalendar/api/v1/FarmCalendarActivityTypes/?format=json',
-        { method: 'GET' }
-    );
+    const {
+        fetchData: fetchTypes,
+        response: typesResponse,
+        error: typesError,
+    } = useFetch<FarmCalendarActivityTypeModel[]>('proxy/farmcalendar/api/v1/FarmCalendarActivityTypes/?format=json', {
+        method: 'GET',
+    });
 
     const { fetchData, loading, response, error } = useFetch<any>(
         api ? `proxy/farmcalendar${api}${id}/?format=json` : '',
-        { method: 'GET' }
+        { method: 'GET' },
     );
-    const { fetchData: patchFetchData, loading: editLoading, response: editResponse, error: editError } = useFetch<any>(
-        api ? `proxy/farmcalendar${api}${id}/?format=json` : '',
-        { method: 'PUT' }
-    );
-    const { fetchData: deleteFetchData, loading: deleteLoading, response: deleteResponse, error: deleteError } = useFetch<any>(
-        api ? `proxy/farmcalendar${api}${id}/?format=json` : '',
-        { method: 'DELETE' }
-    );
+    const {
+        fetchData: patchFetchData,
+        loading: editLoading,
+        response: editResponse,
+        error: editError,
+    } = useFetch<any>(api ? `proxy/farmcalendar${api}${id}/?format=json` : '', { method: 'PUT' });
+    const {
+        fetchData: deleteFetchData,
+        loading: deleteLoading,
+        response: deleteResponse,
+        error: deleteError,
+    } = useFetch<any>(api ? `proxy/farmcalendar${api}${id}/?format=json` : '', { method: 'DELETE' });
 
     const { showSnackbar } = useSnackbar();
     const isMutating = editLoading || deleteLoading;
@@ -145,11 +160,11 @@ const EditCalendarActivityPage = () => {
     useEffect(() => {
         if (editResponse) {
             showSnackbar('success', 'Activity saved.');
-            navigate("/farm-calendar");
+            navigate('/farm-calendar');
         }
         if (deleteResponse) {
             showSnackbar('success', 'Activity deleted.');
-            navigate("/farm-calendar");
+            navigate('/farm-calendar');
         }
     }, [editResponse, deleteResponse]);
 
@@ -191,19 +206,16 @@ const EditCalendarActivityPage = () => {
     return (
         <>
             <Box display={'flex'} flexDirection={'column'} gap={2}>
-                <Typography variant={'h4'} >{pageTitle}</Typography>
+                <Typography variant={'h4'}>{pageTitle}</Typography>
 
                 {loading && <Skeleton variant="rectangular" height={400} />}
 
                 {!loading && activityData && renderForm()}
 
-                {error && !loading && (
-                    <Typography color="error">Could not load activity details.</Typography>
-                )}
+                {error && !loading && <Typography color="error">Could not load activity details.</Typography>}
             </Box>
-
         </>
-    )
-}
+    );
+};
 
 export default EditCalendarActivityPage;

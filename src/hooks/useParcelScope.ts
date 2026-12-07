@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { useSession } from "@contexts/SessionContext";
+import { useState } from 'react';
+import { useSession } from '@contexts/SessionContext';
 
 export type ParcelScope = 'parcel' | 'all';
 
@@ -7,10 +7,10 @@ export type ParcelScope = 'parcel' | 'all';
 const useParcelScope = () => {
     const { session } = useSession();
     const parcel = session?.farm_parcel;
-    const parcelId = parcel?.["@id"]?.split(':').pop() ?? '';
+    const parcelId = parcel?.['@id']?.split(':').pop() ?? '';
     const [scope, setScope] = useState<ParcelScope>('parcel');
     return {
-        scope: parcelId ? scope : 'all' as ParcelScope,
+        scope: parcelId ? scope : ('all' as ParcelScope),
         setScope,
         parcelId,
         parcelName: parcel?.identifier ?? '',

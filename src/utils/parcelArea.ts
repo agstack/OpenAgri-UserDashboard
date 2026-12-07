@@ -66,7 +66,8 @@ export const formatArea = (squareMetres: number, unit: AreaUnit): string => {
     const value = squareMetres / per;
     const digits = unit === 'm2' ? 0 : value < 100 ? 2 : 1;
     // A tiny area keeps two significant digits instead of showing as "0 ha".
-    const options = value > 0 && value < 10 ** -digits ? { maximumSignificantDigits: 2 } : { maximumFractionDigits: digits };
+    const options =
+        value > 0 && value < 10 ** -digits ? { maximumSignificantDigits: 2 } : { maximumFractionDigits: digits };
     return `${value.toLocaleString('en-GB', options)} ${label}`;
 };
 

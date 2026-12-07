@@ -1,9 +1,9 @@
-import useFetch from "@hooks/useFetch";
-import { EndCultivationActivityModel, StartCultivationActivityModel } from "@models/FarmCalendarActivities";
-import { Button, Card, CardContent, Stack, Typography } from "@mui/material";
-import dayjs from "dayjs";
-import { useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import useFetch from '@hooks/useFetch';
+import { EndCultivationActivityModel, StartCultivationActivityModel } from '@models/FarmCalendarActivities';
+import { Button, Card, CardContent, Stack, Typography } from '@mui/material';
+import dayjs from 'dayjs';
+import { useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 
 /** Farm Calendar's built-in Start and End of cultivation types: the same IDs on every installation. */
 export const START_OF_CULTIVATION_TYPE = '00000000-0000-0000-0000-000000000017';
@@ -29,13 +29,21 @@ interface CropCultivationProps {
 /** When this crop's cultivation started and ended, from Farm Calendar's Start/End of cultivation records. */
 const CropCultivation = ({ cropId, parcelId, canAdd }: CropCultivationProps) => {
     const navigate = useNavigate();
-    const { fetchData: fetchStarts, response: starts, error: startsError } = useFetch<CultivationRecord[]>(
+    const {
+        fetchData: fetchStarts,
+        response: starts,
+        error: startsError,
+    } = useFetch<CultivationRecord[]>(
         `proxy/farmcalendar/api/v1/StartCultivationActivities/?format=json&crop=${cropId}`,
-        { method: 'GET' }
+        { method: 'GET' },
     );
-    const { fetchData: fetchEnds, response: ends, error: endsError } = useFetch<CultivationRecord[]>(
+    const {
+        fetchData: fetchEnds,
+        response: ends,
+        error: endsError,
+    } = useFetch<CultivationRecord[]>(
         `proxy/farmcalendar/api/v1/EndCultivationActivities/?format=json&crop=${cropId}`,
-        { method: 'GET' }
+        { method: 'GET' },
     );
 
     useEffect(() => {
@@ -50,7 +58,10 @@ const CropCultivation = ({ cropId, parcelId, canAdd }: CropCultivationProps) => 
     const start = latest(starts);
     const lastEnd = latest(ends);
     // An end dated before the latest start belongs to an earlier season.
-    const end = lastEnd && start && dayjs(lastEnd.hasStartDatetime).isBefore(dayjs(start.hasStartDatetime)) ? undefined : lastEnd;
+    const end =
+        lastEnd && start && dayjs(lastEnd.hasStartDatetime).isBefore(dayjs(start.hasStartDatetime))
+            ? undefined
+            : lastEnd;
     const season = start?.cultivationSeason ? ` (season ${start.cultivationSeason})` : '';
 
     let summary = 'No start of cultivation recorded for this crop yet.';
@@ -64,15 +75,21 @@ const CropCultivation = ({ cropId, parcelId, canAdd }: CropCultivationProps) => 
     return (
         <Card>
             <CardContent>
-                <Typography variant="h6" component="h2">Cultivation</Typography>
+                <Typography variant="h6" component="h2">
+                    Cultivation
+                </Typography>
                 <Typography sx={{ mt: 0.5 }}>{summary}</Typography>
                 {canAdd && (
                     <Stack direction="row" spacing={1} sx={{ mt: 1.5 }}>
                         {(!start || end) && (
-                            <Button variant="outlined" onClick={() => log(START_OF_CULTIVATION_TYPE)}>Log start of cultivation</Button>
+                            <Button variant="outlined" onClick={() => log(START_OF_CULTIVATION_TYPE)}>
+                                Log start of cultivation
+                            </Button>
                         )}
                         {start && !end && (
-                            <Button variant="outlined" onClick={() => log(END_OF_CULTIVATION_TYPE)}>Log end of cultivation</Button>
+                            <Button variant="outlined" onClick={() => log(END_OF_CULTIVATION_TYPE)}>
+                                Log end of cultivation
+                            </Button>
                         )}
                     </Stack>
                 )}

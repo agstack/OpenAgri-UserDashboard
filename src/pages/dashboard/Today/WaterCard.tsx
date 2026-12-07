@@ -1,11 +1,11 @@
-import { useEffect, useMemo } from "react";
-import { Stack, Typography } from "@mui/material";
+import { useEffect, useMemo } from 'react';
+import { Stack, Typography } from '@mui/material';
 import WaterDropIcon from '@mui/icons-material/WaterDrop';
-import dayjs from "dayjs";
-import useFetch from "@hooks/useFetch";
-import { EToCalculation } from "@models/EToCalculation";
-import LoadError from "@components/shared/LoadError/LoadError";
-import TodayCard from "./TodayCard";
+import dayjs from 'dayjs';
+import useFetch from '@hooks/useFetch';
+import { EToCalculation } from '@models/EToCalculation';
+import LoadError from '@components/shared/LoadError/LoadError';
+import TodayCard from './TodayCard';
 
 const DAYS = 7;
 
@@ -21,7 +21,9 @@ const WaterCard = ({ parcelId }: { parcelId: string }) => {
         { method: 'GET' },
     );
 
-    useEffect(() => { fetchData(); }, [parcelId]);
+    useEffect(() => {
+        fetchData();
+    }, [parcelId]);
 
     const { total, days } = useMemo(() => {
         const values = (response?.calculations ?? []).map((c) => Number(c.value)).filter((v) => Number.isFinite(v));
@@ -29,7 +31,13 @@ const WaterCard = ({ parcelId }: { parcelId: string }) => {
     }, [response]);
 
     return (
-        <TodayCard icon={<WaterDropIcon />} title="Water use" to="/eto-calculator" linkLabel="Crop water need" loading={loading}>
+        <TodayCard
+            icon={<WaterDropIcon />}
+            title="Water use"
+            to="/eto-calculator"
+            linkLabel="Crop water need"
+            loading={loading}
+        >
             {error && <LoadError what="the water use figures" error={error} onRetry={() => fetchData()} />}
             {!error && response && days === 0 && (
                 <Typography color="text.secondary">No water use figures are available for this parcel yet.</Typography>
@@ -40,7 +48,9 @@ const WaterCard = ({ parcelId }: { parcelId: string }) => {
                         {total.toFixed(0)} mm
                     </Typography>
                     <Typography>
-                        Reference evapotranspiration (ETo) over the last {days === 1 ? 'day' : `${days} days`} ({from.format('D MMM')}–{to.format('D MMM')}): the water a standard grass surface would lose. A crop's own use can differ.
+                        Reference evapotranspiration (ETo) over the last {days === 1 ? 'day' : `${days} days`} (
+                        {from.format('D MMM')}–{to.format('D MMM')}): the water a standard grass surface would lose. A
+                        crop's own use can differ.
                     </Typography>
                     <Typography variant="body2" color="text.secondary">
                         About {(total / days).toFixed(1)} mm a day. Check rain and soil moisture before irrigating.

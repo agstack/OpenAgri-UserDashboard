@@ -1,6 +1,6 @@
 import { satelliteAllowed } from '@utils/satelliteConsent';
-import { mapboxToken } from "@utils/mapBackground";
-import { parseWKTPolygonRings } from "@utils/wktPolygon";
+import { mapboxToken } from '@utils/mapBackground';
+import { parseWKTPolygonRings } from '@utils/wktPolygon';
 
 /**
  * A small satellite picture of a parcel with its boundary drawn on it, from Mapbox's Static Images
@@ -48,18 +48,26 @@ const thin = (ring: [number, number][]): [number, number][] => {
  * The picture's address for a boundary, `size` pixels square; undefined without a boundary or a Mapbox token,
  * and until the person has chosen satellite pictures (see satelliteConsent).
  */
-export const satelliteThumbnailUrl = (wkt: string | null | undefined, size: number, allowed: boolean = satelliteAllowed()): string | undefined => {
+export const satelliteThumbnailUrl = (
+    wkt: string | null | undefined,
+    size: number,
+    allowed: boolean = satelliteAllowed(),
+): string | undefined => {
     const token = mapboxToken();
     if (!token || !wkt || !allowed) return undefined;
     const rings = parseWKTPolygonRings(wkt).slice(0, MAX_RINGS);
     if (!rings.length) return undefined;
-    const overlays = rings.flatMap((ring) => {
-        const line = encodeURIComponent(encodePolyline(thin(ring)));
-        return [`path-4+000000-0.55(${line})`, `path-2+ffe14d-1+ffe14d-0.15(${line})`];
-    }).join(',');
+    const overlays = rings
+        .flatMap((ring) => {
+            const line = encodeURIComponent(encodePolyline(thin(ring)));
+            return [`path-4+000000-0.55(${line})`, `path-2+ffe14d-1+ffe14d-0.15(${line})`];
+        })
+        .join(',');
     const px = Math.max(32, Math.min(640, Math.round(size)));
-    return `https://api.mapbox.com/styles/v1/mapbox/satellite-v9/static/${overlays}/auto/${px}x${px}@2x`
-        + `?padding=${Math.round(px * 0.14)}&attribution=false&logo=false&access_token=${encodeURIComponent(token)}`;
+    return (
+        `https://api.mapbox.com/styles/v1/mapbox/satellite-v9/static/${overlays}/auto/${px}x${px}@2x` +
+        `?padding=${Math.round(px * 0.14)}&attribution=false&logo=false&access_token=${encodeURIComponent(token)}`
+    );
 };
 
 /** Credit for the pictures, shown once wherever they appear (Mapbox's terms ask for it). */

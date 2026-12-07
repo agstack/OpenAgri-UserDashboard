@@ -1,4 +1,4 @@
-import { catalogueCrop } from "@data/cropCatalogue";
+import { catalogueCrop } from '@data/cropCatalogue';
 
 /**
  * Which of the pest and disease service's risk models apply to a parcel's crops.
@@ -15,7 +15,18 @@ const SAME_CROP: string[][] = [
     ['avocado', 'persea americana'],
     ['banana', 'musa'],
     ['cherry', 'sweet cherry', 'sour cherry', 'prunus avium', 'prunus cerasus'],
-    ['citrus', 'orange', 'lemon', 'mandarin', 'clementine', 'grapefruit', 'lime', 'citrus sinensis', 'citrus limon', 'citrus reticulata'],
+    [
+        'citrus',
+        'orange',
+        'lemon',
+        'mandarin',
+        'clementine',
+        'grapefruit',
+        'lime',
+        'citrus sinensis',
+        'citrus limon',
+        'citrus reticulata',
+    ],
     ['cocoa', 'cacao', 'theobroma cacao'],
     ['coffee', 'coffea arabica', 'coffea canephora'],
     ['guava', 'psidium guajava'],
@@ -71,12 +82,18 @@ export const cropKey = (name: string | null | undefined): string => {
 };
 
 /** Keys for a Farm Calendar crop: its name, its species name and the catalogue's scientific name. */
-export const farmCropKeys = (crop: { name?: string | null; cropSpecies?: { name?: string | null } | null }): Set<string> => {
+export const farmCropKeys = (crop: {
+    name?: string | null;
+    cropSpecies?: { name?: string | null } | null;
+}): Set<string> => {
     const names = [crop.name, crop.cropSpecies?.name];
     const keys = new Set(names.map(cropKey).filter(Boolean));
     // The scientific name only helps when the common names said nothing the synonyms know.
     if (![...keys].some((key) => KNOWN.has(key))) {
-        names.map((n) => (n ? catalogueCrop(n)?.scientific : undefined)).map(cropKey).filter(Boolean)
+        names
+            .map((n) => (n ? catalogueCrop(n)?.scientific : undefined))
+            .map(cropKey)
+            .filter(Boolean)
             .forEach((key) => keys.add(key));
     }
     return keys;

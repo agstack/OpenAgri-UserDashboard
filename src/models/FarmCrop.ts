@@ -2,10 +2,10 @@ export interface FarmCropModel {
     '@id': string;
     '@type': string;
     cropSpecies: {
-        "@id": string;
-        "@type": string;
-        "name": string;
-        "variety": string;
+        '@id': string;
+        '@type': string;
+        name: string;
+        variety: string;
     };
     status: number;
     invalidatedAtTime: string | null;
@@ -14,8 +14,8 @@ export interface FarmCropModel {
     name: string;
     description: string | null;
     hasAgriParcel: {
-        "@id": string;
-        "@type": string;
+        '@id': string;
+        '@type': string;
     };
     growth_stage: string | null;
     kc_init: string | null;

@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useRef } from "react";
-import useFetch from "@hooks/useFetch";
-import { FarmCropModel } from "@models/FarmCrop";
-import { catalogueCrop, normaliseCropName } from "@data/cropCatalogue";
-import { capitalise } from "@utils/text";
-import { CropFormValues } from "./AddFarmCrop/AddFarmCrop.types";
+import { useEffect, useMemo, useRef } from 'react';
+import useFetch from '@hooks/useFetch';
+import { FarmCropModel } from '@models/FarmCrop';
+import { catalogueCrop, normaliseCropName } from '@data/cropCatalogue';
+import { capitalise } from '@utils/text';
+import { CropFormValues } from './AddFarmCrop/AddFarmCrop.types';
 
 export type KcTriple = [string, string, string];
 
@@ -20,13 +20,21 @@ export interface YourCrop {
     varieties: string[];
 }
 
-export const kcText = (kc: [number, number, number]): KcTriple => [kc[0].toFixed(2), kc[1].toFixed(2), kc[2].toFixed(2)];
+export const kcText = (kc: [number, number, number]): KcTriple => [
+    kc[0].toFixed(2),
+    kc[1].toFixed(2),
+    kc[2].toFixed(2),
+];
 export const sameKc = (a: string[], b: string[]) => a.every((v, i) => Number(v) === Number(b[i]));
 
 /** The farm's own crops by name: the latest one's coefficients and every variety used. */
 export const useYourCrops = (): YourCrop[] => {
-    const { fetchData, response } = useFetch<FarmCropModel[]>('proxy/farmcalendar/api/v1/FarmCrops/?format=json', { method: 'GET' });
-    useEffect(() => { fetchData(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    const { fetchData, response } = useFetch<FarmCropModel[]>('proxy/farmcalendar/api/v1/FarmCrops/?format=json', {
+        method: 'GET',
+    });
+    useEffect(() => {
+        fetchData();
+    }, []); // eslint-disable-line react-hooks/exhaustive-deps
     return useMemo(() => {
         const byName = new Map<string, YourCrop & { modified: string }>();
         for (const c of Array.isArray(response) ? response : []) {
@@ -35,7 +43,8 @@ export const useYourCrops = (): YourCrop[] => {
             const key = normaliseCropName(name);
             const entry = byName.get(key) ?? { name, varieties: [], modified: '' };
             const variety = c.cropSpecies?.variety?.trim();
-            if (variety && !entry.varieties.some((v) => normaliseCropName(v) === normaliseCropName(variety))) entry.varieties.push(variety);
+            if (variety && !entry.varieties.some((v) => normaliseCropName(v) === normaliseCropName(variety)))
+                entry.varieties.push(variety);
             const kc: string[] = [c.kc_init ?? '', c.kc_mid ?? '', c.kc_end ?? ''];
             if ((c.dateModified ?? '') >= entry.modified && kc.every((v) => v !== '' && !Number.isNaN(Number(v)))) {
                 entry.kc = kc as KcTriple;
@@ -68,16 +77,17 @@ export const useCropKc = (update: FormUpdate, yourCrops: YourCrop[]) => {
         filled.current = kc;
         return { ...values, kc_init: kc?.[0] ?? '', kc_mid: kc?.[1] ?? '', kc_end: kc?.[2] ?? '' };
     };
-    const setName = (name: string) => update((prev) => {
-        const next = { ...prev, name };
-        const current = [prev.kc_init, prev.kc_mid, prev.kc_end];
-        const empty = current.every((v) => !v.trim());
-        const ours = !empty && !!filled.current && sameKc(current, filled.current);
-        const kc = knownKc(name, yourCrops);
-        if (kc && (empty || ours)) return withKc(next, kc);
-        if (!kc && ours) return withKc(next, undefined);
-        return next;
-    });
+    const setName = (name: string) =>
+        update((prev) => {
+            const next = { ...prev, name };
+            const current = [prev.kc_init, prev.kc_mid, prev.kc_end];
+            const empty = current.every((v) => !v.trim());
+            const ours = !empty && !!filled.current && sameKc(current, filled.current);
+            const kc = knownKc(name, yourCrops);
+            if (kc && (empty || ours)) return withKc(next, kc);
+            if (!kc && ours) return withKc(next, undefined);
+            return next;
+        });
     const takeValues = (kc: KcTriple) => update((prev) => withKc(prev, kc));
     return { setName, takeValues };
 };

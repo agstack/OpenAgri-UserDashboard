@@ -1,16 +1,16 @@
-import { useEffect, useMemo, useState } from "react";
-import { Box, Card, CardContent, Skeleton, Stack, Typography } from "@mui/material";
-import dayjs, { Dayjs } from "dayjs";
-import ContentGuard from "@components/shared/ContentGuard/ContentGuard";
-import LoadError from "@components/shared/LoadError/LoadError";
-import StatusChip, { StatusLevel } from "@components/shared/StatusChip/StatusChip";
-import { useSession } from "@contexts/SessionContext";
-import useFetch from "@hooks/useFetch";
-import { AgriculturalMachine } from "@models/AgriculturalMachine";
-import { UAVFlightForecastModel, UAVStatus } from "@models/UAVFlightForecast";
-import { DRONE_TYPE, UNSPECIFIED_TYPE } from "@utils/machineTypes";
-import { forecastLocalTime, windMsToKmh } from "@utils/weatherFormat";
-import { byDay, goodWindows, windowText } from "@utils/forecastSlots";
+import { useEffect, useMemo, useState } from 'react';
+import { Box, Card, CardContent, Skeleton, Stack, Typography } from '@mui/material';
+import dayjs, { Dayjs } from 'dayjs';
+import ContentGuard from '@components/shared/ContentGuard/ContentGuard';
+import LoadError from '@components/shared/LoadError/LoadError';
+import StatusChip, { StatusLevel } from '@components/shared/StatusChip/StatusChip';
+import { useSession } from '@contexts/SessionContext';
+import useFetch from '@hooks/useFetch';
+import { AgriculturalMachine } from '@models/AgriculturalMachine';
+import { UAVFlightForecastModel, UAVStatus } from '@models/UAVFlightForecast';
+import { DRONE_TYPE, UNSPECIFIED_TYPE } from '@utils/machineTypes';
+import { forecastLocalTime, windMsToKmh } from '@utils/weatherFormat';
+import { byDay, goodWindows, windowText } from '@utils/forecastSlots';
 
 interface FlightStep {
     time: Dayjs;
@@ -20,8 +20,8 @@ interface FlightStep {
 }
 
 const VERDICT: Record<UAVStatus, { level: StatusLevel; label: string }> = {
-    'OK': { level: 'good', label: 'Good to fly' },
-    'MARGINAL': { level: 'caution', label: 'Marginal' },
+    OK: { level: 'good', label: 'Good to fly' },
+    MARGINAL: { level: 'caution', label: 'Marginal' },
     'NOT OK': { level: 'bad', label: "Don't fly" },
 };
 
@@ -31,7 +31,9 @@ const weatherLine = (w?: FlightStep['weather']) => {
     const parts = [
         Number.isFinite(Number(w.temp)) ? `${Math.round(Number(w.temp))}°C` : undefined,
         `wind ${windMsToKmh(w.wind)} km/h`,
-        Number.isFinite(Number(w.precipitation)) ? `chance of rain ${Math.round(Number(w.precipitation) * 100)}%` : undefined,
+        Number.isFinite(Number(w.precipitation))
+            ? `chance of rain ${Math.round(Number(w.precipitation) * 100)}%`
+            : undefined,
         Number(w.rain) >= 0.05 ? `rain ${Number(w.rain).toFixed(1)} mm/h` : undefined,
     ].filter(Boolean);
     return parts.join(' · ');
@@ -41,7 +43,9 @@ const DayCard = ({ day, steps, models }: { day: string; steps: FlightStep[]; mod
     <Card>
         <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
             <div>
-                <Typography variant="h6" component="h2">{dayjs(day).format('dddd D MMMM')}</Typography>
+                <Typography variant="h6" component="h2">
+                    {dayjs(day).format('dddd D MMMM')}
+                </Typography>
                 {models.map((model) => {
                     const windows = goodWindows(steps, (s) => s.status[model] === 'OK');
                     return (
@@ -59,18 +63,38 @@ const DayCard = ({ day, steps, models }: { day: string; steps: FlightStep[]; mod
             </div>
             <Stack divider={<Box sx={{ borderTop: 1, borderColor: 'divider' }} />}>
                 {steps.map((step) => (
-                    <Box key={step.time.valueOf()} sx={{ display: 'grid', gridTemplateColumns: { xs: '3.25rem minmax(0, 1fr)', sm: '4rem minmax(0, 1fr) auto' }, columnGap: 1.5, rowGap: 0.75, alignItems: 'center', py: 1 }}>
+                    <Box
+                        key={step.time.valueOf()}
+                        sx={{
+                            display: 'grid',
+                            gridTemplateColumns: { xs: '3.25rem minmax(0, 1fr)', sm: '4rem minmax(0, 1fr) auto' },
+                            columnGap: 1.5,
+                            rowGap: 0.75,
+                            alignItems: 'center',
+                            py: 1,
+                        }}
+                    >
                         <Typography sx={{ fontVariantNumeric: 'tabular-nums' }}>{step.time.format('HH:mm')}</Typography>
-                        <Typography variant="body2" color="text.secondary">{weatherLine(step.weather)}</Typography>
-                        <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap" sx={{ gridColumn: { xs: '2', sm: 'auto' } }}>
-                            {models.filter((m) => step.status[m]).map((model) => (
-                                <StatusChip
-                                    key={model}
-                                    size="small"
-                                    level={VERDICT[step.status[model]]?.level ?? 'info'}
-                                    label={`${models.length > 1 ? `${model}: ` : ''}${VERDICT[step.status[model]]?.label ?? step.status[model]}`}
-                                />
-                            ))}
+                        <Typography variant="body2" color="text.secondary">
+                            {weatherLine(step.weather)}
+                        </Typography>
+                        <Stack
+                            direction="row"
+                            spacing={1}
+                            useFlexGap
+                            flexWrap="wrap"
+                            sx={{ gridColumn: { xs: '2', sm: 'auto' } }}
+                        >
+                            {models
+                                .filter((m) => step.status[m])
+                                .map((model) => (
+                                    <StatusChip
+                                        key={model}
+                                        size="small"
+                                        level={VERDICT[step.status[model]]?.level ?? 'info'}
+                                        label={`${models.length > 1 ? `${model}: ` : ''}${VERDICT[step.status[model]]?.label ?? step.status[model]}`}
+                                    />
+                                ))}
                         </Stack>
                     </Box>
                 ))}
@@ -90,16 +114,25 @@ const UAVFlightsForecast = () => {
     const { session } = useSession();
     const [farmModels, setFarmModels] = useState<string[]>([]);
 
-    const { fetchData: fetchForecast, loading: forecastLoading, response: forecastResponse, error: forecastError } = useFetch<UAVFlightForecastModel[]>(
+    const {
+        fetchData: fetchForecast,
+        loading: forecastLoading,
+        response: forecastResponse,
+        error: forecastError,
+    } = useFetch<UAVFlightForecastModel[]>(
         // No uavmodels filter: older Weather services reject the whole request (404) if any named model
         // is not a drone they know. We ask for every known drone and keep this parcel's own below.
         `proxy/weather_data/api/data/flight-forecast5/?lat=${session?.farm_parcel?.location.lat}&lon=${session?.farm_parcel?.location.long}`,
-        { method: 'GET' }
+        { method: 'GET' },
     );
-    const { fetchData: fetchMachines, loading: machinesLoading, response: machinesResponse, error: machinesError } = useFetch<AgriculturalMachine[]>(
-        'proxy/farmcalendar/api/v1/AgriculturalMachines/?format=json',
-        { method: 'GET' }
-    );
+    const {
+        fetchData: fetchMachines,
+        loading: machinesLoading,
+        response: machinesResponse,
+        error: machinesError,
+    } = useFetch<AgriculturalMachine[]>('proxy/farmcalendar/api/v1/AgriculturalMachines/?format=json', {
+        method: 'GET',
+    });
 
     useEffect(() => {
         if (session?.farm_parcel) fetchMachines();
@@ -107,12 +140,15 @@ const UAVFlightsForecast = () => {
 
     useEffect(() => {
         if (Array.isArray(machinesResponse)) {
-            const parcelId = idOf(session?.farm_parcel?.["@id"]);
+            const parcelId = idOf(session?.farm_parcel?.['@id']);
             // Machines marked as something other than a drone are left out. Those without a type
             // (saved before Farm Calendar had types) still count, so existing drones keep their forecast.
             // Only this parcel's machines count, plus machines not tied to any parcel.
-            const drones = machinesResponse.filter((m) => (!m.machine_type || m.machine_type === DRONE_TYPE || m.machine_type === UNSPECIFIED_TYPE)
-                && (!m.hasAgriParcel?.["@id"] || idOf(m.hasAgriParcel["@id"]) === parcelId));
+            const drones = machinesResponse.filter(
+                (m) =>
+                    (!m.machine_type || m.machine_type === DRONE_TYPE || m.machine_type === UNSPECIFIED_TYPE) &&
+                    (!m.hasAgriParcel?.['@id'] || idOf(m.hasAgriParcel['@id']) === parcelId),
+            );
             setFarmModels([...new Set(drones.map((m) => m.model).filter(Boolean))].sort((a, b) => a.localeCompare(b)));
         }
     }, [machinesResponse, session?.farm_parcel]);
@@ -127,7 +163,11 @@ const UAVFlightsForecast = () => {
         const steps = new Map<string, FlightStep>();
         for (const item of Array.isArray(forecastResponse) ? forecastResponse : []) {
             if (!own.has(normaliseModel(item.uav_model))) continue;
-            const step = steps.get(item.timestamp) ?? { time: forecastLocalTime(item.timestamp), status: {}, weather: item.weather_params };
+            const step = steps.get(item.timestamp) ?? {
+                time: forecastLocalTime(item.timestamp),
+                status: {},
+                weather: item.weather_params,
+            };
             step.status[item.uav_model] = item.status;
             steps.set(item.timestamp, step);
         }
@@ -147,20 +187,35 @@ const UAVFlightsForecast = () => {
         <ContentGuard condition={session?.farm_parcel}>
             {loading && <Skeleton variant="rectangular" height={240} />}
             {!loading && error && (
-                <LoadError what={machinesError ? 'the machinery list' : 'the drone flight forecast'} error={error} onRetry={() => fetchMachines()} />
+                <LoadError
+                    what={machinesError ? 'the machinery list' : 'the drone flight forecast'}
+                    error={error}
+                    onRetry={() => fetchMachines()}
+                />
             )}
             {!loading && !error && noMachines && (
-                <Typography color="text.secondary">No machines are registered, so there are no drone flight forecasts. Add your drone under My farm › Machinery.</Typography>
+                <Typography color="text.secondary">
+                    No machines are registered, so there are no drone flight forecasts. Add your drone under My farm ›
+                    Machinery.
+                </Typography>
             )}
             {!loading && !error && noDrones && (
-                <Typography color="text.secondary">There is no drone on this parcel. To see flight forecasts, add the drone under My farm › Machinery with this parcel and the type Drone.</Typography>
+                <Typography color="text.secondary">
+                    There is no drone on this parcel. To see flight forecasts, add the drone under My farm › Machinery
+                    with this parcel and the type Drone.
+                </Typography>
             )}
             {!loading && !error && forecastResponse && models.length === 0 && !noMachines && !noDrones && (
-                <Typography color="text.secondary">The flight forecast doesn't know this parcel's {farmModels.length > 1 ? 'machines' : 'machine'} ({farmModels.join(', ')}) as a drone model, so there is nothing to show.</Typography>
+                <Typography color="text.secondary">
+                    The flight forecast doesn't know this parcel's {farmModels.length > 1 ? 'machines' : 'machine'} (
+                    {farmModels.join(', ')}) as a drone model, so there is nothing to show.
+                </Typography>
             )}
             {!loading && !error && models.length > 0 && (
                 <Stack spacing={2}>
-                    {days.map(([day, steps]) => <DayCard key={day} day={day} steps={steps} models={models} />)}
+                    {days.map(([day, steps]) => (
+                        <DayCard key={day} day={day} steps={steps} models={models} />
+                    ))}
                 </Stack>
             )}
         </ContentGuard>

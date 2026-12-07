@@ -1,5 +1,5 @@
-import { FarmParcelModel } from "@models/FarmParcel";
-import { createContext, useContext } from "react";
+import { FarmParcelModel } from '@models/FarmParcel';
+import { createContext, useContext } from 'react';
 
 export type ServiceActions = 'add' | 'delete' | 'edit' | 'view';
 export interface Session {
@@ -20,7 +20,7 @@ export interface Session {
     services?: {
         code: string;
         actions: ServiceActions[];
-    }[]
+    }[];
 }
 
 interface SessionContextType {
@@ -30,7 +30,7 @@ interface SessionContextType {
 
 const SessionContext = createContext<SessionContextType>({
     session: null,
-    setSession: () => { },
+    setSession: () => {},
 });
 
 export default SessionContext;

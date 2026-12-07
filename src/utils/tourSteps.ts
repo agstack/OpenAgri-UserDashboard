@@ -22,13 +22,17 @@ export interface TourStep {
 /** What each part of the menu is for, keyed by its title in the menu. */
 const ABOUT: Record<string, string> = {
     Today: "Your home page: today's weather, spraying conditions, risks and planned work for the chosen parcel, at a glance.",
-    Calendar: 'Plan and record the work on your parcels, such as spraying, fertilising, irrigation and harvest, and note what you see in the field.',
-    'My farm': 'Your farms and parcels, with their boundaries on the map, and the crops, livestock, machinery, fertilisers and pesticides on them.',
+    Calendar:
+        'Plan and record the work on your parcels, such as spraying, fertilising, irrigation and harvest, and note what you see in the field.',
+    'My farm':
+        'Your farms and parcels, with their boundaries on the map, and the crops, livestock, machinery, fertilisers and pesticides on them.',
     Weather: 'The forecast for your parcel, the best hours to spray, and when drones can fly.',
     Irrigation: 'How much water your crops need, and what your soil moisture readings show.',
     'Crop protection': 'The risk of diseases and pests on your parcel, and how far pests have developed.',
-    Reports: 'Reports to download and print, such as your field notebook and records of irrigation, compost and livestock.',
-    Settings: "One-off setup, such as your own activity types, soil types, pests and risk models. Most days you won't need it.",
+    Reports:
+        'Reports to download and print, such as your field notebook and records of irrigation, compost and livestock.',
+    Settings:
+        "One-off setup, such as your own activity types, soil types, pests and risk models. Most days you won't need it.",
 };
 
 /** The same, in a few words, for the parts that share one step. */
@@ -78,25 +82,42 @@ export const buildTourSteps = ({ session, compact }: TourContext): TourStep[] =>
     const main = menu.filter((title) => tabs.includes(title));
     const rest = menu.filter((title) => !tabs.includes(title));
 
-    const one = (title: string, target: () => HTMLElement[], placement: TourPlacement): TourStep =>
-        ({ id: `menu:${title}`, title, body: ABOUT[title] ?? '', target, placement });
+    const one = (title: string, target: () => HTMLElement[], placement: TourPlacement): TourStep => ({
+        id: `menu:${title}`,
+        title,
+        body: ABOUT[title] ?? '',
+        target,
+        placement,
+    });
 
     const menuSteps: TourStep[] = compact
-        ? tabs.map((label) => label !== 'More'
-            ? one(label, shown(`[data-tour="tab:${label}"]`), 'top')
-            : {
-                id: 'menu:More',
-                title: 'More',
-                body: rest.length ? `Everything else, as one list:\n${shortList(rest)}` : 'The whole menu, as one list.',
-                target: shown('[data-tour="tab:More"]'),
-                placement: 'top',
-            })
+        ? tabs.map((label) =>
+              label !== 'More'
+                  ? one(label, shown(`[data-tour="tab:${label}"]`), 'top')
+                  : {
+                        id: 'menu:More',
+                        title: 'More',
+                        body: rest.length
+                            ? `Everything else, as one list:\n${shortList(rest)}`
+                            : 'The whole menu, as one list.',
+                        target: shown('[data-tour="tab:More"]'),
+                        placement: 'top',
+                    },
+          )
         : [
-            ...main.map((title) => one(title, sidebarItems([title]), 'right')),
-            ...(rest.length > 1
-                ? [{ id: 'menu:rest', title: 'More tools', body: shortList(rest), target: sidebarItems(rest), placement: 'right' as const }]
-                : rest.map((title) => one(title, sidebarItems([title]), 'right'))),
-        ];
+              ...main.map((title) => one(title, sidebarItems([title]), 'right')),
+              ...(rest.length > 1
+                  ? [
+                        {
+                            id: 'menu:rest',
+                            title: 'More tools',
+                            body: shortList(rest),
+                            target: sidebarItems(rest),
+                            placement: 'right' as const,
+                        },
+                    ]
+                  : rest.map((title) => one(title, sidebarItems([title]), 'right'))),
+          ];
 
     const offlineButton = shown('[data-tour="offline"]');
     const hasOfflineButton = offlineButton().length > 0;

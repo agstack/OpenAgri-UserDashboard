@@ -1,7 +1,7 @@
-import { FarmAnimalModel } from "@models/FarmAnimalModel";
-import { maxLengthProblem, problemsOf, requiredProblem } from "@utils/formValidation";
-import dayjs, { Dayjs } from "dayjs";
-import { useParcelDetailsOptional } from "../../FarmLocations/parcelFields";
+import { FarmAnimalModel } from '@models/FarmAnimalModel';
+import { maxLengthProblem, problemsOf, requiredProblem } from '@utils/formValidation';
+import dayjs, { Dayjs } from 'dayjs';
+import { useParcelDetailsOptional } from '../../FarmLocations/parcelFields';
 
 export interface AddFarmAnimalProps {
     onAction?: () => void;
@@ -60,7 +60,11 @@ const KEEP_ONCE_SAVED = "Can't be removed once saved, only changed.";
  * `clearable` says the Farm Calendar in use allows clearing).
  */
 export const farmAnimalProblems = (
-    v: AnimalTextValues, birthdate: Dayjs | null, parcel: string, saved?: AnimalTextValues, clearable = false,
+    v: AnimalTextValues,
+    birthdate: Dayjs | null,
+    parcel: string,
+    saved?: AnimalTextValues,
+    clearable = false,
 ) => {
     const cleared = (k: 'nationalID' | 'animalGroupName') =>
         !clearable && saved?.[k].trim() && !v[k].trim() ? KEEP_ONCE_SAVED : undefined;
@@ -75,9 +79,13 @@ export const farmAnimalProblems = (
         species: maxLengthProblem(v.species, 255),
         breed: maxLengthProblem(v.breed, 255),
         animalGroupName: maxLengthProblem(v.animalGroupName, 255) ?? cleared('animalGroupName'),
-        birthdate: !birthdate ? undefined
-            : !birthdate.isValid() ? 'Enter a valid date and time.'
-                : birthdate.isAfter(dayjs()) ? "Can't be in the future." : undefined,
+        birthdate: !birthdate
+            ? undefined
+            : !birthdate.isValid()
+              ? 'Enter a valid date and time.'
+              : birthdate.isAfter(dayjs())
+                ? "Can't be in the future."
+                : undefined,
     });
     return { missing, invalid, ok: !Object.keys(missing).length && !Object.keys(invalid).length };
 };
@@ -104,7 +112,8 @@ export const farmAnimalBody = (
     };
     if (v.nationalID.trim()) body.nationalID = v.nationalID.trim();
     else if (clearEmpty) body.nationalID = null;
-    if (v.animalGroupName.trim()) body.isMemberOfAnimalGroup = { '@type': 'AnimalGroup', hasName: v.animalGroupName.trim() };
+    if (v.animalGroupName.trim())
+        body.isMemberOfAnimalGroup = { '@type': 'AnimalGroup', hasName: v.animalGroupName.trim() };
     else if (clearEmpty) body.isMemberOfAnimalGroup = null;
     return body;
 };

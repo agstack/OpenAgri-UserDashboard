@@ -1,5 +1,5 @@
 export interface GDDModel {
-    models: Model[]
+    models: Model[];
 }
 
 interface Model {

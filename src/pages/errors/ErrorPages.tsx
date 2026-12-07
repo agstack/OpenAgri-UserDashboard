@@ -1,5 +1,5 @@
-import { Box, Button, Stack, Typography } from "@mui/material";
-import { isRouteErrorResponse, useNavigate, useRouteError } from "react-router";
+import { Box, Button, Stack, Typography } from '@mui/material';
+import { isRouteErrorResponse, useNavigate, useRouteError } from 'react-router';
 
 interface MessageProps {
     title: string;
@@ -13,11 +13,19 @@ const ErrorMessage = ({ title, text, detail, showReload }: MessageProps) => {
     return (
         <Box sx={{ maxWidth: 560, mx: 'auto', py: 8, px: 2 }}>
             <Stack spacing={2}>
-                <Typography variant="h4" component="h1">{title}</Typography>
+                <Typography variant="h4" component="h1">
+                    {title}
+                </Typography>
                 <Typography color="text.secondary">{text}</Typography>
                 <Stack direction="row" spacing={2} flexWrap="wrap" useFlexGap>
-                    <Button variant="contained" onClick={() => navigate('/')}>Go to the home page</Button>
-                    {showReload && <Button variant="outlined" onClick={() => window.location.reload()}>Reload the page</Button>}
+                    <Button variant="contained" onClick={() => navigate('/')}>
+                        Go to the home page
+                    </Button>
+                    {showReload && (
+                        <Button variant="outlined" onClick={() => window.location.reload()}>
+                            Reload the page
+                        </Button>
+                    )}
                 </Stack>
                 {detail && (
                     <Typography variant="caption" color="text.secondary" sx={{ wordBreak: 'break-word' }}>
@@ -55,7 +63,9 @@ export const RouteErrorPage = () => {
 
     const detail = isRouteErrorResponse(error)
         ? `${error.status} ${error.statusText}`
-        : error instanceof Error ? error.message : undefined;
+        : error instanceof Error
+          ? error.message
+          : undefined;
 
     return (
         <ErrorMessage

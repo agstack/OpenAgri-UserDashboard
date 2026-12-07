@@ -100,7 +100,7 @@ export const throttledMessage = (serverMessage: string | undefined, waitSeconds?
 export const messageForFailure = (status: number, serverMessage: string | undefined, response?: Response): string =>
     status === 429
         ? throttledMessage(serverMessage, retryAfterSeconds(response, serverMessage))
-        : serverMessage ?? messageForStatus(status);
+        : (serverMessage ?? messageForStatus(status));
 
 /**
  * Why the session could not be renewed although it was not refused: GateKeeper (the sign-in service)

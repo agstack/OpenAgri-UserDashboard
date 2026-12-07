@@ -1,16 +1,27 @@
-import { Box, Button, Card, CardContent, IconButton, TextField, Typography, Stack, Divider, useTheme } from "@mui/material";
+import {
+    Box,
+    Button,
+    Card,
+    CardContent,
+    IconButton,
+    TextField,
+    Typography,
+    Stack,
+    Divider,
+    useTheme,
+} from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import SaveIcon from '@mui/icons-material/Save';
 import DeleteIcon from '@mui/icons-material/Delete';
 import RemoveCircleOutlineIcon from '@mui/icons-material/RemoveCircleOutline';
-import { useState, useEffect } from "react";
-import { PestCRUDActionsProps } from "./PestCRUDActions.types";
-import { PestModel } from "@models/Pest";
-import useFetch from "@hooks/useFetch";
-import useSnackbar from "@hooks/useSnackbar";
-import useDialog from "@hooks/useDialog";
-import GenericDialog from "@components/shared/GenericDialog/GenericDialog";
-import { failureMessage, numberProblem, problemsOf, requiredProblem } from "@utils/formValidation";
+import { useState, useEffect } from 'react';
+import { PestCRUDActionsProps } from './PestCRUDActions.types';
+import { PestModel } from '@models/Pest';
+import useFetch from '@hooks/useFetch';
+import useSnackbar from '@hooks/useSnackbar';
+import useDialog from '@hooks/useDialog';
+import GenericDialog from '@components/shared/GenericDialog/GenericDialog';
+import { failureMessage, numberProblem, problemsOf, requiredProblem } from '@utils/formValidation';
 
 /** EPPO codes are 5 or 6 capital letters or digits, e.g. VENTIN for apple scab. */
 const EPPO_CODE = /^[A-Z0-9]{5,6}$/;
@@ -33,16 +44,26 @@ const pestProblems = (form: PestModel, showRequired: boolean, savedEppo = '') =>
         name: required(form.name ?? ''),
         description: required(form.description ?? ''),
         // The service checks a changed code only, so a pest saved earlier with another code can still be edited.
-        eppo_code: required(eppo) ?? (eppo && eppo !== savedEppo && !EPPO_CODE.test(eppo) ? 'Use the 5- or 6-character EPPO code, e.g. VENTIN.' : undefined),
+        eppo_code:
+            required(eppo) ??
+            (eppo && eppo !== savedEppo && !EPPO_CODE.test(eppo)
+                ? 'Use the 5- or 6-character EPPO code, e.g. VENTIN.'
+                : undefined),
         base_gdd: required(asText(form.base_gdd)) ?? numberProblem(asText(form.base_gdd), BASE_TEMP_RULES),
     });
-    const points = form.gdd_points.map(p => problemsOf<GddField>({
-        start: required(asText(p.start)) ?? numberProblem(asText(p.start), GDD_RULES),
-        end: required(asText(p.end)) ?? numberProblem(asText(p.end), GDD_RULES)
-            ?? (!Number.isNaN(p.start) && !Number.isNaN(p.end) && p.end <= p.start ? 'Must be more than the start.' : undefined),
-        descriptor: required(p.descriptor ?? ''),
-    }));
-    const any = Object.keys(fields).length > 0 || points.some(p => Object.keys(p).length > 0);
+    const points = form.gdd_points.map((p) =>
+        problemsOf<GddField>({
+            start: required(asText(p.start)) ?? numberProblem(asText(p.start), GDD_RULES),
+            end:
+                required(asText(p.end)) ??
+                numberProblem(asText(p.end), GDD_RULES) ??
+                (!Number.isNaN(p.start) && !Number.isNaN(p.end) && p.end <= p.start
+                    ? 'Must be more than the start.'
+                    : undefined),
+            descriptor: required(p.descriptor ?? ''),
+        }),
+    );
+    const any = Object.keys(fields).length > 0 || points.some((p) => Object.keys(p).length > 0);
     return { fields, points, any };
 };
 
@@ -52,7 +73,7 @@ const toPayload = (form: PestModel): PestModel => ({
     name: (form.name ?? '').trim(),
     description: (form.description ?? '').trim(),
     eppo_code: (form.eppo_code ?? '').trim(),
-    gdd_points: form.gdd_points.map(p => ({ ...p, descriptor: (p.descriptor ?? '').trim() })),
+    gdd_points: form.gdd_points.map((p) => ({ ...p, descriptor: (p.descriptor ?? '').trim() })),
 });
 
 const createEmptyPest = () => ({
@@ -66,9 +87,9 @@ const createEmptyPest = () => ({
             id: 0,
             start: NaN,
             end: NaN,
-            descriptor: ''
-        }
-    ]
+            descriptor: '',
+        },
+    ],
 });
 
 const PestCRUDActions: React.FC<PestCRUDActionsProps> = ({ pest, onAction, canEdit, canDelete }) => {
@@ -105,23 +126,26 @@ const PestCRUDActions: React.FC<PestCRUDActionsProps> = ({ pest, onAction, canEd
 
     const { showSnackbar } = useSnackbar();
 
-    const { fetchData, response, error, loading } = useFetch<PestModel>(
-        `proxy/pdm/api/v1/disease/`,
-        { method: 'POST' }
-    );
+    const { fetchData, response, error, loading } = useFetch<PestModel>(`proxy/pdm/api/v1/disease/`, {
+        method: 'POST',
+    });
 
-    const { fetchData: patchFetchData, response: patchResponse, error: patchError, loading: patchLoading } = useFetch<unknown>(
-        `proxy/pdm/api/v1/disease/${pest?.id}/`,
-        { method: 'PATCH' }
-    );
+    const {
+        fetchData: patchFetchData,
+        response: patchResponse,
+        error: patchError,
+        loading: patchLoading,
+    } = useFetch<unknown>(`proxy/pdm/api/v1/disease/${pest?.id}/`, { method: 'PATCH' });
 
-    const { fetchData: deleteFetchData, response: deleteResponse, error: deleteError, loading: deleteLoading } = useFetch<unknown>(
-        `proxy/pdm/api/v1/disease/${pest?.id}/`,
-        {
-            method: 'DELETE',
-            body: formData
-        }
-    );
+    const {
+        fetchData: deleteFetchData,
+        response: deleteResponse,
+        error: deleteError,
+        loading: deleteLoading,
+    } = useFetch<unknown>(`proxy/pdm/api/v1/disease/${pest?.id}/`, {
+        method: 'DELETE',
+        body: formData,
+    });
 
     useEffect(() => {
         if (response) {
@@ -129,14 +153,14 @@ const PestCRUDActions: React.FC<PestCRUDActionsProps> = ({ pest, onAction, canEd
             setFormData(createEmptyPest());
             setShowErrors(false);
             onAction?.();
-            showSnackbar('success', "Pest added.");
+            showSnackbar('success', 'Pest added.');
         }
     }, [response]);
 
     useEffect(() => {
         if (patchResponse) {
             onAction?.();
-            showSnackbar('success', "Pest saved.");
+            showSnackbar('success', 'Pest saved.');
         }
     }, [patchResponse]);
 
@@ -151,7 +175,7 @@ const PestCRUDActions: React.FC<PestCRUDActionsProps> = ({ pest, onAction, canEd
     useEffect(() => {
         if (deleteResponse) {
             onAction?.();
-            showSnackbar('success', "Pest deleted.");
+            showSnackbar('success', 'Pest deleted.');
         }
     }, [deleteResponse]);
 
@@ -170,7 +194,7 @@ const PestCRUDActions: React.FC<PestCRUDActionsProps> = ({ pest, onAction, canEd
         const isNumericField = name === 'base_gdd';
         // EPPO codes are written in capitals.
         const finalValue = isNumericField ? parseFloat(value) : name === 'eppo_code' ? value.toUpperCase() : value;
-        setFormData(prev => prev ? { ...prev, [name]: finalValue } : undefined);
+        setFormData((prev) => (prev ? { ...prev, [name]: finalValue } : undefined));
     };
 
     const handleGddPointChange = (index: number, e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -181,7 +205,7 @@ const PestCRUDActions: React.FC<PestCRUDActionsProps> = ({ pest, onAction, canEd
         const finalValue = isNumericField ? parseFloat(value) : value;
 
         const updatedGddPoints = formData.gdd_points.map((point, i) =>
-            i === index ? { ...point, [name]: finalValue } : point
+            i === index ? { ...point, [name]: finalValue } : point,
         );
 
         if (name === 'end' && index < updatedGddPoints.length - 1) {
@@ -226,13 +250,63 @@ const PestCRUDActions: React.FC<PestCRUDActionsProps> = ({ pest, onAction, canEd
 
     return (
         <>
-            <Box component="form" noValidate autoComplete="off" sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 1 }}>
-                <Stack direction={'column'} spacing={2} >
-                    <TextField slotProps={{ input: { readOnly: !canEdit } }} fullWidth margin="normal" label="Pest name" name="name" value={formData.name ?? ''} onChange={handleChange} required error={!!problems.fields.name} helperText={problems.fields.name} />
-                    <TextField slotProps={{ input: { readOnly: !canEdit } }} fullWidth margin="normal" label="Pest description" name="description" value={formData.description ?? ''} onChange={handleChange} required error={!!problems.fields.description} helperText={problems.fields.description} />
+            <Box
+                component="form"
+                noValidate
+                autoComplete="off"
+                sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 1 }}
+            >
+                <Stack direction={'column'} spacing={2}>
+                    <TextField
+                        slotProps={{ input: { readOnly: !canEdit } }}
+                        fullWidth
+                        margin="normal"
+                        label="Pest name"
+                        name="name"
+                        value={formData.name ?? ''}
+                        onChange={handleChange}
+                        required
+                        error={!!problems.fields.name}
+                        helperText={problems.fields.name}
+                    />
+                    <TextField
+                        slotProps={{ input: { readOnly: !canEdit } }}
+                        fullWidth
+                        margin="normal"
+                        label="Pest description"
+                        name="description"
+                        value={formData.description ?? ''}
+                        onChange={handleChange}
+                        required
+                        error={!!problems.fields.description}
+                        helperText={problems.fields.description}
+                    />
                     <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems="flex-start">
-                        <TextField slotProps={{ input: { readOnly: !canEdit } }} fullWidth margin="normal" label="EPPO code" name="eppo_code" value={formData.eppo_code ?? ''} onChange={handleChange} required error={!!problems.fields.eppo_code} helperText={problems.fields.eppo_code} />
-                        <TextField slotProps={{ input: { readOnly: !canEdit } }} fullWidth margin="normal" label="Base temperature (°C)" name="base_gdd" type="number" value={isNaN(formData.base_gdd) ? '' : formData.base_gdd} onChange={handleChange} required error={!!problems.fields.base_gdd} helperText={problems.fields.base_gdd} />
+                        <TextField
+                            slotProps={{ input: { readOnly: !canEdit } }}
+                            fullWidth
+                            margin="normal"
+                            label="EPPO code"
+                            name="eppo_code"
+                            value={formData.eppo_code ?? ''}
+                            onChange={handleChange}
+                            required
+                            error={!!problems.fields.eppo_code}
+                            helperText={problems.fields.eppo_code}
+                        />
+                        <TextField
+                            slotProps={{ input: { readOnly: !canEdit } }}
+                            fullWidth
+                            margin="normal"
+                            label="Base temperature (°C)"
+                            name="base_gdd"
+                            type="number"
+                            value={isNaN(formData.base_gdd) ? '' : formData.base_gdd}
+                            onChange={handleChange}
+                            required
+                            error={!!problems.fields.base_gdd}
+                            helperText={problems.fields.base_gdd}
+                        />
                     </Stack>
                 </Stack>
 
@@ -248,27 +322,74 @@ const PestCRUDActions: React.FC<PestCRUDActionsProps> = ({ pest, onAction, canEd
                             <CardContent>
                                 <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems="flex-start">
                                     <Box sx={{ display: 'flex', gap: 2 }}>
-                                        <TextField slotProps={{ input: { readOnly: !canEdit } }} label="From (degree days)" name="start" type="number" value={isNaN(gddp.start) ? '' : gddp.start} onChange={(e) => handleGddPointChange(index, e)} disabled={index > 0 || formData.gdd_points.length > 1} required error={!!pointProblems.start} helperText={pointProblems.start} />
-                                        <TextField slotProps={{ input: { readOnly: !canEdit } }} label="To (degree days)" name="end" type="number" value={isNaN(gddp.end) ? '' : gddp.end} onChange={(e) => handleGddPointChange(index, e)} disabled={!isLastPoint} required error={!!pointProblems.end} helperText={pointProblems.end} />
+                                        <TextField
+                                            slotProps={{ input: { readOnly: !canEdit } }}
+                                            label="From (degree days)"
+                                            name="start"
+                                            type="number"
+                                            value={isNaN(gddp.start) ? '' : gddp.start}
+                                            onChange={(e) => handleGddPointChange(index, e)}
+                                            disabled={index > 0 || formData.gdd_points.length > 1}
+                                            required
+                                            error={!!pointProblems.start}
+                                            helperText={pointProblems.start}
+                                        />
+                                        <TextField
+                                            slotProps={{ input: { readOnly: !canEdit } }}
+                                            label="To (degree days)"
+                                            name="end"
+                                            type="number"
+                                            value={isNaN(gddp.end) ? '' : gddp.end}
+                                            onChange={(e) => handleGddPointChange(index, e)}
+                                            disabled={!isLastPoint}
+                                            required
+                                            error={!!pointProblems.end}
+                                            helperText={pointProblems.end}
+                                        />
                                     </Box>
                                     <Stack direction="row" spacing={1} alignItems="flex-start" sx={{ width: '100%' }}>
-                                        <TextField slotProps={{ input: { readOnly: !canEdit } }} fullWidth label="Descriptor" name="descriptor" value={gddp.descriptor ?? ''} onChange={(e) => handleGddPointChange(index, e)} sx={{ flexGrow: 1 }} required error={!!pointProblems.descriptor} helperText={pointProblems.descriptor} />
-                                        {shouldShowRemoveButton && (<IconButton sx={{ mt: 1 }} disabled={!canEdit} aria-label="remove" onClick={handleRemoveGddPoint}><RemoveCircleOutlineIcon /></IconButton>)}
+                                        <TextField
+                                            slotProps={{ input: { readOnly: !canEdit } }}
+                                            fullWidth
+                                            label="Descriptor"
+                                            name="descriptor"
+                                            value={gddp.descriptor ?? ''}
+                                            onChange={(e) => handleGddPointChange(index, e)}
+                                            sx={{ flexGrow: 1 }}
+                                            required
+                                            error={!!pointProblems.descriptor}
+                                            helperText={pointProblems.descriptor}
+                                        />
+                                        {shouldShowRemoveButton && (
+                                            <IconButton
+                                                sx={{ mt: 1 }}
+                                                disabled={!canEdit}
+                                                aria-label="remove"
+                                                onClick={handleRemoveGddPoint}
+                                            >
+                                                <RemoveCircleOutlineIcon />
+                                            </IconButton>
+                                        )}
                                     </Stack>
                                 </Stack>
                             </CardContent>
                         </Card>
                     );
                 })}
-                {canEdit &&
+                {canEdit && (
                     <Box sx={{ display: 'flex', justifyContent: 'center', mt: 2 }}>
-                        <Button variant="outlined" startIcon={<AddIcon />} onClick={handleAddGddPoint} disabled={isAddDisabled}>
+                        <Button
+                            variant="outlined"
+                            startIcon={<AddIcon />}
+                            onClick={handleAddGddPoint}
+                            disabled={isAddDisabled}
+                        >
                             Add GDD Point
                         </Button>
                     </Box>
-                }
+                )}
                 <Divider />
-                {pest &&
+                {pest && (
                     <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 2 }}>
                         <Button
                             variant="contained"
@@ -281,7 +402,7 @@ const PestCRUDActions: React.FC<PestCRUDActionsProps> = ({ pest, onAction, canEd
                                 showDialog({
                                     title: `Are you sure you want to delete this pest?`,
                                     variant: 'yes-no',
-                                    children: <></>
+                                    children: <></>,
                                 });
                             }}
                         >
@@ -299,8 +420,8 @@ const PestCRUDActions: React.FC<PestCRUDActionsProps> = ({ pest, onAction, canEd
                             Save Changes
                         </Button>
                     </Box>
-                }
-                {!pest &&
+                )}
+                {!pest && (
                     <Box sx={{ mt: 4, display: 'flex', justifyContent: 'flex-start' }}>
                         <Button
                             variant="contained"
@@ -313,7 +434,7 @@ const PestCRUDActions: React.FC<PestCRUDActionsProps> = ({ pest, onAction, canEd
                             Add pest
                         </Button>
                     </Box>
-                }
+                )}
             </Box>
             <GenericDialog {...dialogProps} onClose={handleCloseDialog} onYes={handleDelete} />
         </>

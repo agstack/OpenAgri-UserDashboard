@@ -2,7 +2,18 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Box, Button, MenuItem, Select, Stack, TextField, Typography } from '@mui/material';
 
 import {
-    AREA_UNITS, AreaUnit, areaMismatch, boundaryAreaM2, formatArea, inUnitText, sameArea, squareMetresText, toSquareMetres, AREA_UNIT_KEY, savedAreaUnit } from '@utils/parcelArea';
+    AREA_UNITS,
+    AreaUnit,
+    areaMismatch,
+    boundaryAreaM2,
+    formatArea,
+    inUnitText,
+    sameArea,
+    squareMetresText,
+    toSquareMetres,
+    AREA_UNIT_KEY,
+    savedAreaUnit,
+} from '@utils/parcelArea';
 
 interface ParcelAreaFieldProps {
     /** The area in square metres, as text: what Farm Calendar stores. */
@@ -29,7 +40,15 @@ const savedUnit = (): AreaUnit => savedAreaUnit('m2');
  * types a figure of their own (for example the official one); then a "Use this" link offers the
  * boundary's area instead. A saved area that already matches the boundary keeps following it.
  */
-const ParcelAreaField = ({ value, onChange, boundaryWkt, readOnly = false, required, error, helperText }: ParcelAreaFieldProps) => {
+const ParcelAreaField = ({
+    value,
+    onChange,
+    boundaryWkt,
+    readOnly = false,
+    required,
+    error,
+    helperText,
+}: ParcelAreaFieldProps) => {
     const [unit, setUnit] = useState<AreaUnit>(savedUnit);
     const [text, setText] = useState('');
     // null: not decided yet; false: follows the boundary; true: the farmer's own figure.
@@ -55,7 +74,9 @@ const ParcelAreaField = ({ value, onChange, boundaryWkt, readOnly = false, requi
         if (squareMetres === null) return;
         setText((shown) => {
             const shownSquareMetres = toSquareMetres(shown, unit);
-            return shownSquareMetres !== null && Math.abs(shownSquareMetres - squareMetres) < 0.01 ? shown : inUnitText(squareMetres, unit);
+            return shownSquareMetres !== null && Math.abs(shownSquareMetres - squareMetres) < 0.01
+                ? shown
+                : inUnitText(squareMetres, unit);
         });
     }, [value, unit]);
 
@@ -116,8 +137,12 @@ const ParcelAreaField = ({ value, onChange, boundaryWkt, readOnly = false, requi
 
     const following = ownFigure === false && measured !== null;
     const other = current === null ? null : unit === 'm2' ? formatArea(current, 'ha') : formatArea(current, 'm2');
-    const hint = helperText ?? ([other && `= ${other}`, following && 'Calculated from the boundary; type to use your own figure.']
-        .filter(Boolean).join(' · ') || undefined);
+    const hint =
+        helperText ??
+        ([other && `= ${other}`, following && 'Calculated from the boundary; type to use your own figure.']
+            .filter(Boolean)
+            .join(' · ') ||
+            undefined);
     const offerBoundary = measured !== null && !following && (current === null || !sameArea(current, measured));
     // A big difference gets a warning instead of the quiet line: one of the two is probably wrong.
     const mismatch = following ? null : areaMismatch(current, measured);
@@ -150,7 +175,9 @@ const ParcelAreaField = ({ value, onChange, boundaryWkt, readOnly = false, requi
                                 sx={{ minWidth: 72, fontWeight: 600 }}
                             >
                                 {(Object.keys(AREA_UNITS) as AreaUnit[]).map((key) => (
-                                    <MenuItem key={key} value={key}>{AREA_UNITS[key].label}</MenuItem>
+                                    <MenuItem key={key} value={key}>
+                                        {AREA_UNITS[key].label}
+                                    </MenuItem>
                                 ))}
                             </Select>
                         ),
@@ -161,25 +188,37 @@ const ParcelAreaField = ({ value, onChange, boundaryWkt, readOnly = false, requi
                 <Alert
                     severity="warning"
                     sx={{ mt: 1 }}
-                    action={readOnly ? undefined : (
-                        <Stack spacing={0.5} alignItems="flex-end">
-                            {mismatch.kind === 'unit' && (
-                                <Button color="inherit" size="small" sx={{ whiteSpace: 'nowrap' }} onClick={() => applyUnit(mismatch.squareMetres)}>
-                                    Use {current.toLocaleString('en-GB')} {AREA_UNITS[mismatch.unit].label}
+                    action={
+                        readOnly ? undefined : (
+                            <Stack spacing={0.5} alignItems="flex-end">
+                                {mismatch.kind === 'unit' && (
+                                    <Button
+                                        color="inherit"
+                                        size="small"
+                                        sx={{ whiteSpace: 'nowrap' }}
+                                        onClick={() => applyUnit(mismatch.squareMetres)}
+                                    >
+                                        Use {current.toLocaleString('en-GB')} {AREA_UNITS[mismatch.unit].label}
+                                    </Button>
+                                )}
+                                <Button
+                                    color="inherit"
+                                    size="small"
+                                    sx={{ whiteSpace: 'nowrap' }}
+                                    onClick={applyBoundary}
+                                >
+                                    Use the boundary&apos;s area
                                 </Button>
-                            )}
-                            <Button color="inherit" size="small" sx={{ whiteSpace: 'nowrap' }} onClick={applyBoundary}>
-                                Use the boundary&apos;s area
-                            </Button>
-                        </Stack>
-                    )}
+                            </Stack>
+                        )
+                    }
                 >
                     {mismatch.kind === 'unit'
-                        ? `It looks like ${current.toLocaleString('en-GB')} was meant in ${UNIT_NAMES[mismatch.unit]}: `
-                            + `${current.toLocaleString('en-GB')} ${AREA_UNITS[mismatch.unit].label} is ${formatArea(mismatch.squareMetres, 'm2')}, `
-                            + `close to what the boundary measures: ${shownIn(measured)}. Areas are stored in square metres.`
-                        : `This area is very different from what the boundary measures: ${shownIn(measured)}. `
-                            + 'One of them is probably wrong. Check the boundary on the map, or the figure.'}
+                        ? `It looks like ${current.toLocaleString('en-GB')} was meant in ${UNIT_NAMES[mismatch.unit]}: ` +
+                          `${current.toLocaleString('en-GB')} ${AREA_UNITS[mismatch.unit].label} is ${formatArea(mismatch.squareMetres, 'm2')}, ` +
+                          `close to what the boundary measures: ${shownIn(measured)}. Areas are stored in square metres.`
+                        : `This area is very different from what the boundary measures: ${shownIn(measured)}. ` +
+                          'One of them is probably wrong. Check the boundary on the map, or the figure.'}
                 </Alert>
             )}
             {offerBoundary && !mismatch && (
@@ -188,7 +227,11 @@ const ParcelAreaField = ({ value, onChange, boundaryWkt, readOnly = false, requi
                         The boundary measures {formatArea(measured, unit)}
                         {unit === 'm2' ? ` (${formatArea(measured, 'ha')})` : ` (${formatArea(measured, 'm2')})`}.
                     </Typography>
-                    {!readOnly && <Button size="small" onClick={applyBoundary}>Use this</Button>}
+                    {!readOnly && (
+                        <Button size="small" onClick={applyBoundary}>
+                            Use this
+                        </Button>
+                    )}
                 </Stack>
             )}
         </Box>

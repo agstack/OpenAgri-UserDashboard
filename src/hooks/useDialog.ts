@@ -1,5 +1,5 @@
-import { GenericDialogProps } from "@components/shared/GenericDialog/GenericDialog.types";
-import { useState } from "react";
+import { GenericDialogProps } from '@components/shared/GenericDialog/GenericDialog.types';
+import { useState } from 'react';
 
 type ShowDialogParams = Omit<GenericDialogProps, 'open' | 'onClose'>;
 interface DialogState extends ShowDialogParams {

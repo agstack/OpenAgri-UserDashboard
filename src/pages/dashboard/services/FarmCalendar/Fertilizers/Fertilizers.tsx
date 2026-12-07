@@ -1,6 +1,6 @@
-import { FertilizerModel } from "@models/Fertilizer";
-import CatalogueListPage from "@pages/dashboard/services/FarmCalendar/Catalogue/CatalogueListPage";
-import AddFertilizer from "./AddFertilizer/AddFertilizer";
+import { FertilizerModel } from '@models/Fertilizer';
+import CatalogueListPage from '@pages/dashboard/services/FarmCalendar/Catalogue/CatalogueListPage';
+import AddFertilizer from './AddFertilizer/AddFertilizer';
 
 const FertilizersPage = () => (
     <CatalogueListPage<FertilizerModel>

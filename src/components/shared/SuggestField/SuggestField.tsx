@@ -1,4 +1,4 @@
-import { Autocomplete, Box, TextField, Typography } from "@mui/material";
+import { Autocomplete, Box, TextField, Typography } from '@mui/material';
 
 export interface Suggestion {
     label: string;
@@ -49,7 +49,17 @@ const rankSuggestions = (suggestions: Suggestion[], text: string): Suggestion[] 
 };
 
 /** A free-text field with suggestions: grouped while browsing, ranked while typing; anything can be typed. */
-const SuggestField = ({ label, name, value, onChange, suggestions, required, error, helperText, canEdit = true }: SuggestFieldProps) => {
+const SuggestField = ({
+    label,
+    name,
+    value,
+    onChange,
+    suggestions,
+    required,
+    error,
+    helperText,
+    canEdit = true,
+}: SuggestFieldProps) => {
     const searching = value.trim() !== '';
     const grouped = suggestions.some((s) => s.group);
     return (
@@ -63,24 +73,41 @@ const SuggestField = ({ label, name, value, onChange, suggestions, required, err
             options={suggestions}
             groupBy={grouped && !searching ? (s) => s.group ?? '' : undefined}
             getOptionLabel={(s) => (typeof s === 'string' ? s : s.label)}
-            filterOptions={(options, state) => (state.inputValue.trim() ? rankSuggestions(options, state.inputValue) : options)}
+            filterOptions={(options, state) =>
+                state.inputValue.trim() ? rankSuggestions(options, state.inputValue) : options
+            }
             inputValue={value}
-            onInputChange={(_, text, reason) => { if (reason === 'input' || reason === 'clear') onChange(text); }}
+            onInputChange={(_, text, reason) => {
+                if (reason === 'input' || reason === 'clear') onChange(text);
+            }}
             value={value || null}
-            onChange={(_, picked) => onChange(picked === null ? '' : typeof picked === 'string' ? picked : picked.label)}
+            onChange={(_, picked) =>
+                onChange(picked === null ? '' : typeof picked === 'string' ? picked : picked.label)
+            }
             renderOption={({ key, ...props }, s) => {
                 const second = [searching ? s.group : '', s.detail].filter(Boolean).join(' — ');
                 return (
                     <li key={key} {...props}>
                         <Box>
                             <Typography>{s.label}</Typography>
-                            {second && <Typography variant="body2" color="text.secondary">{second}</Typography>}
+                            {second && (
+                                <Typography variant="body2" color="text.secondary">
+                                    {second}
+                                </Typography>
+                            )}
                         </Box>
                     </li>
                 );
             }}
             renderInput={(params) => (
-                <TextField {...params} label={label} name={name} required={required} error={error} helperText={helperText} />
+                <TextField
+                    {...params}
+                    label={label}
+                    name={name}
+                    required={required}
+                    error={error}
+                    helperText={helperText}
+                />
             )}
         />
     );

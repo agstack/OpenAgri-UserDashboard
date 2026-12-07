@@ -1,4 +1,18 @@
-import { Badge, Box, Button, Divider, IconButton, List, ListItem, ListItemIcon, ListItemText, Paper, Popover, Tooltip, Typography } from "@mui/material";
+import {
+    Badge,
+    Box,
+    Button,
+    Divider,
+    IconButton,
+    List,
+    ListItem,
+    ListItemIcon,
+    ListItemText,
+    Paper,
+    Popover,
+    Tooltip,
+    Typography,
+} from '@mui/material';
 import NotificationsNoneIcon from '@mui/icons-material/NotificationsNone';
 import NotificationsIcon from '@mui/icons-material/Notifications';
 import ErrorOutlineIcon from '@mui/icons-material/ErrorOutline';
@@ -7,10 +21,18 @@ import CloudOffIcon from '@mui/icons-material/CloudOff';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import TipsAndUpdatesOutlinedIcon from '@mui/icons-material/TipsAndUpdatesOutlined';
 import CloseIcon from '@mui/icons-material/Close';
-import { ReactNode, useEffect, useState } from "react";
-import { useSession } from "@contexts/SessionContext";
-import { dismissNotice, markAllRead, Notice, NoticeKind, publishSetupHint, useNotices, watchConnection } from "@utils/notices";
-import { mapboxToken } from "@utils/mapBackground";
+import { ReactNode, useEffect, useState } from 'react';
+import { useSession } from '@contexts/SessionContext';
+import {
+    dismissNotice,
+    markAllRead,
+    Notice,
+    NoticeKind,
+    publishSetupHint,
+    useNotices,
+    watchConnection,
+} from '@utils/notices';
+import { mapboxToken } from '@utils/mapBackground';
 
 const ICONS: Record<NoticeKind, ReactNode> = {
     problem: <ErrorOutlineIcon color="error" fontSize="small" />,
@@ -40,9 +62,12 @@ const NoticesButton = () => {
     useEffect(() => {
         if (!isAdmin) return;
         if (!mapboxToken()) {
-            publishSetupHint('mapbox', 'Satellite pictures are off',
-                'No Mapbox token is set, so parcel maps show the street map only. Good to have, not needed: set MAPBOX_TOKEN '
-                + '(a free public token from mapbox.com) and people can switch to satellite pictures of their parcels.');
+            publishSetupHint(
+                'mapbox',
+                'Satellite pictures are off',
+                'No Mapbox token is set, so parcel maps show the street map only. Good to have, not needed: set MAPBOX_TOKEN ' +
+                    '(a free public token from mapbox.com) and people can switch to satellite pictures of their parcels.',
+            );
         }
     }, [isAdmin]);
 
@@ -57,7 +82,12 @@ const NoticesButton = () => {
             key={notice.id}
             alignItems="flex-start"
             secondaryAction={
-                <IconButton size="small" edge="end" aria-label={`Dismiss: ${notice.title}`} onClick={() => dismissNotice(notice.id)}>
+                <IconButton
+                    size="small"
+                    edge="end"
+                    aria-label={`Dismiss: ${notice.title}`}
+                    onClick={() => dismissNotice(notice.id)}
+                >
                     <CloseIcon fontSize="small" />
                 </IconButton>
             }
@@ -68,15 +98,28 @@ const NoticesButton = () => {
                 secondaryTypographyProps={{ component: 'div' }}
                 secondary={
                     <>
-                        {notice.text && <Typography variant="body2" component="div">{notice.text}</Typography>}
+                        {notice.text && (
+                            <Typography variant="body2" component="div">
+                                {notice.text}
+                            </Typography>
+                        )}
                         {isAdmin && notice.detail && (
-                            <Typography variant="caption" component="div" color="text.secondary" sx={{ mt: 0.5, overflowWrap: 'anywhere' }}>
+                            <Typography
+                                variant="caption"
+                                component="div"
+                                color="text.secondary"
+                                sx={{ mt: 0.5, overflowWrap: 'anywhere' }}
+                            >
                                 {notice.detail}
                             </Typography>
                         )}
-                        <Typography variant="caption" component="div" color="text.secondary" sx={{ mt: 0.5 }}>{when(notice.at)}</Typography>
+                        <Typography variant="caption" component="div" color="text.secondary" sx={{ mt: 0.5 }}>
+                            {when(notice.at)}
+                        </Typography>
                         {notice.action && (
-                            <Button size="small" sx={{ mt: 0.5, ml: -0.5 }} onClick={notice.action.run}>{notice.action.label}</Button>
+                            <Button size="small" sx={{ mt: 0.5, ml: -0.5 }} onClick={notice.action.run}>
+                                {notice.action.label}
+                            </Button>
                         )}
                     </>
                 }
@@ -107,11 +150,15 @@ const NoticesButton = () => {
             >
                 <Paper sx={{ width: 380, maxWidth: 'calc(100vw - 16px)' }}>
                     <Box sx={{ px: 2, pt: 1.5, pb: 1 }}>
-                        <Typography variant="subtitle1" component="h2">Notices</Typography>
+                        <Typography variant="subtitle1" component="h2">
+                            Notices
+                        </Typography>
                     </Box>
                     <Divider />
                     {notices.length === 0 ? (
-                        <Typography sx={{ p: 2 }} color="text.secondary">No notices.</Typography>
+                        <Typography sx={{ p: 2 }} color="text.secondary">
+                            No notices.
+                        </Typography>
                     ) : (
                         <List dense sx={{ maxHeight: '60vh', overflowY: 'auto', pr: 1 }}>
                             {notices.map(renderNotice)}

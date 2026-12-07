@@ -43,18 +43,18 @@ export interface BackgroundLayers {
 export const createBackgroundLayers = (shown: MapBackground, token: string | undefined): BackgroundLayers => {
     const satellite = token
         ? new TileLayer({
-            visible: shown === 'satellite',
-            source: new XYZ({
-                // Mapbox's Static Tiles API, which serves its styles as image tiles for libraries such as
-                // OpenLayers. 512-pixel tiles: one request covers what four 256-pixel tiles would, so a
-                // map view costs a handful of requests against the monthly free allowance.
-                url: `https://api.mapbox.com/styles/v1/mapbox/satellite-v9/tiles/512/{z}/{x}/{y}?access_token=${encodeURIComponent(token)}`,
-                tileSize: 512,
-                maxZoom: 21,
-                attributions: MAPBOX_ATTRIBUTION,
-                attributionsCollapsible: false,
-            }),
-        })
+              visible: shown === 'satellite',
+              source: new XYZ({
+                  // Mapbox's Static Tiles API, which serves its styles as image tiles for libraries such as
+                  // OpenLayers. 512-pixel tiles: one request covers what four 256-pixel tiles would, so a
+                  // map view costs a handful of requests against the monthly free allowance.
+                  url: `https://api.mapbox.com/styles/v1/mapbox/satellite-v9/tiles/512/{z}/{x}/{y}?access_token=${encodeURIComponent(token)}`,
+                  tileSize: 512,
+                  maxZoom: 21,
+                  attributions: MAPBOX_ATTRIBUTION,
+                  attributionsCollapsible: false,
+              }),
+          })
         : null;
     const map = new TileLayer({ source: new OSM(), visible: shown === 'map' || !satellite });
     return { map, satellite };

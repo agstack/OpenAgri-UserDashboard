@@ -1,6 +1,6 @@
-import { FertilizerModel } from "@models/Fertilizer";
-import { priceUnitProblem } from "@data/treatmentLists";
-import { maxLengthProblem, normaliseNumber, numberProblem, problemsOf, requiredProblem } from "@utils/formValidation";
+import { FertilizerModel } from '@models/Fertilizer';
+import { priceUnitProblem } from '@data/treatmentLists';
+import { maxLengthProblem, normaliseNumber, numberProblem, problemsOf, requiredProblem } from '@utils/formValidation';
 
 export interface AddFertilizerProps {
     onAction?: () => void;
@@ -75,7 +75,7 @@ export const fertilizerProblems = (v: FertilizerFormValues, npkText = false, sav
     const npkChanged = v.hasNutrientConcentration.trim() !== saved?.hasNutrientConcentration.trim();
     const unitChanged = v.isPricePer.trim() !== saved?.isPricePer.trim();
     const missing = problemsOf<FertilizerField>(
-        Object.fromEntries([...FERTILIZER_REQUIRED_KEYS].map(k => [k, requiredProblem(v[k])]))
+        Object.fromEntries([...FERTILIZER_REQUIRED_KEYS].map((k) => [k, requiredProblem(v[k])])),
     );
     const invalid = problemsOf<FertilizerField>({
         hasCommercialName: maxLengthProblem(v.hasCommercialName, 100),
@@ -84,7 +84,8 @@ export const fertilizerProblems = (v: FertilizerFormValues, npkText = false, sav
         isPricePer: maxLengthProblem(v.isPricePer, 255) ?? (unitChanged ? priceUnitProblem(v.isPricePer) : undefined),
         hasCost: numberProblem(v.hasCost, { min: 0, decimals: 2, maxDigits: 10 }),
         hasNutrientConcentration: npkText
-            ? maxLengthProblem(v.hasNutrientConcentration, 64) ?? (npkChanged ? npkProblem(v.hasNutrientConcentration) : undefined)
+            ? (maxLengthProblem(v.hasNutrientConcentration, 64) ??
+              (npkChanged ? npkProblem(v.hasNutrientConcentration) : undefined))
             : numberProblem(v.hasNutrientConcentration, { min: 0, decimals: 2, maxDigits: 5 }),
     });
     return { missing, invalid, ok: !Object.keys(missing).length && !Object.keys(invalid).length };

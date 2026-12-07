@@ -57,9 +57,24 @@ export const MENU: MenuEntry[] = [
     { title: 'Today', segment: 'today', icon: <WbSunnyIcon /> },
     { title: 'Calendar', segment: 'farm-calendar', icon: <CalendarMonthIcon />, service: 'FC' },
     {
-        title: 'My farm', icon: <CottageIcon />, service: 'FC', children: [
-            { title: 'Farms', segment: 'farm-locations/farms', icon: <FenceIcon />, service: 'FC', detailPrefixes: ['/farm-locations/farm'] },
-            { title: 'Parcels', segment: 'farm-locations/farm-parcels', icon: <MapIcon />, service: 'FC', detailPrefixes: ['/farm-locations/farm-parcel'] },
+        title: 'My farm',
+        icon: <CottageIcon />,
+        service: 'FC',
+        children: [
+            {
+                title: 'Farms',
+                segment: 'farm-locations/farms',
+                icon: <FenceIcon />,
+                service: 'FC',
+                detailPrefixes: ['/farm-locations/farm'],
+            },
+            {
+                title: 'Parcels',
+                segment: 'farm-locations/farm-parcels',
+                icon: <MapIcon />,
+                service: 'FC',
+                detailPrefixes: ['/farm-locations/farm-parcel'],
+            },
             { title: 'Crops', segment: 'farm-crops', icon: <GrassIcon />, service: 'FC' },
             { title: 'Livestock', segment: 'farm-animals', icon: <PetsIcon />, service: 'FC' },
             { title: 'Machinery', segment: 'agricultural-machines', icon: <AgricultureIcon />, service: 'FC' },
@@ -69,20 +84,36 @@ export const MENU: MenuEntry[] = [
     },
     { title: 'Weather', segment: 'weather-data', icon: <CloudIcon />, service: 'WD' },
     {
-        title: 'Irrigation', icon: <WaterDropIcon />, service: 'IRM', children: [
+        title: 'Irrigation',
+        icon: <WaterDropIcon />,
+        service: 'IRM',
+        children: [
             { title: 'Crop water need', segment: 'eto-calculator', icon: <OpacityIcon />, service: 'IRM' },
             { title: 'Soil moisture', segment: 'soil-moisture-analysis', icon: <SensorsIcon />, service: 'IRM' },
-            { title: 'Upload soil readings', segment: 'upload-dataset', icon: <UploadFileIcon />, service: 'IRM', needsAdd: true },
+            {
+                title: 'Upload soil readings',
+                segment: 'upload-dataset',
+                icon: <UploadFileIcon />,
+                service: 'IRM',
+                needsAdd: true,
+            },
         ],
     },
     {
-        title: 'Crop protection', icon: <HealthAndSafetyIcon />, service: 'PDM', children: [
+        title: 'Crop protection',
+        icon: <HealthAndSafetyIcon />,
+        service: 'PDM',
+        children: [
             { title: 'Disease and pest risk', segment: 'risk-forecast', icon: <ReportProblemIcon />, service: 'PDM' },
             { title: 'Pest development', segment: 'gdd', icon: <TrendingUpIcon />, service: 'PDM' },
         ],
     },
     {
-        title: 'Reports', segment: 'reporting-service', icon: <AssessmentIcon />, service: 'RP', children: [
+        title: 'Reports',
+        segment: 'reporting-service',
+        icon: <AssessmentIcon />,
+        service: 'RP',
+        children: [
             { title: 'Field notebook', segment: 'field-notebook', icon: <MenuBookIcon />, service: 'RP' },
             { title: 'Irrigation', segment: 'irrigation-operations', icon: <WaterDropIcon />, service: 'RP' },
             { title: 'Compost', segment: 'compost-operations', icon: <CompostIcon />, service: 'RP' },
@@ -90,7 +121,9 @@ export const MENU: MenuEntry[] = [
         ],
     },
     {
-        title: 'Settings', icon: <SettingsIcon />, children: [
+        title: 'Settings',
+        icon: <SettingsIcon />,
+        children: [
             { title: 'Activity types', segment: 'farm-calendar/activity-types', icon: <CategoryIcon />, service: 'FC' },
             { title: 'Soil types', segment: 'soil-types', icon: <TerrainIcon />, service: 'IRM' },
             { title: 'Pest list', segment: 'pests', icon: <BugReportIcon />, service: 'PDM' },
@@ -105,7 +138,9 @@ const canView = (session: Session | null, code?: ServiceCode): boolean =>
 
 const canUse = (session: Session | null, entry: MenuEntry): boolean => {
     if (!canView(session, entry.service)) return false;
-    return !entry.needsAdd || (session?.services?.find((s) => s.code === entry.service)?.actions.includes('add') ?? false);
+    return (
+        !entry.needsAdd || (session?.services?.find((s) => s.code === entry.service)?.actions.includes('add') ?? false)
+    );
 };
 
 /** The menu this account may use: entries without access are hidden, empty groups dropped. */
@@ -156,10 +191,12 @@ export const pathOf = (entry: MenuEntry, parent?: MenuEntry): string =>
 /** The menu page an address belongs to: the page itself, or the one it is a detail or sub page of. */
 const ownerOf = (pathname: string): IndexedPage | undefined => {
     const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
-    return PAGES.find((p) => p.path === path)
-        ?? PAGES
-            .filter((p) => path.startsWith(`${p.path}/`) || p.detailPrefixes.some((prefix) => path.startsWith(`${prefix}/`)))
-            .sort((a, b) => b.path.length - a.path.length)[0];
+    return (
+        PAGES.find((p) => p.path === path) ??
+        PAGES.filter(
+            (p) => path.startsWith(`${p.path}/`) || p.detailPrefixes.some((prefix) => path.startsWith(`${prefix}/`)),
+        ).sort((a, b) => b.path.length - a.path.length)[0]
+    );
 };
 
 /**
@@ -176,19 +213,29 @@ export const canOpen = (session: Session | null, pathname: string): boolean => {
 export const pageMetaFor = (pathname: string): { title?: string; breadcrumbs: Breadcrumb[] } => {
     const exact = PAGES.find((p) => p.path === pathname);
     if (exact) {
-        return { title: exact.title, breadcrumbs: exact.group ? [{ title: exact.group, path: '' }, { title: exact.title, path: exact.path }] : [] };
+        return {
+            title: exact.title,
+            breadcrumbs: exact.group
+                ? [
+                      { title: exact.group, path: '' },
+                      { title: exact.title, path: exact.path },
+                  ]
+                : [],
+        };
     }
     // A detail or sub page (e.g. one crop, or adding an activity): show where it belongs.
     const owner = ownerOf(pathname);
     if (owner) {
         return {
             title: undefined,
-            breadcrumbs: [...(owner.group ? [{ title: owner.group, path: '' }] : []), { title: owner.title, path: owner.path }],
+            breadcrumbs: [
+                ...(owner.group ? [{ title: owner.group, path: '' }] : []),
+                { title: owner.title, path: owner.path },
+            ],
         };
     }
     return { title: undefined, breadcrumbs: [] };
 };
-
 
 export interface BottomTab {
     label: string;
@@ -202,11 +249,27 @@ export interface BottomTab {
 /** The phone bottom bar: the daily pages, and "More" for the whole menu. */
 const BOTTOM_TABS: BottomTab[] = [
     { label: 'Today', path: '/today', icon: <WbSunnyIcon />, match: ['/today'] },
-    { label: 'Calendar', path: '/farm-calendar', icon: <CalendarMonthIcon />, match: ['/farm-calendar'], service: 'FC' },
+    {
+        label: 'Calendar',
+        path: '/farm-calendar',
+        icon: <CalendarMonthIcon />,
+        match: ['/farm-calendar'],
+        service: 'FC',
+    },
     { label: 'Weather', path: '/weather-data', icon: <CloudIcon />, match: ['/weather-data'], service: 'WD' },
     {
-        label: 'My farm', path: '/farm-locations/farm-parcels', icon: <CottageIcon />, service: 'FC',
-        match: ['/farm-locations', '/farm-crops', '/farm-animals', '/agricultural-machines', '/fertilizers', '/pesticides'],
+        label: 'My farm',
+        path: '/farm-locations/farm-parcels',
+        icon: <CottageIcon />,
+        service: 'FC',
+        match: [
+            '/farm-locations',
+            '/farm-crops',
+            '/farm-animals',
+            '/agricultural-machines',
+            '/fertilizers',
+            '/pesticides',
+        ],
     },
     { label: 'More', path: '/menu', icon: <MenuIcon />, match: ['/menu'] },
 ];

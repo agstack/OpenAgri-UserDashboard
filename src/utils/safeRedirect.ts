@@ -9,6 +9,7 @@ export const safeRedirectPath = (value: string | null | undefined, fallback = '/
     // One leading slash, then not a second slash or backslash (which browsers treat as "//").
     if (!/^\/(?![/\\])/.test(path)) return fallback;
     // No backslashes or control characters anywhere.
-    if (path.includes('\\') || [...path].some((ch) => ch.charCodeAt(0) < 32 || ch.charCodeAt(0) === 127)) return fallback;
+    if (path.includes('\\') || [...path].some((ch) => ch.charCodeAt(0) < 32 || ch.charCodeAt(0) === 127))
+        return fallback;
     return path;
 };

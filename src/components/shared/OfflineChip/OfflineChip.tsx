@@ -1,6 +1,6 @@
-import { Chip, Tooltip } from "@mui/material";
+import { Chip, Tooltip } from '@mui/material';
 import CloudOffIcon from '@mui/icons-material/CloudOff';
-import { useEffect, useState } from "react";
+import { useEffect, useState } from 'react';
 
 const OfflineChip = () => {
     const [offline, setOffline] = useState<boolean>(!navigator.onLine);
@@ -20,13 +20,7 @@ const OfflineChip = () => {
 
     return (
         <Tooltip title="You are offline. Showing cached data; changes will fail until connection is restored.">
-            <Chip
-                icon={<CloudOffIcon />}
-                label="Offline"
-                color="warning"
-                size="medium"
-                variant="filled"
-            />
+            <Chip icon={<CloudOffIcon />} label="Offline" color="warning" size="medium" variant="filled" />
         </Tooltip>
     );
 };

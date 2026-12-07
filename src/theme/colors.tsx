@@ -7,9 +7,9 @@ const env = import.meta.env;
  */
 export const colors = {
     primary: {
-        main: env.VITE_PRIMARY_COLOR || '#2B64A8',    // white text 6.0:1
-        dark: '#1F4C82',                              // white text 8.7:1, top bar
-        light: '#E6EEF8',                             // tinted surfaces, selected rows
+        main: env.VITE_PRIMARY_COLOR || '#2B64A8', // white text 6.0:1
+        dark: '#1F4C82', // white text 8.7:1, top bar
+        light: '#E6EEF8', // tinted surfaces, selected rows
     },
     // Logo lime: for marks and highlights only, never for text on a light background.
     accent: env.VITE_SECONDARY_COLOR || '#C8CC27',
@@ -19,8 +19,8 @@ export const colors = {
         subtle: '#ECEFE9',
     },
     text: {
-        primary: '#1B232B',     // 14.5:1 on the page background
-        secondary: '#505B66',   // 6.3:1 on the page background
+        primary: '#1B232B', // 14.5:1 on the page background
+        secondary: '#505B66', // 6.3:1 on the page background
     },
     divider: '#D9DDD5',
     // Status colours mean go / caution / stop only; always pair them with an icon and a word.
@@ -41,8 +41,8 @@ export const colors = {
  */
 export const darkColors = {
     primary: {
-        main: '#8AB4E8',        // dark text 8.1:1, as text on cards 7.9:1
-        dark: '#6E9FDB',        // hover; dark text 6.3:1
+        main: '#8AB4E8', // dark text 8.1:1, as text on cards 7.9:1
+        dark: '#6E9FDB', // hover; dark text 6.3:1
         light: '#B5D0F2',
         contrastText: '#0D1B2A',
     },
@@ -53,8 +53,8 @@ export const darkColors = {
         subtle: '#20262D',
     },
     text: {
-        primary: '#E4E8EC',     // 13.8:1 on cards
-        secondary: '#A3ADB8',   // 7.5:1 on cards
+        primary: '#E4E8EC', // 13.8:1 on cards
+        secondary: '#A3ADB8', // 7.5:1 on cards
     },
     divider: '#2D343C',
     status: {
@@ -63,5 +63,5 @@ export const darkColors = {
         error: { main: '#F28B82', light: '#F6B8B2', contrastText: '#2B0B08' },
         info: { main: '#8AB4E8', light: '#B5D0F2', contrastText: '#0D1B2A' },
     },
-    tooltip: { background: '#2F3740', text: '#F1F4F6' },  // 10.9:1
+    tooltip: { background: '#2F3740', text: '#F1F4F6' }, // 10.9:1
 };

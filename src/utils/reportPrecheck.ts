@@ -1,5 +1,5 @@
-import dayjs, { Dayjs } from "dayjs";
-import { getApiUrl } from "./apiUrl";
+import dayjs, { Dayjs } from 'dayjs';
+import { getApiUrl } from './apiUrl';
 
 /**
  * Checks before a report is generated, so nobody downloads an empty PDF.
@@ -17,10 +17,23 @@ export interface ReportSection {
     singular: string;
 }
 
-export const FIELD_NOTEBOOK_SECTIONS: Record<'irrigation' | 'fertilization' | 'pesticides' | 'observations', ReportSection> = {
+export const FIELD_NOTEBOOK_SECTIONS: Record<
+    'irrigation' | 'fertilization' | 'pesticides' | 'observations',
+    ReportSection
+> = {
     irrigation: { key: 'irrigation', path: 'IrrigationOperations', singular: 'irrigation', plural: 'irrigations' },
-    fertilization: { key: 'fertilization', path: 'FertilizationOperations', singular: 'fertilisation', plural: 'fertilisations' },
-    pesticides: { key: 'pesticides', path: 'CropProtectionOperations', singular: 'pesticide application', plural: 'pesticide applications' },
+    fertilization: {
+        key: 'fertilization',
+        path: 'FertilizationOperations',
+        singular: 'fertilisation',
+        plural: 'fertilisations',
+    },
+    pesticides: {
+        key: 'pesticides',
+        path: 'CropProtectionOperations',
+        singular: 'pesticide application',
+        plural: 'pesticide applications',
+    },
     observations: { key: 'observations', path: 'Observations', singular: 'observation', plural: 'observations' },
 };
 
@@ -62,7 +75,9 @@ export const countRecords = async (
 
 /** "3 irrigations, 1 fertilisation and 5 observations" (sections with none are left out). */
 export const describeCounts = (counts: { section: ReportSection; count: number }[]): string => {
-    const parts = counts.filter((c) => c.count > 0).map((c) => `${c.count} ${c.count === 1 ? c.section.singular : c.section.plural}`);
+    const parts = counts
+        .filter((c) => c.count > 0)
+        .map((c) => `${c.count} ${c.count === 1 ? c.section.singular : c.section.plural}`);
     if (parts.length <= 1) return parts.join('');
     return `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
 };
@@ -84,7 +99,7 @@ export const describeDays = (from: Dayjs, to: Dayjs): string => {
 };
 
 /** Hint under report date fields: the reporting service includes both days. */
-export const TO_DATE_NOTE = "Records on the From and To dates are included.";
+export const TO_DATE_NOTE = 'Records on the From and To dates are included.';
 
 /**
  * From and To for days selected in the calendar. FullCalendar's selection end is exclusive
@@ -100,9 +115,15 @@ export const selectedDays = (start: Date, end: Date): { from: Dayjs; to: Dayjs }
  * From and To for a calendar event's own dates. An event without an end leaves To empty (open-ended,
  * e.g. an operation that is still running); an all-day event's end is exclusive, like a selection's.
  */
-export const eventDays = (event: { start: Date | null; end: Date | null; allDay: boolean }): { from: Dayjs | null; to: Dayjs | null } => {
+export const eventDays = (event: {
+    start: Date | null;
+    end: Date | null;
+    allDay: boolean;
+}): { from: Dayjs | null; to: Dayjs | null } => {
     const from = event.start ? dayjs(event.start).startOf('day') : null;
     if (!event.end) return { from, to: null };
-    const to = dayjs(event.end).subtract(event.allDay ? 1 : 0, 'millisecond').startOf('day');
+    const to = dayjs(event.end)
+        .subtract(event.allDay ? 1 : 0, 'millisecond')
+        .startOf('day');
     return { from, to: from && to.isBefore(from) ? from : to };
 };

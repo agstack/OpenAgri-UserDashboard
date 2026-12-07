@@ -1,15 +1,34 @@
-import ContentGuard from "@components/shared/ContentGuard/ContentGuard";
-import DateRangeSelect from "@components/shared/DateRangeSelect/DateRangeSelect";
-import { useSession } from "@contexts/SessionContext";
-import useSnackbar from "@hooks/useSnackbar";
-import { Alert, Box, Button, Card, CardContent, Checkbox, Divider, FormControlLabel, FormHelperText, Stack, TextField, Typography } from "@mui/material";
-import { useState } from "react";
+import ContentGuard from '@components/shared/ContentGuard/ContentGuard';
+import DateRangeSelect from '@components/shared/DateRangeSelect/DateRangeSelect';
+import { useSession } from '@contexts/SessionContext';
+import useSnackbar from '@hooks/useSnackbar';
+import {
+    Alert,
+    Box,
+    Button,
+    Card,
+    CardContent,
+    Checkbox,
+    Divider,
+    FormControlLabel,
+    FormHelperText,
+    Stack,
+    TextField,
+    Typography,
+} from '@mui/material';
+import { useState } from 'react';
 import InsertDriveFileIcon from '@mui/icons-material/InsertDriveFile';
-import dayjs, { Dayjs } from "dayjs";
-import { generateFieldNotebook, QualityCertification } from "@utils/generateReport";
-import { countRecords, describeCounts, describePeriod, FIELD_NOTEBOOK_SECTIONS, TO_DATE_NOTE } from "@utils/reportPrecheck";
-import { dateRangeProblem } from "@utils/dateRangeValidation";
-import { DateRangeIncomplete } from "@components/shared/DateRangeSelect/DateRangeSelect.types";
+import dayjs, { Dayjs } from 'dayjs';
+import { generateFieldNotebook, QualityCertification } from '@utils/generateReport';
+import {
+    countRecords,
+    describeCounts,
+    describePeriod,
+    FIELD_NOTEBOOK_SECTIONS,
+    TO_DATE_NOTE,
+} from '@utils/reportPrecheck';
+import { dateRangeProblem } from '@utils/dateRangeValidation';
+import { DateRangeIncomplete } from '@components/shared/DateRangeSelect/DateRangeSelect.types';
 
 const DATE_RULES = { disableFuture: true };
 
@@ -60,22 +79,26 @@ const FieldNotebookReportPage = () => {
 
     const handleCertChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
         const { name, value } = e.target;
-        setCert(prev => ({ ...prev, [name]: value }));
+        setCert((prev) => ({ ...prev, [name]: value }));
     };
 
-    const parcelId = session?.farm_parcel?.["@id"].split(':')[3];
+    const parcelId = session?.farm_parcel?.['@id'].split(':')[3];
 
     const sections = [
         { on: includeIrrigation, section: FIELD_NOTEBOOK_SECTIONS.irrigation },
         { on: includeFertilization, section: FIELD_NOTEBOOK_SECTIONS.fertilization },
         { on: includePesticides, section: FIELD_NOTEBOOK_SECTIONS.pesticides },
         { on: includeObservations, section: FIELD_NOTEBOOK_SECTIONS.observations },
-    ].filter((s) => s.on).map((s) => s.section);
+    ]
+        .filter((s) => s.on)
+        .map((s) => s.section);
 
     const dateProblem = dateRangeProblem(fromDate, toDate, DATE_RULES, dateIncomplete);
     const sectionProblem = sections.length === 0 ? 'Tick at least one section to include.' : null;
     const certErrors = attachCert ? certProblems(cert) : {};
-    const certProblem = Object.keys(certErrors).length ? 'Complete the certificate details, or untick "Attach quality certification".' : null;
+    const certProblem = Object.keys(certErrors).length
+        ? 'Complete the certificate details, or untick "Attach quality certification".'
+        : null;
     const problems = [dateProblem, sectionProblem, certProblem].filter(Boolean) as string[];
     const certError = (field: keyof QualityCertification) => (showErrors ? certErrors[field] : undefined);
 
@@ -88,10 +111,12 @@ const FieldNotebookReportPage = () => {
 
         // Count what the notebook would contain; an empty notebook is not generated.
         setChecking(true);
-        const counts = await Promise.all(sections.map(async (section) => ({
-            section,
-            count: await countRecords(token, section, parcelId, fromDate, toDate),
-        })));
+        const counts = await Promise.all(
+            sections.map(async (section) => ({
+                section,
+                count: await countRecords(token, section, parcelId, fromDate, toDate),
+            })),
+        );
         setChecking(false);
         const known = counts.filter((c): c is { section: typeof c.section; count: number } => c.count !== null);
         const allCounted = known.length === counts.length;
@@ -139,7 +164,8 @@ const FieldNotebookReportPage = () => {
                     <Card variant="outlined">
                         <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                             <Typography variant="body1">
-                                Make a Field Notebook PDF for the selected parcel: irrigation, fertilisation, pesticide applications and observations in date order.
+                                Make a Field Notebook PDF for the selected parcel: irrigation, fertilisation, pesticide
+                                applications and observations in date order.
                             </Typography>
                             <DateRangeSelect
                                 fromDate={fromDate}
@@ -154,34 +180,130 @@ const FieldNotebookReportPage = () => {
                             <Divider />
                             <Typography variant="subtitle2">Sections to include</Typography>
                             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} flexWrap="wrap">
-                                <FormControlLabel control={<Checkbox checked={includeIrrigation} onChange={e => setIncludeIrrigation(e.target.checked)} />} label="Irrigation" />
-                                <FormControlLabel control={<Checkbox checked={includeFertilization} onChange={e => setIncludeFertilization(e.target.checked)} />} label="Fertilisation" />
-                                <FormControlLabel control={<Checkbox checked={includePesticides} onChange={e => setIncludePesticides(e.target.checked)} />} label="Pesticides" />
-                                <FormControlLabel control={<Checkbox checked={includeObservations} onChange={e => setIncludeObservations(e.target.checked)} />} label="Observations" />
+                                <FormControlLabel
+                                    control={
+                                        <Checkbox
+                                            checked={includeIrrigation}
+                                            onChange={(e) => setIncludeIrrigation(e.target.checked)}
+                                        />
+                                    }
+                                    label="Irrigation"
+                                />
+                                <FormControlLabel
+                                    control={
+                                        <Checkbox
+                                            checked={includeFertilization}
+                                            onChange={(e) => setIncludeFertilization(e.target.checked)}
+                                        />
+                                    }
+                                    label="Fertilisation"
+                                />
+                                <FormControlLabel
+                                    control={
+                                        <Checkbox
+                                            checked={includePesticides}
+                                            onChange={(e) => setIncludePesticides(e.target.checked)}
+                                        />
+                                    }
+                                    label="Pesticides"
+                                />
+                                <FormControlLabel
+                                    control={
+                                        <Checkbox
+                                            checked={includeObservations}
+                                            onChange={(e) => setIncludeObservations(e.target.checked)}
+                                        />
+                                    }
+                                    label="Observations"
+                                />
                             </Stack>
-                            {showErrors && sectionProblem && <FormHelperText error sx={{ mt: -1 }}>{sectionProblem}</FormHelperText>}
+                            {showErrors && sectionProblem && (
+                                <FormHelperText error sx={{ mt: -1 }}>
+                                    {sectionProblem}
+                                </FormHelperText>
+                            )}
                             <Divider />
                             <FormControlLabel
-                                control={<Checkbox checked={attachCert} onChange={e => setAttachCert(e.target.checked)} />}
+                                control={
+                                    <Checkbox checked={attachCert} onChange={(e) => setAttachCert(e.target.checked)} />
+                                }
                                 label="Attach quality certification"
                             />
                             {attachCert && (
                                 <Stack direction={'column'} spacing={2}>
                                     <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-                                        <TextField fullWidth required label="Certificate type" name="cert_type" value={cert.cert_type ?? ''} onChange={handleCertChange} error={Boolean(certError('cert_type'))} helperText={certError('cert_type')} />
-                                        <TextField fullWidth required label="Certificate number" name="cert_number" value={cert.cert_number ?? ''} onChange={handleCertChange} error={Boolean(certError('cert_number'))} helperText={certError('cert_number')} />
+                                        <TextField
+                                            fullWidth
+                                            required
+                                            label="Certificate type"
+                                            name="cert_type"
+                                            value={cert.cert_type ?? ''}
+                                            onChange={handleCertChange}
+                                            error={Boolean(certError('cert_type'))}
+                                            helperText={certError('cert_type')}
+                                        />
+                                        <TextField
+                                            fullWidth
+                                            required
+                                            label="Certificate number"
+                                            name="cert_number"
+                                            value={cert.cert_number ?? ''}
+                                            onChange={handleCertChange}
+                                            error={Boolean(certError('cert_number'))}
+                                            helperText={certError('cert_number')}
+                                        />
                                     </Stack>
-                                    <TextField fullWidth label="Issuing body" name="cert_issuing_body" value={cert.cert_issuing_body ?? ''} onChange={handleCertChange} />
+                                    <TextField
+                                        fullWidth
+                                        label="Issuing body"
+                                        name="cert_issuing_body"
+                                        value={cert.cert_issuing_body ?? ''}
+                                        onChange={handleCertChange}
+                                    />
                                     <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-                                        <TextField fullWidth label="Issue date" name="cert_issue_date" type="date" slotProps={{ inputLabel: { shrink: true } }} value={cert.cert_issue_date ?? ''} onChange={handleCertChange} />
-                                        <TextField fullWidth label="Expiry date" name="cert_expiry_date" type="date" slotProps={{ inputLabel: { shrink: true } }} value={cert.cert_expiry_date ?? ''} onChange={handleCertChange} error={Boolean(certError('cert_expiry_date'))} helperText={certError('cert_expiry_date')} />
+                                        <TextField
+                                            fullWidth
+                                            label="Issue date"
+                                            name="cert_issue_date"
+                                            type="date"
+                                            slotProps={{ inputLabel: { shrink: true } }}
+                                            value={cert.cert_issue_date ?? ''}
+                                            onChange={handleCertChange}
+                                        />
+                                        <TextField
+                                            fullWidth
+                                            label="Expiry date"
+                                            name="cert_expiry_date"
+                                            type="date"
+                                            slotProps={{ inputLabel: { shrink: true } }}
+                                            value={cert.cert_expiry_date ?? ''}
+                                            onChange={handleCertChange}
+                                            error={Boolean(certError('cert_expiry_date'))}
+                                            helperText={certError('cert_expiry_date')}
+                                        />
                                     </Stack>
-                                    <TextField fullWidth multiline rows={3} label="Notes" name="cert_notes" value={cert.cert_notes ?? ''} onChange={handleCertChange} />
+                                    <TextField
+                                        fullWidth
+                                        multiline
+                                        rows={3}
+                                        label="Notes"
+                                        name="cert_notes"
+                                        value={cert.cert_notes ?? ''}
+                                        onChange={handleCertChange}
+                                    />
                                 </Stack>
                             )}
                             {showErrors && problems.length > 0 && (
                                 <Alert severity="error">
-                                    {problems.length === 1 ? problems[0] : <Box component="ul" sx={{ m: 0, pl: 2 }}>{problems.map((p) => <li key={p}>{p}</li>)}</Box>}
+                                    {problems.length === 1 ? (
+                                        problems[0]
+                                    ) : (
+                                        <Box component="ul" sx={{ m: 0, pl: 2 }}>
+                                            {problems.map((p) => (
+                                                <li key={p}>{p}</li>
+                                            ))}
+                                        </Box>
+                                    )}
                                 </Alert>
                             )}
                             {outcome && <Alert severity={outcome.severity}>{outcome.text}</Alert>}
@@ -194,7 +316,11 @@ const FieldNotebookReportPage = () => {
                                     onClick={handleGenerate}
                                     disabled={!parcelId}
                                 >
-                                    {checking ? 'Checking records…' : loading ? 'Making the notebook…' : 'Generate field notebook'}
+                                    {checking
+                                        ? 'Checking records…'
+                                        : loading
+                                          ? 'Making the notebook…'
+                                          : 'Generate field notebook'}
                                 </Button>
                             </Box>
                         </CardContent>

@@ -1,21 +1,44 @@
-import { Dayjs } from "dayjs";
-import useApiFields from "@hooks/useApiFields";
-import { boundaryProblem } from "@hooks/useWKTPolygonValidator";
-import { FarmParcelModel } from "@models/FarmParcel";
+import { Dayjs } from 'dayjs';
+import useApiFields from '@hooks/useApiFields';
+import { boundaryProblem } from '@hooks/useWKTPolygonValidator';
+import { FarmParcelModel } from '@models/FarmParcel';
 import {
-    endBeforeStartProblem, latitudeProblem, longitudeProblem, maxLengthProblem, numberProblem, problemsOf, urlProblem,
-} from "@utils/formValidation";
+    endBeforeStartProblem,
+    latitudeProblem,
+    longitudeProblem,
+    maxLengthProblem,
+    numberProblem,
+    problemsOf,
+    urlProblem,
+} from '@utils/formValidation';
 
 /** The parcel form's fields (shared by the add and edit pages). */
 export type ParcelFieldKey =
-    | 'farm' | 'identifier' | 'category' | 'validFrom' | 'validTo' | 'inRegion' | 'hasToponym'
-    | 'area' | 'depiction' | 'hasIrrigationFlow' | 'location.lat' | 'location.long' | 'hasGeometry.asWKT';
+    | 'farm'
+    | 'identifier'
+    | 'category'
+    | 'validFrom'
+    | 'validTo'
+    | 'inRegion'
+    | 'hasToponym'
+    | 'area'
+    | 'depiction'
+    | 'hasIrrigationFlow'
+    | 'location.lat'
+    | 'location.long'
+    | 'hasGeometry.asWKT';
 
 /** Optional where Farm Calendar allows it: many parcels have no end date, region or toponym. */
 const DETAIL_KEYS: ParcelFieldKey[] = ['validFrom', 'validTo', 'inRegion', 'hasToponym'];
 
 const ALWAYS_REQUIRED: ParcelFieldKey[] = [
-    'identifier', 'category', 'farm', 'hasGeometry.asWKT', 'location.lat', 'location.long', 'area',
+    'identifier',
+    'category',
+    'farm',
+    'hasGeometry.asWKT',
+    'location.lat',
+    'location.long',
+    'area',
 ];
 
 /**
@@ -58,15 +81,22 @@ const dateProblem = (date: Dayjs | null) => (date && !date.isValid() ? 'Enter a 
  * A boundary the map could draw, or one saved earlier, can still be invalid (open ring, longitude beyond 180,
  * pasted WKT, ...): it can't be saved.
  */
-export const parcelProblems = (parcel: FarmParcelModel | undefined, { validFrom, validTo }: ParcelDates, coords: Coordinates) =>
+export const parcelProblems = (
+    parcel: FarmParcelModel | undefined,
+    { validFrom, validTo }: ParcelDates,
+    coords: Coordinates,
+) =>
     problemsOf<ParcelFieldKey>({
         identifier: maxLengthProblem(parcel?.identifier, 255),
         category: maxLengthProblem(parcel?.category, 50),
         inRegion: maxLengthProblem(parcel?.inRegion, 255),
         hasToponym: maxLengthProblem(parcel?.hasToponym, 255),
         validFrom: dateProblem(validFrom),
-        validTo: dateProblem(validTo)
-            ?? (validFrom?.isValid() && validTo?.isValid() ? endBeforeStartProblem(validFrom.toDate(), validTo.toDate()) : undefined),
+        validTo:
+            dateProblem(validTo) ??
+            (validFrom?.isValid() && validTo?.isValid()
+                ? endBeforeStartProblem(validFrom.toDate(), validTo.toDate())
+                : undefined),
         area: numberProblem(parcel?.area, AMOUNT_RULES),
         hasIrrigationFlow: numberProblem(parcel?.hasIrrigationFlow, AMOUNT_RULES),
         depiction: maxLengthProblem(parcel?.depiction, 500) ?? urlProblem(parcel?.depiction),

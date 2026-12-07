@@ -1,31 +1,50 @@
-import { AddRawMaterialOperationModel, BaseActivityModel, GenericAlertOptions, IrrigationOperationOptions } from "@models/FarmCalendarActivities";
-import { ActivityDynamicCRUDActionsProps } from "./ActivityDynamicCRUDActions.types";
-import { Box, Button, Card, CardContent, IconButton, List, ListItem, ListItemButton, ListItemText, MenuItem, Stack, TextField, Typography } from "@mui/material";
-import dayjs, { Dayjs } from "dayjs";
-import { useEffect, useState } from "react";
-import { DateTimePicker } from "@mui/x-date-pickers";
-import GenericSelect from "@components/shared/GenericSelect/GenericSelect";
-import { FarmParcelModel } from "@models/FarmParcel";
-import { FarmCropModel } from "@models/FarmCrop";
-import { FarmAnimalModel } from "@models/FarmAnimalModel";
+import {
+    AddRawMaterialOperationModel,
+    BaseActivityModel,
+    GenericAlertOptions,
+    IrrigationOperationOptions,
+} from '@models/FarmCalendarActivities';
+import { ActivityDynamicCRUDActionsProps } from './ActivityDynamicCRUDActions.types';
+import {
+    Box,
+    Button,
+    Card,
+    CardContent,
+    IconButton,
+    List,
+    ListItem,
+    ListItemButton,
+    ListItemText,
+    MenuItem,
+    Stack,
+    TextField,
+    Typography,
+} from '@mui/material';
+import dayjs, { Dayjs } from 'dayjs';
+import { useEffect, useState } from 'react';
+import { DateTimePicker } from '@mui/x-date-pickers';
+import GenericSelect from '@components/shared/GenericSelect/GenericSelect';
+import { FarmParcelModel } from '@models/FarmParcel';
+import { FarmCropModel } from '@models/FarmCrop';
+import { FarmAnimalModel } from '@models/FarmAnimalModel';
 
 import AddIcon from '@mui/icons-material/Add';
 import SaveIcon from '@mui/icons-material/Save';
-import { DeleteSection } from "@components/shared/DetailPage/DetailPage";
-import { AgriculturalMachine } from "@models/AgriculturalMachine";
-import { PesticideModel } from "@models/Pesticide";
-import { FertilizerModel } from "@models/Fertilizer";
+import { DeleteSection } from '@components/shared/DetailPage/DetailPage';
+import { AgriculturalMachine } from '@models/AgriculturalMachine';
+import { PesticideModel } from '@models/Pesticide';
+import { FertilizerModel } from '@models/Fertilizer';
 
 import RemoveCircleOutlineIcon from '@mui/icons-material/RemoveCircleOutline';
-import { FarmCalendarActivityModel } from "@models/FarmCalendarActivity";
-import useFetch from "@hooks/useFetch";
-import { useNavigate } from "react-router-dom";
-import { useSession } from "@contexts/SessionContext";
-import { useNotify } from "@contexts/NotificationContext";
-import SearchableSelect from "@components/shared/SearchableSelect/SearchableSelect";
-import UnitField from "@components/shared/UnitField/UnitField";
-import { capitalise } from "@utils/text";
-import { maxLengthProblem, normaliseNumber, numberProblem, type NumberRules } from "@utils/formValidation";
+import { FarmCalendarActivityModel } from '@models/FarmCalendarActivity';
+import useFetch from '@hooks/useFetch';
+import { useNavigate } from 'react-router-dom';
+import { useSession } from '@contexts/SessionContext';
+import { useNotify } from '@contexts/NotificationContext';
+import SearchableSelect from '@components/shared/SearchableSelect/SearchableSelect';
+import UnitField from '@components/shared/UnitField/UnitField';
+import { capitalise } from '@utils/text';
+import { maxLengthProblem, normaliseNumber, numberProblem, type NumberRules } from '@utils/formValidation';
 
 /**
  * Fields each activity type requires, as Farm Calendar does. "Measured by" and the result's unit are
@@ -33,96 +52,123 @@ import { maxLengthProblem, normaliseNumber, numberProblem, type NumberRules } fr
  */
 const REQUIRED_KEYS_BY_TYPE: Record<string, Set<string>> = {
     AddRawMaterialOperation: new Set([
-        'title', 'responsibleAgent', 'hasStartDatetime', 'operatedOn', 'hasCompostMaterial',
+        'title',
+        'responsibleAgent',
+        'hasStartDatetime',
+        'operatedOn',
+        'hasCompostMaterial',
     ]),
-    CompostOperation: new Set([
-        'title', 'responsibleAgent', 'hasStartDatetime', 'isOperatedOn',
-    ]),
-    CompostTurningOperation: new Set([
-        'title', 'responsibleAgent', 'hasStartDatetime', 'operatedOn',
-    ]),
+    CompostOperation: new Set(['title', 'responsibleAgent', 'hasStartDatetime', 'isOperatedOn']),
+    CompostTurningOperation: new Set(['title', 'responsibleAgent', 'hasStartDatetime', 'operatedOn']),
     CropGrowthStageObservation: new Set([
-        'title', 'phenomenonTime', 'hasAgriCrop',
-        'hasResult.hasValue', 'observedProperty',
+        'title',
+        'phenomenonTime',
+        'hasAgriCrop',
+        'hasResult.hasValue',
+        'observedProperty',
     ]),
     CropProtectionOperation: new Set([
-        'title', 'responsibleAgent', 'hasStartDatetime', 'operatedOn',
-        'hasAppliedAmount.numericValue', 'hasAppliedAmount.unit', 'usesPesticide',
+        'title',
+        'responsibleAgent',
+        'hasStartDatetime',
+        'operatedOn',
+        'hasAppliedAmount.numericValue',
+        'hasAppliedAmount.unit',
+        'usesPesticide',
     ]),
     CropStressIndicatorObservation: new Set([
-        'title', 'phenomenonTime', 'hasAgriCrop',
-        'hasResult.hasValue', 'observedProperty',
+        'title',
+        'phenomenonTime',
+        'hasAgriCrop',
+        'hasResult.hasValue',
+        'observedProperty',
     ]),
-    DiseaseDetection: new Set([
-        'title', 'phenomenonTime', 'hasArea',
-        'hasResult.hasValue', 'observedProperty',
-    ]),
+    DiseaseDetection: new Set(['title', 'phenomenonTime', 'hasArea', 'hasResult.hasValue', 'observedProperty']),
     FertilizationOperation: new Set([
-        'title', 'responsibleAgent', 'hasStartDatetime', 'operatedOn',
-        'hasAppliedAmount.numericValue', 'hasAppliedAmount.unit',
-        'hasApplicationMethod', 'usesFertilizer',
+        'title',
+        'responsibleAgent',
+        'hasStartDatetime',
+        'operatedOn',
+        'hasAppliedAmount.numericValue',
+        'hasAppliedAmount.unit',
+        'hasApplicationMethod',
+        'usesFertilizer',
     ]),
-    FarmCalendarActivity: new Set([
-        'title', 'responsibleAgent', 'hasStartDatetime',
-    ]),
-    Alert: new Set([
-        'title', 'validFrom', 'validTo', 'severity',
-    ]),
-    Observation: new Set([
-        'title', 'phenomenonTime',
-        'hasResult.hasValue', 'observedProperty',
-    ]),
+    FarmCalendarActivity: new Set(['title', 'responsibleAgent', 'hasStartDatetime']),
+    Alert: new Set(['title', 'validFrom', 'validTo', 'severity']),
+    Observation: new Set(['title', 'phenomenonTime', 'hasResult.hasValue', 'observedProperty']),
     IrrigationOperation: new Set([
-        'title', 'responsibleAgent', 'hasStartDatetime', 'operatedOn',
-        'hasAppliedAmount.numericValue', 'hasAppliedAmount.unit', 'usesIrrigationSystem',
+        'title',
+        'responsibleAgent',
+        'hasStartDatetime',
+        'operatedOn',
+        'hasAppliedAmount.numericValue',
+        'hasAppliedAmount.unit',
+        'usesIrrigationSystem',
     ]),
     SprayingRecommendation: new Set([
-        'title', 'phenomenonTime', 'hasArea',
-        'hasResult.hasValue', 'observedProperty', 'usesPesticide',
+        'title',
+        'phenomenonTime',
+        'hasArea',
+        'hasResult.hasValue',
+        'observedProperty',
+        'usesPesticide',
     ]),
-    VigorEstimation: new Set([
-        'title', 'phenomenonTime', 'hasArea',
-        'hasResult.hasValue', 'observedProperty',
-    ]),
-    YieldPrediction: new Set([
-        'title', 'phenomenonTime', 'hasArea',
-        'hasResult.hasValue', 'observedProperty',
-    ]),
-    AnimalActivity: new Set([
-        'title', 'responsibleAgent', 'hasStartDatetime', 'hasAnimal',
-    ]),
+    VigorEstimation: new Set(['title', 'phenomenonTime', 'hasArea', 'hasResult.hasValue', 'observedProperty']),
+    YieldPrediction: new Set(['title', 'phenomenonTime', 'hasArea', 'hasResult.hasValue', 'observedProperty']),
+    AnimalActivity: new Set(['title', 'responsibleAgent', 'hasStartDatetime', 'hasAnimal']),
     AnimalLactatingActivity: new Set([
-        'title', 'responsibleAgent', 'hasStartDatetime', 'hasAnimal',
-        'hasDaysInMilk', 'hasLactationNumber', 'hasControl',
-        'hasTotalMilkYield.hasValue', 'hasTotalMilkYield.unit',
-        'hasMilkYield.hasValue', 'hasMilkYield.unit',
-        'hasRCS.hasValue', 'hasRCS.unit',
-        'hasUrea.hasValue', 'hasUrea.unit',
-        'hasFat.hasValue', 'hasFat.unit',
-        'hasProtein.hasValue', 'hasProtein.unit',
-        'hasDryMatter.hasValue', 'hasDryMatter.unit',
+        'title',
+        'responsibleAgent',
+        'hasStartDatetime',
+        'hasAnimal',
+        'hasDaysInMilk',
+        'hasLactationNumber',
+        'hasControl',
+        'hasTotalMilkYield.hasValue',
+        'hasTotalMilkYield.unit',
+        'hasMilkYield.hasValue',
+        'hasMilkYield.unit',
+        'hasRCS.hasValue',
+        'hasRCS.unit',
+        'hasUrea.hasValue',
+        'hasUrea.unit',
+        'hasFat.hasValue',
+        'hasFat.unit',
+        'hasProtein.hasValue',
+        'hasProtein.unit',
+        'hasDryMatter.hasValue',
+        'hasDryMatter.unit',
     ]),
     CropPlantingActivity: new Set([
-        'title', 'responsibleAgent', 'hasStartDatetime', 'hasAgriCrop',
-        'hasAppliedAmount.numericValue', 'hasAppliedAmount.unit',
+        'title',
+        'responsibleAgent',
+        'hasStartDatetime',
+        'hasAgriCrop',
+        'hasAppliedAmount.numericValue',
+        'hasAppliedAmount.unit',
     ]),
     CropHarvestActivity: new Set([
-        'title', 'responsibleAgent', 'hasStartDatetime', 'hasAgriCrop',
-        'productionAmount.hasValue', 'productionAmount.unit',
+        'title',
+        'responsibleAgent',
+        'hasStartDatetime',
+        'hasAgriCrop',
+        'productionAmount.hasValue',
+        'productionAmount.unit',
     ]),
-    StartCultivationActivity: new Set([
-        'title', 'hasStartDatetime', 'hasAgriCrop',
-    ]),
-    EndCultivationActivity: new Set([
-        'title', 'hasStartDatetime', 'hasAgriCrop',
-    ]),
+    StartCultivationActivity: new Set(['title', 'hasStartDatetime', 'hasAgriCrop']),
+    EndCultivationActivity: new Set(['title', 'hasStartDatetime', 'hasAgriCrop']),
 };
 
 /**
  * Date fields that end what another one starts, keyed by the start: Start/End, Observed at/End on
  * observations, and Valid from/Valid to on alerts.
  */
-const END_OF: Record<string, string> = { hasStartDatetime: 'hasEndDatetime', phenomenonTime: 'hasEndDatetime', validFrom: 'validTo' };
+const END_OF: Record<string, string> = {
+    hasStartDatetime: 'hasEndDatetime',
+    phenomenonTime: 'hasEndDatetime',
+    validFrom: 'validTo',
+};
 
 /** Amounts are DecimalField(max_digits=10, decimal_places=2) in Farm Calendar: 0 up to 99,999,999.99. */
 const AMOUNT_RULES: NumberRules = { min: 0, decimals: 2, maxDigits: 10 };
@@ -135,7 +181,8 @@ const PERCENT_RULES: NumberRules = { min: 0, max: 100 };
 const isPercent = (unit: unknown) => String(unit ?? '').trim() === '%';
 
 /** A number's rules, narrowed to 0-100 when its unit is "%". */
-const withUnit = (rules: NumberRules, unit: unknown): NumberRules => (isPercent(unit) ? { ...rules, ...PERCENT_RULES } : rules);
+const withUnit = (rules: NumberRules, unit: unknown): NumberRules =>
+    isPercent(unit) ? { ...rules, ...PERCENT_RULES } : rules;
 
 /** The measurements of a lactating animal, each a value (an amount) with its unit. */
 const MEASUREMENTS: { key: string; label: string }[] = [
@@ -155,7 +202,7 @@ const NUMBER_RULES: Record<string, NumberRules> = {
     hasDaysInMilk: { min: 0, decimals: 0, maxDigits: 8 },
     hasLactationNumber: { min: 1, decimals: 0, maxDigits: 8 },
     hasArea: AREA_RULES,
-    ...Object.fromEntries(MEASUREMENTS.map(m => [`${m.key}.hasValue`, AMOUNT_RULES])),
+    ...Object.fromEntries(MEASUREMENTS.map((m) => [`${m.key}.hasValue`, AMOUNT_RULES])),
 };
 
 /** The unit field of a value with a unit, e.g. "hasResult.unit" for "hasResult.hasValue". */
@@ -173,7 +220,7 @@ const MAX_LENGTHS: Record<string, number> = {
     'hasAppliedAmount.unit': 255,
     'productionAmount.unit': 255,
     hasControl: 255,
-    ...Object.fromEntries(MEASUREMENTS.map(m => [`${m.key}.unit`, 255])),
+    ...Object.fromEntries(MEASUREMENTS.map((m) => [`${m.key}.unit`, 255])),
 };
 
 type CompostMaterial = AddRawMaterialOperationModel['hasCompostMaterial'][number];
@@ -201,12 +248,16 @@ const pileProblem = (pile: string): string | undefined =>
     pile.includes(':') ? "Can't contain a colon (:)." : maxLengthProblem(pile, 355);
 
 /** A reference to something chosen in the form, as Farm Calendar takes it; null when nothing is chosen. */
-const reference = (kind: string, id: string) => (id ? { '@id': `urn:farmcalendar:${kind}:${id}`, '@type': kind } : null);
+const reference = (kind: string, id: string) =>
+    id ? { '@id': `urn:farmcalendar:${kind}:${id}`, '@type': kind } : null;
 
 /** What is wrong with a compost material: its name may have up to 100 characters, its unit 255. */
 const materialProblems = (material: CompostMaterial) => ({
     typeName: maxLengthProblem(material.typeName, 100),
-    numericValue: numberProblem(asText(material.quantityValue?.numericValue), withUnit(AMOUNT_RULES, material.quantityValue?.unit)),
+    numericValue: numberProblem(
+        asText(material.quantityValue?.numericValue),
+        withUnit(AMOUNT_RULES, material.quantityValue?.unit),
+    ),
     unit: maxLengthProblem(material.quantityValue?.unit, 255),
 });
 
@@ -225,10 +276,19 @@ const dateIn = (data: object, name: string): Dayjs | null => {
     return date.isValid() ? date : null;
 };
 
-const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, activityTypes, onAdd, onDelete, onSave, loading, canEdit, canDelete }: ActivityDynamicCRUDActionsProps<T>) => {
+const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({
+    activity,
+    activityTypes,
+    onAdd,
+    onDelete,
+    onSave,
+    loading,
+    canEdit,
+    canDelete,
+}: ActivityDynamicCRUDActionsProps<T>) => {
     const navigate = useNavigate();
     const { session } = useSession();
-    const preselectedParcelId = session?.farm_parcel?.["@id"].split(':').pop() ?? '';
+    const preselectedParcelId = session?.farm_parcel?.['@id'].split(':').pop() ?? '';
 
     const [formData, setFormData] = useState<T>(activity);
     const requiredKeys = REQUIRED_KEYS_BY_TYPE[formData['@type']] ?? new Set<string>();
@@ -253,39 +313,36 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
     const [allActivities, setAllActivities] = useState<FarmCalendarActivityModel[]>([]);
     const [allObservations, setAllObservations] = useState<FarmCalendarActivityModel[]>([]);
 
-    const { fetchData: fetchDataAllActivities, response: responseAllActivities } = useFetch<FarmCalendarActivityModel[]>(
-        `proxy/farmcalendar/api/v1/FarmCalendarActivities/?format=json`,
-        {
-            method: 'GET',
-        }
-    );
+    const { fetchData: fetchDataAllActivities, response: responseAllActivities } = useFetch<
+        FarmCalendarActivityModel[]
+    >(`proxy/farmcalendar/api/v1/FarmCalendarActivities/?format=json`, {
+        method: 'GET',
+    });
 
-    const { fetchData: fetchDataAllObservations, response: responseAllObservations } = useFetch<FarmCalendarActivityModel[]>(
-        `proxy/farmcalendar/api/v1/Observations/?format=json`,
-        {
-            method: 'GET',
-        }
-    );
+    const { fetchData: fetchDataAllObservations, response: responseAllObservations } = useFetch<
+        FarmCalendarActivityModel[]
+    >(`proxy/farmcalendar/api/v1/Observations/?format=json`, {
+        method: 'GET',
+    });
 
     useEffect(() => {
         if (responseAllActivities) {
             setAllActivities(responseAllActivities);
         }
-    }, [responseAllActivities])
+    }, [responseAllActivities]);
 
     useEffect(() => {
         if (responseAllObservations) {
             setAllObservations(responseAllObservations);
         }
-    }, [responseAllObservations])
+    }, [responseAllObservations]);
     /** All calendar activities section end */
 
     /** Parcel-scoped machines, animals and crops section start */
     const [parcelMachines, setParcelMachines] = useState<AgriculturalMachine[]>([]);
-    const { fetchData: fetchParcelMachines, response: parcelMachinesResponse } = useFetch<AgriculturalMachine[]>(
-        '',
-        { method: 'GET' }
-    );
+    const { fetchData: fetchParcelMachines, response: parcelMachinesResponse } = useFetch<AgriculturalMachine[]>('', {
+        method: 'GET',
+    });
     useEffect(() => {
         if (Array.isArray(parcelMachinesResponse)) {
             setParcelMachines(parcelMachinesResponse);
@@ -293,10 +350,9 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
     }, [parcelMachinesResponse]);
 
     const [parcelAnimals, setParcelAnimals] = useState<FarmAnimalModel[]>([]);
-    const { fetchData: fetchParcelAnimals, response: parcelAnimalsResponse } = useFetch<FarmAnimalModel[]>(
-        '',
-        { method: 'GET' }
-    );
+    const { fetchData: fetchParcelAnimals, response: parcelAnimalsResponse } = useFetch<FarmAnimalModel[]>('', {
+        method: 'GET',
+    });
     useEffect(() => {
         if (Array.isArray(parcelAnimalsResponse)) {
             setParcelAnimals(parcelAnimalsResponse);
@@ -304,10 +360,9 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
     }, [parcelAnimalsResponse]);
 
     const [parcelCrops, setParcelCrops] = useState<FarmCropModel[]>([]);
-    const { fetchData: fetchParcelCrops, response: parcelCropsResponse } = useFetch<FarmCropModel[]>(
-        '',
-        { method: 'GET' }
-    );
+    const { fetchData: fetchParcelCrops, response: parcelCropsResponse } = useFetch<FarmCropModel[]>('', {
+        method: 'GET',
+    });
     useEffect(() => {
         if (Array.isArray(parcelCropsResponse)) {
             setParcelCrops(parcelCropsResponse);
@@ -325,7 +380,9 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
             setAllObservations([]);
             return;
         }
-        const onParcel = (list: string) => ({ url: `proxy/farmcalendar/api/v1/${list}/?format=json&parcel=${selectedParcel}` });
+        const onParcel = (list: string) => ({
+            url: `proxy/farmcalendar/api/v1/${list}/?format=json&parcel=${selectedParcel}`,
+        });
         if ('isPartOfActivity' in formData) fetchDataAllActivities(onParcel('FarmCalendarActivities'));
         if ('relatedObservation' in formData) fetchDataAllObservations(onParcel('Observations'));
         if ('usesAgriculturalMachinery' in formData) fetchParcelMachines(onParcel('AgriculturalMachines'));
@@ -352,11 +409,9 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
     useEffect(() => {
         let parentActivityID: string | undefined;
         if ('isPartOfActivity' in formData) {
-            if (formData.isPartOfActivity)
-                parentActivityID = (formData as any).isPartOfActivity["@id"];
+            if (formData.isPartOfActivity) parentActivityID = (formData as any).isPartOfActivity['@id'];
         } else if ('relatedObservation' in formData) {
-            if (formData.relatedObservation)
-                parentActivityID = (formData as any).relatedObservation["@id"];
+            if (formData.relatedObservation) parentActivityID = (formData as any).relatedObservation['@id'];
         }
         if (parentActivityID) {
             const idParts = parentActivityID.split(':');
@@ -365,8 +420,7 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
 
         let cropID: string | undefined;
         if ('hasAgriCrop' in formData) {
-            if (formData.hasAgriCrop)
-                cropID = (formData as any).hasAgriCrop["@id"];
+            if (formData.hasAgriCrop) cropID = (formData as any).hasAgriCrop['@id'];
         }
         if (cropID) {
             const idParts = cropID.split(':');
@@ -375,8 +429,7 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
 
         let animalID: string | undefined;
         if ('hasAnimal' in formData) {
-            if ((formData as any).hasAnimal)
-                animalID = (formData as any).hasAnimal["@id"];
+            if ((formData as any).hasAnimal) animalID = (formData as any).hasAnimal['@id'];
         }
         if (animalID) {
             const idParts = animalID.split(':');
@@ -386,7 +439,9 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
         let agriMachinesIDs: string[] | undefined;
         if ('usesAgriculturalMachinery' in formData) {
             if (formData.usesAgriculturalMachinery)
-                agriMachinesIDs = (formData as any).usesAgriculturalMachinery.map((m: any) => { return m["@id"].split(':')[3] });
+                agriMachinesIDs = (formData as any).usesAgriculturalMachinery.map((m: any) => {
+                    return m['@id'].split(':')[3];
+                });
         }
         if (agriMachinesIDs) {
             setSelectedAgriMachines(agriMachinesIDs);
@@ -394,8 +449,7 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
 
         let operatedOnCompostPile: string | undefined;
         if ('isOperatedOn' in formData) {
-            if (formData.isOperatedOn)
-                operatedOnCompostPile = (formData as any).isOperatedOn["@id"];
+            if (formData.isOperatedOn) operatedOnCompostPile = (formData as any).isOperatedOn['@id'];
         }
         if (operatedOnCompostPile) {
             const idParts = operatedOnCompostPile.split(':');
@@ -404,8 +458,7 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
 
         let pesticideID: string | undefined;
         if ('usesPesticide' in formData) {
-            if (formData.usesPesticide)
-                pesticideID = (formData as any).usesPesticide["@id"];
+            if (formData.usesPesticide) pesticideID = (formData as any).usesPesticide['@id'];
         }
         if (pesticideID) {
             const idParts = pesticideID.split(':');
@@ -414,8 +467,7 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
 
         let fertilizerID: string | undefined;
         if ('usesFertilizer' in formData) {
-            if (formData.usesFertilizer)
-                fertilizerID = (formData as any).usesFertilizer["@id"];
+            if (formData.usesFertilizer) fertilizerID = (formData as any).usesFertilizer['@id'];
         }
         if (fertilizerID) {
             const idParts = fertilizerID.split(':');
@@ -424,8 +476,7 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
 
         let severity: string | undefined;
         if ('severity' in formData) {
-            if (formData.severity)
-                severity = (formData as any).severity;
+            if (formData.severity) severity = (formData as any).severity;
         }
         if (severity) {
             setSeverity(severity);
@@ -433,8 +484,7 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
 
         let usesIrrigationSystem: string | undefined;
         if ('usesIrrigationSystem' in formData) {
-            if (formData.usesIrrigationSystem)
-                usesIrrigationSystem = (formData as any).usesIrrigationSystem;
+            if (formData.usesIrrigationSystem) usesIrrigationSystem = (formData as any).usesIrrigationSystem;
         }
         if (usesIrrigationSystem) {
             setUsesIrrigationSystem(usesIrrigationSystem);
@@ -448,7 +498,7 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
         const { name, value } = e.target;
         const keys = name.split('.');
 
-        setFormData(prev => {
+        setFormData((prev) => {
             const newState = JSON.parse(JSON.stringify(prev)) as T;
 
             let currentLevel: any = newState;
@@ -459,7 +509,6 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                 const finalKey = keys[keys.length - 1];
                 const isNumeric = typeof currentLevel[finalKey] === 'number';
                 currentLevel[finalKey] = isNumeric ? (value === '' ? NaN : Number(value)) : value;
-
             } catch (error) {
                 console.error(`Error setting nested property "${name}":`, error);
                 return prev;
@@ -471,7 +520,7 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
     const handleDateChange = (newValue: Dayjs | null, fieldName: string) => {
         // A half-typed date isn't a date yet: keep the last complete one until the typing is done.
         if (newValue && !newValue.isValid()) return;
-        setFormData(prev => {
+        setFormData((prev) => {
             const next = { ...prev, [fieldName]: newValue ? newValue.toISOString() : null } as T;
             // Moving the start moves the end by the same amount, so the activity keeps its length
             // (a new activity starts and ends at the same moment, so its end simply follows the start).
@@ -480,30 +529,34 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
             const end = endName ? dateIn(prev, endName) : null;
             if (!newValue || !end) return next;
             const start = dateIn(prev, fieldName);
-            const movedEnd = start ? end.add(newValue.diff(start), 'millisecond') : end.isBefore(newValue) ? newValue : end;
+            const movedEnd = start
+                ? end.add(newValue.diff(start), 'millisecond')
+                : end.isBefore(newValue)
+                  ? newValue
+                  : end;
             return { ...next, [endName]: movedEnd.toISOString() } as T;
         });
     };
 
     const handleOperatedOnCompostPile = (e: React.ChangeEvent<HTMLInputElement>) => {
         setOperatedOnCompostPile(e.target.value);
-    }
+    };
 
     const handleAddCompostMaterial = () => {
-        setFormData(prev => {
+        setFormData((prev) => {
             if (!prev || !('hasCompostMaterial' in prev)) return prev;
 
             const newState = JSON.parse(JSON.stringify(prev)) as T & AddRawMaterialOperationModel;
             const newMaterial = {
-                "@id": Date.now().toString(),
-                "@type": '',
+                '@id': Date.now().toString(),
+                '@type': '',
                 typeName: '',
                 quantityValue: {
-                    "@id": '',
-                    "@type": '',
+                    '@id': '',
+                    '@type': '',
                     unit: '',
-                    numericValue: 0
-                }
+                    numericValue: 0,
+                },
             };
             newState.hasCompostMaterial.push(newMaterial);
 
@@ -512,28 +565,27 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
     };
 
     const handleRemoveCompostMaterial = (itemId: string) => () => {
-        setFormData(prev => {
+        setFormData((prev) => {
             if (!prev || !('hasCompostMaterial' in prev)) return prev;
 
             const newState = JSON.parse(JSON.stringify(prev)) as T & AddRawMaterialOperationModel;
-            newState.hasCompostMaterial = newState.hasCompostMaterial.filter(mat => mat['@id'] !== itemId);
+            newState.hasCompostMaterial = newState.hasCompostMaterial.filter((mat) => mat['@id'] !== itemId);
 
             return newState;
         });
     };
 
-    const handleCompostMaterialChange = (itemId: string) =>
-        (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-
+    const handleCompostMaterialChange =
+        (itemId: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
             const { name, value } = e.target;
             const keys = name.split('.');
 
-            setFormData(prev => {
+            setFormData((prev) => {
                 if (!prev || !('hasCompostMaterial' in prev)) return prev;
 
                 const newState = JSON.parse(JSON.stringify(prev)) as T & AddRawMaterialOperationModel;
 
-                const materialToUpdate = newState.hasCompostMaterial.find(mat => mat['@id'] === itemId);
+                const materialToUpdate = newState.hasCompostMaterial.find((mat) => mat['@id'] === itemId);
                 if (!materialToUpdate) return prev;
 
                 let currentLevel: any = materialToUpdate;
@@ -546,7 +598,6 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
 
                     const isNumeric = typeof currentLevel[finalKey] === 'number';
                     currentLevel[finalKey] = isNumeric ? (value === '' ? NaN : Number(value)) : value;
-
                 } catch (error) {
                     console.error(`Error setting nested property "${name}" on item ${itemId}:`, error);
                     return prev;
@@ -567,7 +618,8 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
         const end = dateIn(formData, END_OF[startName]);
         return !!start && !!end && end.isBefore(start, 'minute');
     };
-    const datesOutOfOrder = canEdit && Object.keys(END_OF).some((startName) => startName in formData && endsBeforeStart(startName));
+    const datesOutOfOrder =
+        canEdit && Object.keys(END_OF).some((startName) => startName in formData && endsBeforeStart(startName));
 
     /** The earliest end the picker offers: the start's minute. */
     const earliestEnd = (startName: string) => (canEdit ? dateIn(formData, startName)?.startOf('minute') : undefined);
@@ -599,9 +651,10 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
     const compostMaterials = (): CompostMaterial[] =>
         ((formData as unknown as Record<string, unknown>).hasCompostMaterial as CompostMaterial[] | undefined) ?? [];
 
-    const hasWrongValues = [...Object.keys(NUMBER_RULES), ...Object.keys(MAX_LENGTHS)].some(name => valueProblem(name))
-        || ('isOperatedOn' in formData && Boolean(pileProblem(operatedOnCompostPile)))
-        || compostMaterials().some(material => Object.values(materialProblems(material)).some(Boolean));
+    const hasWrongValues =
+        [...Object.keys(NUMBER_RULES), ...Object.keys(MAX_LENGTHS)].some((name) => valueProblem(name)) ||
+        ('isOperatedOn' in formData && Boolean(pileProblem(operatedOnCompostPile))) ||
+        compostMaterials().some((material) => Object.values(materialProblems(material)).some(Boolean));
 
     /** Field rendering helpers start */
     const renderDateFields = () => {
@@ -616,7 +669,8 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                         slotProps={{
                             textField: {
                                 required: isReq('hasStartDatetime'),
-                                error: showErrors && (isReq('hasStartDatetime') && isDateInvalid(formData.hasStartDatetime)),
+                                error:
+                                    showErrors && isReq('hasStartDatetime') && isDateInvalid(formData.hasStartDatetime),
                             },
                         }}
                     />
@@ -630,7 +684,7 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                         slotProps={{
                             textField: {
                                 required: isReq('phenomenonTime'),
-                                error: showErrors && (isReq('phenomenonTime') && isDateInvalid(formData.phenomenonTime)),
+                                error: showErrors && isReq('phenomenonTime') && isDateInvalid(formData.phenomenonTime),
                             },
                         }}
                     />
@@ -644,7 +698,7 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                         slotProps={{
                             textField: {
                                 required: isReq('validFrom'),
-                                error: showErrors && (isReq('validFrom') && isDateInvalid(formData.validFrom)),
+                                error: showErrors && isReq('validFrom') && isDateInvalid(formData.validFrom),
                             },
                         }}
                     />
@@ -660,9 +714,12 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                             textField: {
                                 // Undefined lets the picker mark a half-typed date itself.
                                 error: (canEdit && endsBeforeStart(endStartName)) || undefined,
-                                helperText: canEdit && endsBeforeStart(endStartName)
-                                    ? (endStartName === 'phenomenonTime' ? "Can't be before Observed at" : "Can't be before the start")
-                                    : undefined,
+                                helperText:
+                                    canEdit && endsBeforeStart(endStartName)
+                                        ? endStartName === 'phenomenonTime'
+                                            ? "Can't be before Observed at"
+                                            : "Can't be before the start"
+                                        : undefined,
                             },
                         }}
                     />
@@ -677,17 +734,19 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                         slotProps={{
                             textField: {
                                 required: isReq('validTo'),
-                                error: (canEdit && endsBeforeStart('validFrom'))
-                                    || (showErrors && isReq('validTo') && isDateInvalid(formData.validTo))
-                                    || undefined,
-                                helperText: canEdit && endsBeforeStart('validFrom') ? "Can't be before Valid from" : undefined,
+                                error:
+                                    (canEdit && endsBeforeStart('validFrom')) ||
+                                    (showErrors && isReq('validTo') && isDateInvalid(formData.validTo)) ||
+                                    undefined,
+                                helperText:
+                                    canEdit && endsBeforeStart('validFrom') ? "Can't be before Valid from" : undefined,
                             },
                         }}
                     />
                 )}
             </>
-        )
-    }
+        );
+    };
 
     const renderAgentAndMachinery = () => {
         return (
@@ -695,29 +754,36 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                 {'responsibleAgent' in formData && (
                     <TextField
                         slotProps={{ input: { readOnly: !canEdit } }}
-                        fullWidth margin="normal" label="Done by"
+                        fullWidth
+                        margin="normal"
+                        label="Done by"
                         name="responsibleAgent"
                         required={isReq('responsibleAgent')}
                         value={formData.responsibleAgent ?? ''}
                         onChange={handleChange}
-                        error={showErrors && (isReq('responsibleAgent') && !(formData.responsibleAgent ? formData.responsibleAgent as string : '').trim())} />
+                        error={
+                            showErrors &&
+                            isReq('responsibleAgent') &&
+                            !(formData.responsibleAgent ? (formData.responsibleAgent as string) : '').trim()
+                        }
+                    />
                 )}
                 {'usesAgriculturalMachinery' in formData && (
                     <GenericSelect<AgriculturalMachine>
                         canEdit={canEdit && !!selectedParcel}
                         multiple={true}
-                        endpoint=''
+                        endpoint=""
                         data={parcelMachines}
                         label={selectedParcel ? 'Machinery used' : 'Machinery used (choose a parcel first)'}
-                        getOptionLabel={item => `${item.name} (${item.model})`}
-                        getOptionValue={item => item["@id"].split(':')[3]}
+                        getOptionLabel={(item) => `${item.name} (${item.model})`}
+                        getOptionValue={(item) => item['@id'].split(':')[3]}
                         setSelectedValue={setSelectedAgriMachines}
                         selectedValue={selectedAgriMachines}
                     />
                 )}
             </>
-        )
-    }
+        );
+    };
 
     const renderSensorResultAndObservedProperty = () => {
         type SensorShape = { name: string };
@@ -728,25 +794,31 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                 {'madeBySensor' in formData && (
                     <TextField
                         slotProps={{ input: { readOnly: !canEdit } }}
-                        fullWidth margin="normal" label="Measured by"
+                        fullWidth
+                        margin="normal"
+                        label="Measured by"
                         name="madeBySensor.name"
                         required={isReq('madeBySensor.name')}
                         value={(formData.madeBySensor as SensorShape).name ?? ''}
                         onChange={handleChange}
                         error={fieldError('madeBySensor.name')}
-                        helperText={fieldMessage('madeBySensor.name')} />
+                        helperText={fieldMessage('madeBySensor.name')}
+                    />
                 )}
                 {'hasResult' in formData && (
                     <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
                         <TextField
                             slotProps={{ input: { readOnly: !canEdit } }}
-                            fullWidth margin="normal" label="Result"
+                            fullWidth
+                            margin="normal"
+                            label="Result"
                             name="hasResult.hasValue"
                             required={isReq('hasResult.hasValue')}
                             value={(formData.hasResult as ResultShape).hasValue ?? ''}
                             onChange={handleChange}
                             error={fieldError('hasResult.hasValue')}
-                            helperText={fieldMessage('hasResult.hasValue')} />
+                            helperText={fieldMessage('hasResult.hasValue')}
+                        />
                         <UnitField
                             margin="none"
                             readOnly={!canEdit}
@@ -755,67 +827,77 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                             value={(formData.hasResult as ResultShape).unit ?? ''}
                             onChange={handleChange}
                             error={fieldError('hasResult.unit')}
-                            helperText={fieldMessage('hasResult.unit')} />
+                            helperText={fieldMessage('hasResult.unit')}
+                        />
                     </Stack>
                 )}
                 {'observedProperty' in formData && (
                     <TextField
                         slotProps={{ input: { readOnly: !canEdit } }}
-                        fullWidth margin="normal" label="What was observed"
+                        fullWidth
+                        margin="normal"
+                        label="What was observed"
                         name="observedProperty"
                         required={isReq('observedProperty')}
                         value={formData.observedProperty ?? ''}
                         onChange={handleChange}
                         error={fieldError('observedProperty')}
-                        helperText={fieldMessage('observedProperty')} />
+                        helperText={fieldMessage('observedProperty')}
+                    />
                 )}
             </>
-        )
-    }
+        );
+    };
 
     const renderSeverity = () => {
         return (
             <>
                 {'severity' in formData && (
-                    <GenericSelect<GenericAlertOptions['actions']['POST']['severity']['choices'][number], GenericAlertOptions>
+                    <GenericSelect<
+                        GenericAlertOptions['actions']['POST']['severity']['choices'][number],
+                        GenericAlertOptions
+                    >
                         canEdit={canEdit}
-                        endpoint='proxy/farmcalendar/api/v1/Alerts/?format=json'
+                        endpoint="proxy/farmcalendar/api/v1/Alerts/?format=json"
                         method="OPTIONS"
-                        label='Severity'
+                        label="Severity"
                         selectedValue={severity}
                         setSelectedValue={setSeverity}
-                        transformResponse={a => a.actions.POST.severity.choices}
-                        getOptionLabel={item => item.display_name}
-                        getOptionValue={item => item.value}
+                        transformResponse={(a) => a.actions.POST.severity.choices}
+                        getOptionLabel={(item) => item.display_name}
+                        getOptionValue={(item) => item.value}
                         required={isReq('severity')}
-                        error={showErrors && (isReq('severity') && !severity)}
+                        error={showErrors && isReq('severity') && !severity}
                     />
                 )}
             </>
-        )
-    }
+        );
+    };
 
     const renderUsesIrrigationSystem = () => {
         return (
             <>
                 {'usesIrrigationSystem' in formData && (
-                    <GenericSelect<IrrigationOperationOptions['actions']['POST']['usesIrrigationSystem']['choices'][number], IrrigationOperationOptions>
+                    <GenericSelect<
+                        IrrigationOperationOptions['actions']['POST']['usesIrrigationSystem']['choices'][number],
+                        IrrigationOperationOptions
+                    >
                         canEdit={canEdit}
-                        endpoint='proxy/farmcalendar/api/v1/IrrigationOperations/?format=json'
+                        endpoint="proxy/farmcalendar/api/v1/IrrigationOperations/?format=json"
                         method="OPTIONS"
-                        label='Irrigation system'
+                        label="Irrigation system"
                         selectedValue={usesIrrigationSystem}
                         setSelectedValue={setUsesIrrigationSystem}
-                        transformResponse={a => a.actions.POST.usesIrrigationSystem.choices}
-                        getOptionLabel={item => item.display_name}
-                        getOptionValue={item => item.value}
+                        transformResponse={(a) => a.actions.POST.usesIrrigationSystem.choices}
+                        getOptionLabel={(item) => item.display_name}
+                        getOptionValue={(item) => item.value}
                         required={isReq('usesIrrigationSystem')}
-                        error={showErrors && (isReq('usesIrrigationSystem') && !usesIrrigationSystem)}
+                        error={showErrors && isReq('usesIrrigationSystem') && !usesIrrigationSystem}
                     />
                 )}
             </>
-        )
-    }
+        );
+    };
 
     const renderSelectedCrop = () => {
         return (
@@ -823,20 +905,24 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                 {'hasAgriCrop' in formData && (
                     <GenericSelect<FarmCropModel>
                         canEdit={canEdit && !!selectedParcel}
-                        endpoint=''
+                        endpoint=""
                         data={parcelCrops}
                         label={selectedParcel ? 'Crop' : 'Crop (choose a parcel first)'}
                         selectedValue={selectedAgriCrop}
                         setSelectedValue={setSelectedAgriCrop}
-                        getOptionLabel={item => [capitalise(item.name), capitalise(item.cropSpecies?.name), item.growth_stage].filter(Boolean).join(' · ')}
-                        getOptionValue={item => item["@id"].split(':')[3]}
+                        getOptionLabel={(item) =>
+                            [capitalise(item.name), capitalise(item.cropSpecies?.name), item.growth_stage]
+                                .filter(Boolean)
+                                .join(' · ')
+                        }
+                        getOptionValue={(item) => item['@id'].split(':')[3]}
                         required={isReq('hasAgriCrop')}
-                        error={showErrors && (isReq('hasAgriCrop') && !selectedAgriCrop)}
+                        error={showErrors && isReq('hasAgriCrop') && !selectedAgriCrop}
                     />
                 )}
             </>
-        )
-    }
+        );
+    };
 
     const renderSelectedAnimal = () => {
         return (
@@ -844,20 +930,22 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                 {'hasAnimal' in formData && (
                     <GenericSelect<FarmAnimalModel>
                         canEdit={canEdit && !!selectedParcel}
-                        endpoint=''
+                        endpoint=""
                         data={parcelAnimals}
                         label={selectedParcel ? 'Animal' : 'Animal (choose a parcel first)'}
                         selectedValue={selectedAnimal}
                         setSelectedValue={setSelectedAnimal}
-                        getOptionLabel={item => `${item.name || item.nationalID} - ${item.species} ${item.breed ? '(' + item.breed + ')' : ''}`}
-                        getOptionValue={item => item["@id"].split(':')[3]}
+                        getOptionLabel={(item) =>
+                            `${item.name || item.nationalID} - ${item.species} ${item.breed ? '(' + item.breed + ')' : ''}`
+                        }
+                        getOptionValue={(item) => item['@id'].split(':')[3]}
                         required={isReq('hasAnimal')}
-                        error={showErrors && (isReq('hasAnimal') && !selectedAnimal)}
+                        error={showErrors && isReq('hasAnimal') && !selectedAnimal}
                     />
                 )}
             </>
-        )
-    }
+        );
+    };
 
     const renderLactationFields = () => {
         if (!('hasDaysInMilk' in formData)) return null;
@@ -866,7 +954,9 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                 <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
                     <TextField
                         slotProps={{ input: { readOnly: !canEdit } }}
-                        fullWidth margin="normal" label="Days in milk"
+                        fullWidth
+                        margin="normal"
+                        label="Days in milk"
                         name="hasDaysInMilk"
                         type="number"
                         required={isReq('hasDaysInMilk')}
@@ -877,7 +967,9 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                     />
                     <TextField
                         slotProps={{ input: { readOnly: !canEdit } }}
-                        fullWidth margin="normal" label="Lactation number"
+                        fullWidth
+                        margin="normal"
+                        label="Lactation number"
                         name="hasLactationNumber"
                         type="number"
                         required={isReq('hasLactationNumber')}
@@ -888,7 +980,9 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                     />
                     <TextField
                         slotProps={{ input: { readOnly: !canEdit } }}
-                        fullWidth margin="normal" label="Control"
+                        fullWidth
+                        margin="normal"
+                        label="Control"
                         name="hasControl"
                         required={isReq('hasControl')}
                         value={asText(valueAt(formData, 'hasControl'))}
@@ -897,11 +991,13 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                         helperText={fieldMessage('hasControl')}
                     />
                 </Stack>
-                {MEASUREMENTS.map(m => (
+                {MEASUREMENTS.map((m) => (
                     <Stack key={m.key} direction={{ xs: 'column', sm: 'row' }} spacing={2}>
                         <TextField
                             slotProps={{ input: { readOnly: !canEdit } }}
-                            fullWidth margin="normal" label={`${m.label} value`}
+                            fullWidth
+                            margin="normal"
+                            label={`${m.label} value`}
                             name={`${m.key}.hasValue`}
                             type="number"
                             required={isReq(`${m.key}.hasValue`)}
@@ -912,7 +1008,9 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                         />
                         <TextField
                             slotProps={{ input: { readOnly: !canEdit } }}
-                            fullWidth margin="normal" label={`${m.label} unit`}
+                            fullWidth
+                            margin="normal"
+                            label={`${m.label} unit`}
                             name={`${m.key}.unit`}
                             required={isReq(`${m.key}.unit`)}
                             value={asText(valueAt(formData, `${m.key}.unit`))}
@@ -923,8 +1021,8 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                     </Stack>
                 ))}
             </>
-        )
-    }
+        );
+    };
 
     const renderHasArea = () => {
         return (
@@ -940,11 +1038,12 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                         value={shownNumber(valueAt(formData, 'hasArea'))}
                         onChange={handleChange}
                         error={fieldError('hasArea')}
-                        helperText={fieldMessage('hasArea')} />
+                        helperText={fieldMessage('hasArea')}
+                    />
                 )}
             </>
-        )
-    }
+        );
+    };
 
     const renderOperatedOnCompostPile = () => {
         return (
@@ -952,17 +1051,24 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                 {'isOperatedOn' in formData && (
                     <TextField
                         slotProps={{ input: { readOnly: !canEdit } }}
-                        fullWidth margin="normal" label="Compost pile"
+                        fullWidth
+                        margin="normal"
+                        label="Compost pile"
                         name="isOperatedOn.@id"
                         required={isReq('isOperatedOn')}
                         value={operatedOnCompostPile}
                         onChange={handleOperatedOnCompostPile}
-                        error={showErrors && ((isReq('isOperatedOn') && !operatedOnCompostPile.trim()) || Boolean(pileProblem(operatedOnCompostPile)))}
-                        helperText={showErrors ? pileProblem(operatedOnCompostPile) : undefined} />
+                        error={
+                            showErrors &&
+                            ((isReq('isOperatedOn') && !operatedOnCompostPile.trim()) ||
+                                Boolean(pileProblem(operatedOnCompostPile)))
+                        }
+                        helperText={showErrors ? pileProblem(operatedOnCompostPile) : undefined}
+                    />
                 )}
             </>
-        )
-    }
+        );
+    };
 
     const renderApplicationMethod = () => {
         return (
@@ -970,20 +1076,23 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                 {'hasApplicationMethod' in formData && (
                     <TextField
                         slotProps={{ input: { readOnly: !canEdit } }}
-                        fullWidth margin="normal" label="Application method"
+                        fullWidth
+                        margin="normal"
+                        label="Application method"
                         name="hasApplicationMethod"
                         required={isReq('hasApplicationMethod')}
                         value={formData.hasApplicationMethod ?? ''}
                         onChange={handleChange}
                         error={fieldError('hasApplicationMethod')}
-                        helperText={fieldMessage('hasApplicationMethod')} />
+                        helperText={fieldMessage('hasApplicationMethod')}
+                    />
                 )}
             </>
-        )
-    }
+        );
+    };
 
     const renderAppliedAmount = () => {
-        type AppliedAmountShape = { unit: string, numericValue: number };
+        type AppliedAmountShape = { unit: string; numericValue: number };
 
         return (
             <>
@@ -991,51 +1100,60 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                     <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
                         <TextField
                             slotProps={{ input: { readOnly: !canEdit } }}
-                            fullWidth label={formData['@type'] === 'CropPlantingActivity' ? 'Amount planted' : 'Amount'}
+                            fullWidth
+                            label={formData['@type'] === 'CropPlantingActivity' ? 'Amount planted' : 'Amount'}
                             name="hasAppliedAmount.numericValue"
                             type="number"
                             required={isReq('hasAppliedAmount.numericValue')}
-                            value={isNaN((formData.hasAppliedAmount as AppliedAmountShape)['numericValue']) ?
-                                '' : (formData.hasAppliedAmount as AppliedAmountShape)["numericValue"]}
+                            value={
+                                isNaN((formData.hasAppliedAmount as AppliedAmountShape)['numericValue'])
+                                    ? ''
+                                    : (formData.hasAppliedAmount as AppliedAmountShape)['numericValue']
+                            }
                             onChange={handleChange}
                             error={fieldError('hasAppliedAmount.numericValue')}
-                            helperText={fieldMessage('hasAppliedAmount.numericValue')} />
+                            helperText={fieldMessage('hasAppliedAmount.numericValue')}
+                        />
                         {formData['@type'] === 'IrrigationOperation' ? (
                             // FE-only convention: irrigation applied-amount unit is restricted to
                             // a fixed set (not enforced by BE). Labels use superscript m³.
                             <TextField
                                 select
                                 slotProps={{ input: { readOnly: !canEdit } }}
-                                fullWidth margin="normal" label="Unit"
+                                fullWidth
+                                margin="normal"
+                                label="Unit"
                                 name="hasAppliedAmount.unit"
                                 required={isReq('hasAppliedAmount.unit')}
                                 value={(formData.hasAppliedAmount as AppliedAmountShape).unit ?? ''}
                                 onChange={handleChange}
                                 error={fieldError('hasAppliedAmount.unit')}
-                                helperText={fieldMessage('hasAppliedAmount.unit')}>
+                                helperText={fieldMessage('hasAppliedAmount.unit')}
+                            >
                                 <MenuItem value="m3">m³</MenuItem>
                                 <MenuItem value="m3/hectare">m³/hectare</MenuItem>
                             </TextField>
                         ) : (
                             <UnitField
-                            margin="none"
+                                margin="none"
                                 readOnly={!canEdit}
                                 name="hasAppliedAmount.unit"
                                 required={isReq('hasAppliedAmount.unit')}
                                 value={(formData.hasAppliedAmount as AppliedAmountShape).unit ?? ''}
                                 onChange={handleChange}
                                 error={fieldError('hasAppliedAmount.unit')}
-                                helperText={fieldMessage('hasAppliedAmount.unit')} />
+                                helperText={fieldMessage('hasAppliedAmount.unit')}
+                            />
                         )}
                     </Stack>
                 )}
             </>
-        )
-    }
+        );
+    };
 
     /** A field of the activity by name, for the fields only some activity types have. */
     const fieldValue = (name: string): unknown => (formData as unknown as Record<string, unknown>)[name];
-    type QuantityShape = { unit?: string | null, hasValue?: string | number | null };
+    type QuantityShape = { unit?: string | null; hasValue?: string | number | null };
     const productionAmount = () => (fieldValue('productionAmount') ?? {}) as QuantityShape;
 
     const renderPlantingFrom = () => {
@@ -1043,13 +1161,15 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
         return (
             <TextField
                 slotProps={{ input: { readOnly: !canEdit } }}
-                fullWidth label="Planted from"
+                fullWidth
+                label="Planted from"
                 name="plantingFrom"
                 value={(fieldValue('plantingFrom') as string | null) ?? ''}
                 onChange={handleChange}
-                helperText="For example seed, seedlings, cuttings or tubers" />
+                helperText="For example seed, seedlings, cuttings or tubers"
+            />
         );
-    }
+    };
 
     const renderProductionAmount = () => {
         if (!('productionAmount' in formData)) return null;
@@ -1058,14 +1178,16 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
                 <TextField
                     slotProps={{ input: { readOnly: !canEdit } }}
-                    fullWidth label="Amount harvested"
+                    fullWidth
+                    label="Amount harvested"
                     name="productionAmount.hasValue"
                     type="number"
                     required={isReq('productionAmount.hasValue')}
                     value={shownNumber(amount.hasValue)}
                     onChange={handleChange}
                     error={fieldError('productionAmount.hasValue')}
-                    helperText={fieldMessage('productionAmount.hasValue')} />
+                    helperText={fieldMessage('productionAmount.hasValue')}
+                />
                 <UnitField
                     margin="none"
                     readOnly={!canEdit}
@@ -1074,23 +1196,26 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                     value={amount.unit ?? ''}
                     onChange={handleChange}
                     error={fieldError('productionAmount.unit')}
-                    helperText={fieldMessage('productionAmount.unit')} />
+                    helperText={fieldMessage('productionAmount.unit')}
+                />
             </Stack>
         );
-    }
+    };
 
     const renderCultivationSeason = () => {
         if (!('cultivationSeason' in formData)) return null;
         return (
             <TextField
                 slotProps={{ input: { readOnly: !canEdit } }}
-                fullWidth label="Season"
+                fullWidth
+                label="Season"
                 name="cultivationSeason"
                 value={(fieldValue('cultivationSeason') as string | null) ?? ''}
                 onChange={handleChange}
-                helperText="For example 2026, or 2026/2027 for a crop that grows over winter" />
+                helperText="For example 2026, or 2026/2027 for a crop that grows over winter"
+            />
         );
-    }
+    };
 
     const renderPesticide = () => {
         return (
@@ -1098,20 +1223,22 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                 {'usesPesticide' in formData && (
                     <SearchableSelect<PesticideModel>
                         canEdit={canEdit}
-                        endpoint='proxy/farmcalendar/api/v1/Pesticides/?format=json'
+                        endpoint="proxy/farmcalendar/api/v1/Pesticides/?format=json"
                         itemEndpoint={(id) => `proxy/farmcalendar/api/v1/Pesticides/${id}/?format=json`}
-                        label='Pesticide'
+                        label="Pesticide"
                         selectedValue={selectedPesticide}
                         setSelectedValue={setSelectedPesticide}
-                        getOptionLabel={item => `${item.hasCommercialName} - ${item.hasActiveSubstance} - ${item.hasPreharvestInterval}`}
-                        getOptionValue={item => item["@id"].split(':')[3]}
+                        getOptionLabel={(item) =>
+                            `${item.hasCommercialName} - ${item.hasActiveSubstance} - ${item.hasPreharvestInterval}`
+                        }
+                        getOptionValue={(item) => item['@id'].split(':')[3]}
                         required={isReq('usesPesticide')}
-                        error={showErrors && (isReq('usesPesticide') && !selectedPesticide)}
+                        error={showErrors && isReq('usesPesticide') && !selectedPesticide}
                     />
                 )}
             </>
-        )
-    }
+        );
+    };
 
     const renderFertilizer = () => {
         return (
@@ -1119,20 +1246,22 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                 {'usesFertilizer' in formData && (
                     <SearchableSelect<FertilizerModel>
                         canEdit={canEdit}
-                        endpoint='proxy/farmcalendar/api/v1/Fertilizers/?format=json'
+                        endpoint="proxy/farmcalendar/api/v1/Fertilizers/?format=json"
                         itemEndpoint={(id) => `proxy/farmcalendar/api/v1/Fertilizers/${id}/?format=json`}
-                        label='Fertiliser'
+                        label="Fertiliser"
                         selectedValue={selectedFertilizer}
                         setSelectedValue={setSelectedFertilizer}
-                        getOptionLabel={item => `${item.hasCommercialName} - ${item.hasActiveSubstance} - ${item.hasNutrientConcentration}`}
-                        getOptionValue={item => item["@id"].split(':')[3]}
+                        getOptionLabel={(item) =>
+                            `${item.hasCommercialName} - ${item.hasActiveSubstance} - ${item.hasNutrientConcentration}`
+                        }
+                        getOptionValue={(item) => item['@id'].split(':')[3]}
                         required={isReq('usesFertilizer')}
-                        error={showErrors && (isReq('usesFertilizer') && !selectedFertilizer)}
+                        error={showErrors && isReq('usesFertilizer') && !selectedFertilizer}
                     />
                 )}
             </>
-        )
-    }
+        );
+    };
 
     const renderCompostMaterials = () => {
         return (
@@ -1140,63 +1269,90 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                 {'hasCompostMaterial' in formData && (
                     <Box display={'flex'} flexDirection={'column'} gap={2}>
                         <Typography variant="h6">Compost materials</Typography>
-                        {(formData.hasCompostMaterial as AddRawMaterialOperationModel['hasCompostMaterial']).map((compMat) => {
-                            const problems = showErrors ? materialProblems(compMat) : undefined;
-                            return (
-                                <Card key={`compMat-${compMat["@id"]}`} /*sx={{ backgroundColor: theme.palette.background.default }}*/>
-                                    <CardContent>
-                                        <Stack display={'flex'} direction={{ sm: 'column', md: 'row' }} gap={2}>
-                                            <Box display={'flex'} gap={2} minWidth={"60%"}>
-                                                <TextField fullWidth label="Material name"
-                                                    slotProps={{ input: { readOnly: !canEdit } }}
-                                                    name="typeName"
-                                                    value={compMat.typeName ?? ''}
-                                                    onChange={handleCompostMaterialChange(compMat["@id"])}
-                                                    error={showErrors && (!compMat.typeName?.trim() || Boolean(problems?.typeName))}
-                                                    helperText={problems?.typeName} />
-                                                <TextField fullWidth label="Quantity"
-                                                    slotProps={{ input: { readOnly: !canEdit } }}
-                                                    name="quantityValue.numericValue"
-                                                    type="number"
-                                                    value={isNaN(compMat.quantityValue.numericValue) ? '' : compMat.quantityValue.numericValue}
-                                                    onChange={handleCompostMaterialChange(compMat["@id"])}
-                                                    error={showErrors && (!asText(compMat.quantityValue.numericValue).trim() || Boolean(problems?.numericValue))}
-                                                    helperText={problems?.numericValue} />
-                                            </Box>
-                                            <Box display={'flex'} gap={2} flex={1} minWidth={200}>
-                                                <TextField fullWidth label="Unit"
-                                                    slotProps={{ input: { readOnly: !canEdit } }}
-                                                    name="quantityValue.unit"
-                                                    value={compMat.quantityValue.unit ?? ''}
-                                                    onChange={handleCompostMaterialChange(compMat["@id"])}
-                                                    error={showErrors && (!compMat.quantityValue.unit?.trim() || Boolean(problems?.unit))}
-                                                    helperText={problems?.unit} />
-                                                <IconButton aria-label="remove"
-                                                    disabled={!canEdit}
-                                                    onClick={handleRemoveCompostMaterial(compMat["@id"])}>
-                                                    <RemoveCircleOutlineIcon />
-                                                </IconButton>
-                                            </Box>
-                                        </Stack>
-                                    </CardContent>
-                                </Card>
-                            );
-                        })}
-                        {canEdit &&
+                        {(formData.hasCompostMaterial as AddRawMaterialOperationModel['hasCompostMaterial']).map(
+                            (compMat) => {
+                                const problems = showErrors ? materialProblems(compMat) : undefined;
+                                return (
+                                    <Card
+                                        key={`compMat-${compMat['@id']}`} /*sx={{ backgroundColor: theme.palette.background.default }}*/
+                                    >
+                                        <CardContent>
+                                            <Stack display={'flex'} direction={{ sm: 'column', md: 'row' }} gap={2}>
+                                                <Box display={'flex'} gap={2} minWidth={'60%'}>
+                                                    <TextField
+                                                        fullWidth
+                                                        label="Material name"
+                                                        slotProps={{ input: { readOnly: !canEdit } }}
+                                                        name="typeName"
+                                                        value={compMat.typeName ?? ''}
+                                                        onChange={handleCompostMaterialChange(compMat['@id'])}
+                                                        error={
+                                                            showErrors &&
+                                                            (!compMat.typeName?.trim() || Boolean(problems?.typeName))
+                                                        }
+                                                        helperText={problems?.typeName}
+                                                    />
+                                                    <TextField
+                                                        fullWidth
+                                                        label="Quantity"
+                                                        slotProps={{ input: { readOnly: !canEdit } }}
+                                                        name="quantityValue.numericValue"
+                                                        type="number"
+                                                        value={
+                                                            isNaN(compMat.quantityValue.numericValue)
+                                                                ? ''
+                                                                : compMat.quantityValue.numericValue
+                                                        }
+                                                        onChange={handleCompostMaterialChange(compMat['@id'])}
+                                                        error={
+                                                            showErrors &&
+                                                            (!asText(compMat.quantityValue.numericValue).trim() ||
+                                                                Boolean(problems?.numericValue))
+                                                        }
+                                                        helperText={problems?.numericValue}
+                                                    />
+                                                </Box>
+                                                <Box display={'flex'} gap={2} flex={1} minWidth={200}>
+                                                    <TextField
+                                                        fullWidth
+                                                        label="Unit"
+                                                        slotProps={{ input: { readOnly: !canEdit } }}
+                                                        name="quantityValue.unit"
+                                                        value={compMat.quantityValue.unit ?? ''}
+                                                        onChange={handleCompostMaterialChange(compMat['@id'])}
+                                                        error={
+                                                            showErrors &&
+                                                            (!compMat.quantityValue.unit?.trim() ||
+                                                                Boolean(problems?.unit))
+                                                        }
+                                                        helperText={problems?.unit}
+                                                    />
+                                                    <IconButton
+                                                        aria-label="remove"
+                                                        disabled={!canEdit}
+                                                        onClick={handleRemoveCompostMaterial(compMat['@id'])}
+                                                    >
+                                                        <RemoveCircleOutlineIcon />
+                                                    </IconButton>
+                                                </Box>
+                                            </Stack>
+                                        </CardContent>
+                                    </Card>
+                                );
+                            },
+                        )}
+                        {canEdit && (
                             <Box sx={{ display: 'flex', justifyContent: 'center', mt: 2 }}>
-                                <Button variant="outlined"
-                                    startIcon={<AddIcon />}
-                                    onClick={handleAddCompostMaterial}
-                                >
+                                <Button variant="outlined" startIcon={<AddIcon />} onClick={handleAddCompostMaterial}>
                                     Add compost material
                                 </Button>
                             </Box>
-                        }
+                        )}
                     </Box>
                 )}
             </>
-        )
-    }
+        );
+    };
 
     const renderNestedActivities = () => {
         let nestedActivities = [];
@@ -1207,109 +1363,130 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
             nestedActivities.push(...(formData.hasNestedOperation as any));
         }
         if (nestedActivities.length && allActivities.length) {
-            const allActivitiesWithEndpoints = allActivities.map(a => {
+            const allActivitiesWithEndpoints = allActivities.map((a) => {
                 return {
                     ...a,
-                    activity_endpoint: activityTypes.find(at => at["@id"].split(':')[3] === a.activityType["@id"].split(':')[3])?.activity_endpoint
-                }
-            })
+                    activity_endpoint: activityTypes.find(
+                        (at) => at['@id'].split(':')[3] === a.activityType['@id'].split(':')[3],
+                    )?.activity_endpoint,
+                };
+            });
 
-            nestedActivities = nestedActivities.map(na => {
-                const naID = na["@id"].split(':')[3];
-                const additionalParams = allActivitiesWithEndpoints.find(a => a["@id"].split(':')[3] === naID);
+            nestedActivities = nestedActivities.map((na) => {
+                const naID = na['@id'].split(':')[3];
+                const additionalParams = allActivitiesWithEndpoints.find((a) => a['@id'].split(':')[3] === naID);
 
                 return {
                     ...na,
                     title: additionalParams?.title,
                     hasStartDatetime: additionalParams?.hasStartDatetime,
                     hasEndDatetime: additionalParams?.hasEndDatetime,
-                    activity_endpoint: additionalParams?.activity_endpoint
-                }
-            })
+                    activity_endpoint: additionalParams?.activity_endpoint,
+                };
+            });
         }
         return (
             <>
-                {nestedActivities.length > 0 &&
+                {nestedActivities.length > 0 && (
                     <Card>
                         <CardContent>
                             <Typography variant="h6">Nested activities</Typography>
                             <List dense={nestedActivities.length > 10}>
                                 {nestedActivities.map((n: any) => {
-                                    return <ListItem key={`nested-activity-${n["@id"]}`} disablePadding>
-                                        <ListItemButton onClick={() => {
-                                            navigate(`/farm-calendar/edit-activity/${n["@id"].split(":")[3]}`, { state: { api: n.activity_endpoint, activityTypes: activityTypes } })
-
-                                        }}>
-                                            <ListItemText
-                                                primary={`${n.title} (${dayjs(n.hasStartDatetime).format('YYYY-MM-DD HH:mm')} - ${dayjs(n.hasEndDatetime).format('YYYY-MM-DD HH:mm')})`}
-                                            />
-                                        </ListItemButton>
-                                    </ListItem>
+                                    return (
+                                        <ListItem key={`nested-activity-${n['@id']}`} disablePadding>
+                                            <ListItemButton
+                                                onClick={() => {
+                                                    navigate(`/farm-calendar/edit-activity/${n['@id'].split(':')[3]}`, {
+                                                        state: {
+                                                            api: n.activity_endpoint,
+                                                            activityTypes: activityTypes,
+                                                        },
+                                                    });
+                                                }}
+                                            >
+                                                <ListItemText
+                                                    primary={`${n.title} (${dayjs(n.hasStartDatetime).format('YYYY-MM-DD HH:mm')} - ${dayjs(n.hasEndDatetime).format('YYYY-MM-DD HH:mm')})`}
+                                                />
+                                            </ListItemButton>
+                                        </ListItem>
+                                    );
                                 })}
                             </List>
                         </CardContent>
                     </Card>
-                }
+                )}
             </>
-        )
-    }
+        );
+    };
     /** Field rendering helpers end */
 
     /** -------------------------------------------------------------------------- */
 
     /** Validation start */
     const fieldValidators: Record<string, () => boolean> = {
-        'title': () => !!formData.title?.trim(),
-        'responsibleAgent': () => !!((formData as any).responsibleAgent ?? '').toString().trim(),
-        'hasStartDatetime': () => !isDateInvalid((formData as any).hasStartDatetime),
-        'phenomenonTime': () => !isDateInvalid((formData as any).phenomenonTime),
-        'validFrom': () => !isDateInvalid((formData as any).validFrom),
-        'validTo': () => !isDateInvalid((formData as any).validTo),
-        'operatedOn': () => !!selectedParcel,
-        'hasAgriCrop': () => !!selectedAgriCrop,
-        'usesPesticide': () => !!selectedPesticide,
-        'usesFertilizer': () => !!selectedFertilizer,
-        'usesIrrigationSystem': () => !!usesIrrigationSystem,
-        'relatedObservation': () => !!parentActivity,
-        'isOperatedOn': () => !!operatedOnCompostPile.trim(),
+        title: () => !!formData.title?.trim(),
+        responsibleAgent: () => !!((formData as any).responsibleAgent ?? '').toString().trim(),
+        hasStartDatetime: () => !isDateInvalid((formData as any).hasStartDatetime),
+        phenomenonTime: () => !isDateInvalid((formData as any).phenomenonTime),
+        validFrom: () => !isDateInvalid((formData as any).validFrom),
+        validTo: () => !isDateInvalid((formData as any).validTo),
+        operatedOn: () => !!selectedParcel,
+        hasAgriCrop: () => !!selectedAgriCrop,
+        usesPesticide: () => !!selectedPesticide,
+        usesFertilizer: () => !!selectedFertilizer,
+        usesIrrigationSystem: () => !!usesIrrigationSystem,
+        relatedObservation: () => !!parentActivity,
+        isOperatedOn: () => !!operatedOnCompostPile.trim(),
         // An area observation's area starts as "" (isNaN('') is false), a planting's as NaN: both are empty.
-        'hasArea': () => filled('hasArea'),
-        'hasAppliedAmount.numericValue': () => !isNaN(((formData as any).hasAppliedAmount?.numericValue) as number),
+        hasArea: () => filled('hasArea'),
+        'hasAppliedAmount.numericValue': () => !isNaN((formData as any).hasAppliedAmount?.numericValue as number),
         'hasAppliedAmount.unit': () => !!((formData as any).hasAppliedAmount?.unit ?? '').toString().trim(),
         'productionAmount.hasValue': () => filled('productionAmount.hasValue'),
         'productionAmount.unit': () => filled('productionAmount.unit'),
         'hasResult.hasValue': () => !!((formData as any).hasResult?.hasValue ?? '').toString().trim(),
         'hasResult.unit': () => !!((formData as any).hasResult?.unit ?? '').toString().trim(),
-        'observedProperty': () => !!((formData as any).observedProperty ?? '').toString().trim(),
+        observedProperty: () => !!((formData as any).observedProperty ?? '').toString().trim(),
         'madeBySensor.name': () => !!((formData as any).madeBySensor?.name ?? '').toString().trim(),
-        'hasApplicationMethod': () => !!((formData as any).hasApplicationMethod ?? '').toString().trim(),
-        'severity': () => !!severity,
-        'hasAnimal': () => !!selectedAnimal,
+        hasApplicationMethod: () => !!((formData as any).hasApplicationMethod ?? '').toString().trim(),
+        severity: () => !!severity,
+        hasAnimal: () => !!selectedAnimal,
         // Measurement values come from Farm Calendar as numbers, which are NaN once emptied: filled() counts that as empty.
-        ...Object.fromEntries(['hasDaysInMilk', 'hasLactationNumber', 'hasControl', ...MEASUREMENTS.flatMap(m => [`${m.key}.hasValue`, `${m.key}.unit`])]
-            .map(name => [name, () => filled(name)])),
-        'hasCompostMaterial': () => {
+        ...Object.fromEntries(
+            [
+                'hasDaysInMilk',
+                'hasLactationNumber',
+                'hasControl',
+                ...MEASUREMENTS.flatMap((m) => [`${m.key}.hasValue`, `${m.key}.unit`]),
+            ].map((name) => [name, () => filled(name)]),
+        ),
+        hasCompostMaterial: () => {
             const arr = (formData as any).hasCompostMaterial;
             if (!Array.isArray(arr) || arr.length === 0) return false;
-            return arr.every((m: any) =>
-                !!m.typeName?.trim()
-                && !!asText(m.quantityValue?.numericValue).trim()
-                && !!m.quantityValue?.unit?.trim()
+            return arr.every(
+                (m: any) =>
+                    !!m.typeName?.trim() &&
+                    !!asText(m.quantityValue?.numericValue).trim() &&
+                    !!m.quantityValue?.unit?.trim(),
             );
         },
     };
 
-    const isFormInvalid = !selectedParcel || Array.from(requiredKeys).some(k => {
-        const fn = fieldValidators[k];
-        return fn ? !fn() : false;
-    });
+    const isFormInvalid =
+        !selectedParcel ||
+        Array.from(requiredKeys).some((k) => {
+            const fn = fieldValidators[k];
+            return fn ? !fn() : false;
+        });
     /** Validation end */
 
     /** Button handler functions start */
     const prepPostAndPatch = () => {
         const body = { ...formData };
         /** Sets one of the fields only some activity types have. */
-        const set = (name: string, value: unknown) => { (body as Record<string, unknown>)[name] = value; };
+        const set = (name: string, value: unknown) => {
+            (body as Record<string, unknown>)[name] = value;
+        };
         // New objects rather than filling in the old ones: a parcel, pesticide, fertiliser or animal that was
         // deleted comes back as null.
         if ('hasAgriParcel' in body) {
@@ -1319,19 +1496,21 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
         }
         if ('isPartOfActivity' in body) {
             if (!body.isPartOfActivity) {
-                body.isPartOfActivity = { '@id': '', '@type': 'FarmCalendarActivity' }
+                body.isPartOfActivity = { '@id': '', '@type': 'FarmCalendarActivity' };
             }
             if (parentActivity) {
-                (body.isPartOfActivity as { '@id': string })['@id'] = `urn:farmcalendar:FarmCalendarActivity:${parentActivity}`;
+                (body.isPartOfActivity as { '@id': string })['@id'] =
+                    `urn:farmcalendar:FarmCalendarActivity:${parentActivity}`;
             } else {
                 body.isPartOfActivity = null;
             }
         } else if ('relatedObservation' in body) {
             if (!body.relatedObservation) {
-                body.relatedObservation = { '@id': '', '@type': 'Observation' }
+                body.relatedObservation = { '@id': '', '@type': 'Observation' };
             }
             if (parentActivity) {
-                (body.relatedObservation as { '@id': string })['@id'] = `urn:farmcalendar:Observation:${parentActivity}`;
+                (body.relatedObservation as { '@id': string })['@id'] =
+                    `urn:farmcalendar:Observation:${parentActivity}`;
             } else {
                 body.relatedObservation = null;
             }
@@ -1376,18 +1555,24 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
             set('hasArea', area === '' ? null : area);
         }
         return body;
-    }
+    };
 
     /** Shows what is missing instead of a disabled button with no explanation. */
     const readyToSave = () => {
         if (!isFormInvalid && !hasWrongValues && !datesOutOfOrder) return true;
         setShowErrors(true);
-        notify('error', hasWrongValues
-            ? 'Check the highlighted fields.'
-            : isFormInvalid
-                ? 'Some required fields are empty. Fill in the fields marked in red.'
-                : 'The end is before the start. Change the date marked in red.');
-        setTimeout(() => document.querySelector('.Mui-error')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
+        notify(
+            'error',
+            hasWrongValues
+                ? 'Check the highlighted fields.'
+                : isFormInvalid
+                  ? 'Some required fields are empty. Fill in the fields marked in red.'
+                  : 'The end is before the start. Change the date marked in red.',
+        );
+        setTimeout(
+            () => document.querySelector('.Mui-error')?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
+            50,
+        );
         return false;
     };
 
@@ -1399,7 +1584,7 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
     const handlePatch = () => {
         if (!readyToSave()) return;
         onSave && onSave(prepPostAndPatch());
-    }
+    };
 
     const handleDelete = () => {
         onDelete && onDelete();
@@ -1413,52 +1598,66 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                     <Stack direction={'column'} spacing={2}>
                         <TextField
                             slotProps={{ input: { readOnly: !canEdit } }}
-                            fullWidth margin="normal" label="Title" name="title"
+                            fullWidth
+                            margin="normal"
+                            label="Title"
+                            name="title"
                             required={isReq('title')}
-                            value={formData.title ?? ''} onChange={handleChange}
+                            value={formData.title ?? ''}
+                            onChange={handleChange}
                             error={fieldError('title')}
                             helperText={fieldMessage('title')}
                         />
                         {renderDateFields()}
                         <TextField
                             slotProps={{ input: { readOnly: !canEdit } }}
-                            fullWidth margin="normal" multiline rows={4} label="Details" name="details"
-                            value={formData.details ?? ''} onChange={handleChange}
+                            fullWidth
+                            margin="normal"
+                            multiline
+                            rows={4}
+                            label="Details"
+                            name="details"
+                            value={formData.details ?? ''}
+                            onChange={handleChange}
                         />
                         {renderAgentAndMachinery()}
                         <GenericSelect<FarmParcelModel>
                             canEdit={canEdit}
-                            endpoint='proxy/farmcalendar/api/v1/FarmParcels/?format=json'
-                            label='Parcel'
+                            endpoint="proxy/farmcalendar/api/v1/FarmParcels/?format=json"
+                            label="Parcel"
                             selectedValue={selectedParcel}
                             setSelectedValue={chooseParcel}
-                            getOptionLabel={item => `${item.identifier} (${item.category})`}
-                            getOptionValue={item => item["@id"].split(':')[3]}
+                            getOptionLabel={(item) => `${item.identifier} (${item.category})`}
+                            getOptionValue={(item) => item['@id'].split(':')[3]}
                             required
-                            error={showErrors && (!selectedParcel)}
+                            error={showErrors && !selectedParcel}
                         />
                         {/* NTH: string filtering of the displayed activities */}
                         <GenericSelect<FarmCalendarActivityModel>
                             canEdit={canEdit}
-                            endpoint=''
+                            endpoint=""
                             data={'relatedObservation' in formData ? allObservations : allActivities}
-                            label={'relatedObservation' in formData ? 'Related observation (optional)' : 'Part of another activity (optional)'}
+                            label={
+                                'relatedObservation' in formData
+                                    ? 'Related observation (optional)'
+                                    : 'Part of another activity (optional)'
+                            }
                             // Filtering out the current activity to avoid recursive links
-                            transformResponse={resp => {
-                                return resp.filter(fa => {
-                                    return fa["@id"].split(':')[3] !== formData["@id"].split(':')[3]
-                                })
+                            transformResponse={(resp) => {
+                                return resp.filter((fa) => {
+                                    return fa['@id'].split(':')[3] !== formData['@id'].split(':')[3];
+                                });
                             }}
                             selectedValue={parentActivity}
                             setSelectedValue={setParentActivity}
-                            getOptionLabel={item => {
+                            getOptionLabel={(item) => {
                                 const start = (item as any).hasStartDatetime ?? (item as any).phenomenonTime;
                                 const end = (item as any).hasEndDatetime;
                                 return `${item.title} (${dayjs(start).format('YYYY-MM-DD HH:mm')}${end ? ` - ${dayjs(end).format('YYYY-MM-DD HH:mm')}` : ''})`;
                             }}
-                            getOptionValue={item => item["@id"].split(':')[3]}
+                            getOptionValue={(item) => item['@id'].split(':')[3]}
                             required={isReq('relatedObservation')}
-                            error={showErrors && (isReq('relatedObservation') && !parentActivity)}
+                            error={showErrors && isReq('relatedObservation') && !parentActivity}
                         />
                         {renderSeverity()}
                         {renderSensorResultAndObservedProperty()}
@@ -1481,28 +1680,32 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                 </CardContent>
             </Card>
             <Box sx={{ display: 'flex', justifyContent: 'flex-start', gap: 2 }}>
-                {onAdd && <Button
-                    variant="contained"
-                    color="primary"
-                    startIcon={<AddIcon />}
-                    loading={loading}
-                    loadingPosition="start"
-                    disabled={!canEdit}
-                    onClick={handlePost}
-                >
-                    Save activity
-                </Button>}
-                {onSave && <Button
-                    variant="contained"
-                    color="primary"
-                    startIcon={<SaveIcon />}
-                    loading={loading}
-                    loadingPosition="start"
-                    disabled={!canEdit}
-                    onClick={handlePatch}
-                >
-                    Save changes
-                </Button>}
+                {onAdd && (
+                    <Button
+                        variant="contained"
+                        color="primary"
+                        startIcon={<AddIcon />}
+                        loading={loading}
+                        loadingPosition="start"
+                        disabled={!canEdit}
+                        onClick={handlePost}
+                    >
+                        Save activity
+                    </Button>
+                )}
+                {onSave && (
+                    <Button
+                        variant="contained"
+                        color="primary"
+                        startIcon={<SaveIcon />}
+                        loading={loading}
+                        loadingPosition="start"
+                        disabled={!canEdit}
+                        onClick={handlePatch}
+                    >
+                        Save changes
+                    </Button>
+                )}
             </Box>
             {onDelete && (
                 <DeleteSection
@@ -1514,7 +1717,7 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({ activity, act
                 />
             )}
         </>
-    )
-}
+    );
+};
 
 export default ActivityDynamicCRUDActions;

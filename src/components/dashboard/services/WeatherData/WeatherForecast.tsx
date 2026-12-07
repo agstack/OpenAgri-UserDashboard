@@ -1,18 +1,21 @@
-import { useEffect, useMemo } from "react";
-import { Box, Card, CardContent, Skeleton, Stack, Typography } from "@mui/material";
+import { useEffect, useMemo } from 'react';
+import { Box, Card, CardContent, Skeleton, Stack, Typography } from '@mui/material';
 import WaterDropIcon from '@mui/icons-material/WaterDrop';
 import NavigationIcon from '@mui/icons-material/Navigation';
-import dayjs from "dayjs";
-import ContentGuard from "@components/shared/ContentGuard/ContentGuard";
-import LoadError from "@components/shared/LoadError/LoadError";
-import { useSession } from "@contexts/SessionContext";
-import useFetch from "@hooks/useFetch";
-import { WeatherForecastModel } from "@models/WeatherForecast";
-import { windMsToKmh } from "@utils/weatherFormat";
-import { byDay, compassPoint, ForecastSlot, forecastSlots } from "@utils/forecastSlots";
+import dayjs from 'dayjs';
+import ContentGuard from '@components/shared/ContentGuard/ContentGuard';
+import LoadError from '@components/shared/LoadError/LoadError';
+import { useSession } from '@contexts/SessionContext';
+import useFetch from '@hooks/useFetch';
+import { WeatherForecastModel } from '@models/WeatherForecast';
+import { windMsToKmh } from '@utils/weatherFormat';
+import { byDay, compassPoint, ForecastSlot, forecastSlots } from '@utils/forecastSlots';
 
 // Time, temperature, rain, wind on phones; humidity added from tablet width up.
-const COLUMNS = { xs: '3.25rem 2.75rem minmax(0, 1fr) minmax(0, 1.2fr)', sm: '4rem 4rem minmax(0, 1fr) minmax(0, 1fr) 5.5rem' };
+const COLUMNS = {
+    xs: '3.25rem 2.75rem minmax(0, 1fr) minmax(0, 1.2fr)',
+    sm: '4rem 4rem minmax(0, 1fr) minmax(0, 1fr) 5.5rem',
+};
 
 const percent = (value?: number) => (value === undefined ? '–' : `${Math.round(value * 100)}%`);
 
@@ -33,35 +36,104 @@ const DayCard = ({ day, slots }: { day: string; slots: ForecastSlot[] }) => (
     <Card>
         <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
             <div>
-                <Typography variant="h6" component="h2">{dayjs(day).format('dddd D MMMM')}</Typography>
+                <Typography variant="h6" component="h2">
+                    {dayjs(day).format('dddd D MMMM')}
+                </Typography>
                 <DaySummary slots={slots} />
             </div>
-            <Box role="table" aria-label={`Forecast for ${dayjs(day).format('dddd D MMMM')}`} sx={{ fontVariantNumeric: 'tabular-nums' }}>
-                <Box role="row" sx={{ display: 'grid', gridTemplateColumns: COLUMNS, columnGap: 1.5, pb: 0.75, borderBottom: 1, borderColor: 'divider' }}>
+            <Box
+                role="table"
+                aria-label={`Forecast for ${dayjs(day).format('dddd D MMMM')}`}
+                sx={{ fontVariantNumeric: 'tabular-nums' }}
+            >
+                <Box
+                    role="row"
+                    sx={{
+                        display: 'grid',
+                        gridTemplateColumns: COLUMNS,
+                        columnGap: 1.5,
+                        pb: 0.75,
+                        borderBottom: 1,
+                        borderColor: 'divider',
+                    }}
+                >
                     {['Time', 'Temp', 'Rain', 'Wind'].map((label) => (
-                        <Typography key={label} role="columnheader" variant="body2" color="text.secondary" sx={{ fontWeight: 600 }}>{label}</Typography>
+                        <Typography
+                            key={label}
+                            role="columnheader"
+                            variant="body2"
+                            color="text.secondary"
+                            sx={{ fontWeight: 600 }}
+                        >
+                            {label}
+                        </Typography>
                     ))}
-                    <Typography role="columnheader" variant="body2" color="text.secondary" sx={{ fontWeight: 600, display: { xs: 'none', sm: 'block' } }}>Humidity</Typography>
+                    <Typography
+                        role="columnheader"
+                        variant="body2"
+                        color="text.secondary"
+                        sx={{ fontWeight: 600, display: { xs: 'none', sm: 'block' } }}
+                    >
+                        Humidity
+                    </Typography>
                 </Box>
                 {slots.map((slot) => {
                     const rainy = (slot.rainChance ?? 0) >= 0.5;
                     const from = compassPoint(slot.windDirection);
                     return (
-                        <Box key={slot.time.valueOf()} role="row" sx={{ display: 'grid', gridTemplateColumns: COLUMNS, columnGap: 1.5, alignItems: 'center', py: 1, borderBottom: 1, borderColor: 'divider', '&:last-of-type': { borderBottom: 0 } }}>
+                        <Box
+                            key={slot.time.valueOf()}
+                            role="row"
+                            sx={{
+                                display: 'grid',
+                                gridTemplateColumns: COLUMNS,
+                                columnGap: 1.5,
+                                alignItems: 'center',
+                                py: 1,
+                                borderBottom: 1,
+                                borderColor: 'divider',
+                                '&:last-of-type': { borderBottom: 0 },
+                            }}
+                        >
                             <Typography role="cell">{slot.time.format('HH:mm')}</Typography>
-                            <Typography role="cell" sx={{ fontWeight: 600 }}>{slot.temperature === undefined ? '–' : `${Math.round(slot.temperature)}°`}</Typography>
-                            <Typography role="cell" sx={{ display: 'flex', alignItems: 'center', gap: 0.5, minWidth: 0 }}>
-                                <WaterDropIcon aria-hidden sx={{ fontSize: 18, color: rainy ? 'primary.main' : 'action.disabled' }} />
-                                <span>{percent(slot.rainChance)}{(slot.rainMm ?? 0) >= 0.1 ? ` · ${slot.rainMm!.toFixed(1)} mm` : ''}</span>
+                            <Typography role="cell" sx={{ fontWeight: 600 }}>
+                                {slot.temperature === undefined ? '–' : `${Math.round(slot.temperature)}°`}
                             </Typography>
-                            <Typography role="cell" sx={{ display: 'flex', alignItems: 'center', gap: 0.5, minWidth: 0 }}>
+                            <Typography
+                                role="cell"
+                                sx={{ display: 'flex', alignItems: 'center', gap: 0.5, minWidth: 0 }}
+                            >
+                                <WaterDropIcon
+                                    aria-hidden
+                                    sx={{ fontSize: 18, color: rainy ? 'primary.main' : 'action.disabled' }}
+                                />
+                                <span>
+                                    {percent(slot.rainChance)}
+                                    {(slot.rainMm ?? 0) >= 0.1 ? ` · ${slot.rainMm!.toFixed(1)} mm` : ''}
+                                </span>
+                            </Typography>
+                            <Typography
+                                role="cell"
+                                sx={{ display: 'flex', alignItems: 'center', gap: 0.5, minWidth: 0 }}
+                            >
                                 {slot.windDirection !== undefined && (
                                     // The arrow points where the wind blows to; the text says where it comes from.
-                                    <NavigationIcon aria-hidden sx={{ fontSize: 16, transform: `rotate(${(slot.windDirection + 180) % 360}deg)`, color: 'text.secondary' }} />
+                                    <NavigationIcon
+                                        aria-hidden
+                                        sx={{
+                                            fontSize: 16,
+                                            transform: `rotate(${(slot.windDirection + 180) % 360}deg)`,
+                                            color: 'text.secondary',
+                                        }}
+                                    />
                                 )}
-                                <span>{windMsToKmh(slot.windSpeed)} km/h{from ? ` from ${from}` : ''}</span>
+                                <span>
+                                    {windMsToKmh(slot.windSpeed)} km/h{from ? ` from ${from}` : ''}
+                                </span>
                             </Typography>
-                            <Typography role="cell" sx={{ display: { xs: 'none', sm: 'block' } }}>{slot.humidity === undefined ? '–' : `${Math.round(slot.humidity)}%`}</Typography>
+                            <Typography role="cell" sx={{ display: { xs: 'none', sm: 'block' } }}>
+                                {slot.humidity === undefined ? '–' : `${Math.round(slot.humidity)}%`}
+                            </Typography>
                         </Box>
                     );
                 })}
@@ -78,7 +150,7 @@ const WeatherForecast = () => {
 
     const { fetchData, loading, response, error } = useFetch<WeatherForecastModel[]>(
         `proxy/weather_data/api/data/forecast5/?lat=${lat}&lon=${lon}`,
-        { method: 'GET' }
+        { method: 'GET' },
     );
 
     useEffect(() => {
@@ -96,7 +168,9 @@ const WeatherForecast = () => {
             )}
             {!loading && !error && (
                 <Stack spacing={2}>
-                    {days.map(([day, slots]) => <DayCard key={day} day={day} slots={slots} />)}
+                    {days.map(([day, slots]) => (
+                        <DayCard key={day} day={day} slots={slots} />
+                    ))}
                 </Stack>
             )}
         </ContentGuard>

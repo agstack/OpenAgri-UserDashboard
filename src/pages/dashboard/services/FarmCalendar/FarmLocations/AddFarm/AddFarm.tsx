@@ -1,13 +1,13 @@
-import { useEffect, useState } from "react";
-import { AddFarmProps } from "./AddFarm.types";
-import { FarmModel } from "@models/Farm";
-import { Box, Button } from "@mui/material";
+import { useEffect, useState } from 'react';
+import { AddFarmProps } from './AddFarm.types';
+import { FarmModel } from '@models/Farm';
+import { Box, Button } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
-import useFetch from "@hooks/useFetch";
-import useSnackbar from "@hooks/useSnackbar";
-import { failureMessage, requiredProblem } from "@utils/formValidation";
-import { FarmFieldKey, farmFormatProblems, requiredFarmKeys, useFarmDetailsOptional, valueAt } from "../farmFields";
-import FarmDetailsFields from "../FarmDetailsFields";
+import useFetch from '@hooks/useFetch';
+import useSnackbar from '@hooks/useSnackbar';
+import { failureMessage, requiredProblem } from '@utils/formValidation';
+import { FarmFieldKey, farmFormatProblems, requiredFarmKeys, useFarmDetailsOptional, valueAt } from '../farmFields';
+import FarmDetailsFields from '../FarmDetailsFields';
 
 const emptyFarm = (): FarmModel => ({
     '@type': '',
@@ -37,7 +37,7 @@ const emptyFarm = (): FarmModel => ({
         municipality: '',
         community: '',
         locatorName: '',
-    }
+    },
 });
 
 const AddFarm: React.FC<AddFarmProps> = ({ onAction }) => {
@@ -52,7 +52,7 @@ const AddFarm: React.FC<AddFarmProps> = ({ onAction }) => {
         const { name, value } = e.target;
         const keys = name.split('.');
 
-        setFormData(prev => {
+        setFormData((prev) => {
             const newState = JSON.parse(JSON.stringify(prev)) as FarmModel;
             let currentLevel = newState as unknown as Record<string, unknown>;
             for (let i = 0; i < keys.length - 1; i++) {
@@ -63,10 +63,9 @@ const AddFarm: React.FC<AddFarmProps> = ({ onAction }) => {
         });
     };
 
-    const { fetchData, response, error, loading } = useFetch<FarmModel>(
-        `proxy/farmcalendar/api/v1/Farm/`,
-        { method: 'POST' }
-    );
+    const { fetchData, response, error, loading } = useFetch<FarmModel>(`proxy/farmcalendar/api/v1/Farm/`, {
+        method: 'POST',
+    });
 
     const { showSnackbar } = useSnackbar();
 
@@ -90,7 +89,10 @@ const AddFarm: React.FC<AddFarmProps> = ({ onAction }) => {
         setShowErrors(true);
         if (hasProblems) {
             showSnackbar('error', 'Check the highlighted fields.');
-            setTimeout(() => document.querySelector('.Mui-error')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
+            setTimeout(
+                () => document.querySelector('.Mui-error')?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
+                50,
+            );
             return;
         }
         // Status is not sent: Farm Calendar makes a new farm Active.
@@ -102,7 +104,7 @@ const AddFarm: React.FC<AddFarmProps> = ({ onAction }) => {
             setFormData(emptyFarm());
             setShowErrors(false);
             onAction?.();
-            showSnackbar('success', "Farm added.");
+            showSnackbar('success', 'Farm added.');
         }
     }, [response]);
 
@@ -114,7 +116,12 @@ const AddFarm: React.FC<AddFarmProps> = ({ onAction }) => {
 
     return (
         <>
-            <Box component="form" noValidate autoComplete="off" sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 1 }}>
+            <Box
+                component="form"
+                noValidate
+                autoComplete="off"
+                sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 1 }}
+            >
                 <FarmDetailsFields fieldProps={fieldProps} detailsOptional={detailsOptional} />
             </Box>
             <Box sx={{ mt: 4, display: 'flex', justifyContent: 'flex-start' }}>
@@ -130,7 +137,7 @@ const AddFarm: React.FC<AddFarmProps> = ({ onAction }) => {
                 </Button>
             </Box>
         </>
-    )
-}
+    );
+};
 
 export default AddFarm;

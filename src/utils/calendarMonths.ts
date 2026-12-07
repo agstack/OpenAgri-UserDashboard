@@ -1,4 +1,4 @@
-import dayjs, { Dayjs } from "dayjs";
+import dayjs, { Dayjs } from 'dayjs';
 
 export interface MonthRange {
     /** First day of the month, YYYY-MM-DD. */
@@ -13,7 +13,10 @@ export const monthRanges = (from: Dayjs, to: Dayjs): MonthRange[] => {
     let cursor = dayjs(from).startOf('month');
     const end = dayjs(to).endOf('month');
     while (cursor.isBefore(end) || cursor.isSame(end, 'month')) {
-        months.push({ from: cursor.startOf('month').format('YYYY-MM-DD'), to: cursor.endOf('month').format('YYYY-MM-DD') });
+        months.push({
+            from: cursor.startOf('month').format('YYYY-MM-DD'),
+            to: cursor.endOf('month').format('YYYY-MM-DD'),
+        });
         cursor = cursor.add(1, 'month');
     }
     return months;

@@ -1,30 +1,47 @@
-import GenericSelect from "@components/shared/GenericSelect/GenericSelect";
-import useFetch from "@hooks/useFetch";
-import useSnackbar from "@hooks/useSnackbar";
-import { FarmModel } from "@models/Farm";
-import { FarmParcelModel } from "@models/FarmParcel";
-import { Box, Button, Card, CardContent, Checkbox, FormControlLabel, Skeleton, Stack, TextField, Typography } from "@mui/material";
-import { DateTimePicker } from "@mui/x-date-pickers";
-import dayjs, { Dayjs } from "dayjs";
-import { useEffect, useState } from "react";
-import { useLocation, useNavigate, useOutletContext, useParams } from "react-router-dom";
+import GenericSelect from '@components/shared/GenericSelect/GenericSelect';
+import useFetch from '@hooks/useFetch';
+import useSnackbar from '@hooks/useSnackbar';
+import { FarmModel } from '@models/Farm';
+import { FarmParcelModel } from '@models/FarmParcel';
+import {
+    Box,
+    Button,
+    Card,
+    CardContent,
+    Checkbox,
+    FormControlLabel,
+    Skeleton,
+    Stack,
+    TextField,
+    Typography,
+} from '@mui/material';
+import { DateTimePicker } from '@mui/x-date-pickers';
+import dayjs, { Dayjs } from 'dayjs';
+import { useEffect, useState } from 'react';
+import { useLocation, useNavigate, useOutletContext, useParams } from 'react-router-dom';
 
 import SaveIcon from '@mui/icons-material/Save';
 import InsertDriveFileIcon from '@mui/icons-material/InsertDriveFile';
-import { DeleteSection, DetailHeader, SaveBar } from "@components/shared/DetailPage/DetailPage";
-import { deleteConsequence } from "@utils/deleteConsequences";
-import { countRecords, FIELD_NOTEBOOK_SECTIONS } from "@utils/reportPrecheck";
-import { ServiceContextType } from "@layouts/services/FarmCalendarLayout";
-import WKTPolygonMap from "@components/shared/WKTPolygonMap/WKTPolygonMap";
-import ParcelAreaField from "@components/shared/ParcelAreaField/ParcelAreaField";
-import { wktFirstLatLong } from "@utils/wktPolygon";
-import { useSession } from "@contexts/SessionContext";
-import { generateFieldNotebook } from "@utils/generateReport";
-import { failureMessage, normaliseNumber, requiredProblem } from "@utils/formValidation";
+import { DeleteSection, DetailHeader, SaveBar } from '@components/shared/DetailPage/DetailPage';
+import { deleteConsequence } from '@utils/deleteConsequences';
+import { countRecords, FIELD_NOTEBOOK_SECTIONS } from '@utils/reportPrecheck';
+import { ServiceContextType } from '@layouts/services/FarmCalendarLayout';
+import WKTPolygonMap from '@components/shared/WKTPolygonMap/WKTPolygonMap';
+import ParcelAreaField from '@components/shared/ParcelAreaField/ParcelAreaField';
+import { wktFirstLatLong } from '@utils/wktPolygon';
+import { useSession } from '@contexts/SessionContext';
+import { generateFieldNotebook } from '@utils/generateReport';
+import { failureMessage, normaliseNumber, requiredProblem } from '@utils/formValidation';
 import {
-    Coordinates, OPEN_ENDED_HINT, ParcelDates, ParcelFieldKey, coordinateText, parcelProblems, requiredParcelKeys,
+    Coordinates,
+    OPEN_ENDED_HINT,
+    ParcelDates,
+    ParcelFieldKey,
+    coordinateText,
+    parcelProblems,
+    requiredParcelKeys,
     useParcelDetailsOptional,
-} from "./parcelFields";
+} from './parcelFields';
 
 const textOf = (value: string | number | null | undefined) => (value == null ? '' : String(value));
 
@@ -55,69 +72,77 @@ const FarmParcelPage = () => {
         `proxy/farmcalendar/api/v1/FarmParcels/${id}/?format=json`,
         {
             method: 'GET',
-        }
+        },
     );
 
-    const { fetchData: editFetchData, response: editResponse, error: editError, loading: editLoading } = useFetch<FarmParcelModel>(
-        `proxy/farmcalendar/api/v1/FarmParcels/${id}/?format=json`,
-        {
-            method: 'PATCH',
-        }
-    );
+    const {
+        fetchData: editFetchData,
+        response: editResponse,
+        error: editError,
+        loading: editLoading,
+    } = useFetch<FarmParcelModel>(`proxy/farmcalendar/api/v1/FarmParcels/${id}/?format=json`, {
+        method: 'PATCH',
+    });
 
-    const { fetchData: deleteFetchData, response: deleteResponse, error: deleteError, loading: deleteLoading } = useFetch<boolean>(
-        `proxy/farmcalendar/api/v1/FarmParcels/${id}/?format=json`,
-        {
-            method: 'DELETE',
-        }
-    );
+    const {
+        fetchData: deleteFetchData,
+        response: deleteResponse,
+        error: deleteError,
+        loading: deleteLoading,
+    } = useFetch<boolean>(`proxy/farmcalendar/api/v1/FarmParcels/${id}/?format=json`, {
+        method: 'DELETE',
+    });
 
     const { showSnackbar } = useSnackbar();
 
     useEffect(() => {
         fetchData();
-    }, [])
+    }, []);
 
     useEffect(() => {
         if (error) {
             showSnackbar('error', failureMessage("Couldn't load the parcel.", error));
         }
-    }, [error])
+    }, [error]);
 
     useEffect(() => {
         if (editError) {
             showSnackbar('error', failureMessage("Couldn't save the parcel.", editError));
         }
-    }, [editError])
+    }, [editError]);
 
     useEffect(() => {
         if (deleteError) {
             showSnackbar('error', failureMessage("Couldn't delete the parcel.", deleteError));
         }
-    }, [deleteError])
+    }, [deleteError]);
 
     useEffect(() => {
         if (response) {
-            setParcel({ ...response, area: textOf(response.area), hasIrrigationFlow: textOf(response.hasIrrigationFlow) });
+            setParcel({
+                ...response,
+                area: textOf(response.area),
+                hasIrrigationFlow: textOf(response.hasIrrigationFlow),
+            });
             setDates({
                 validFrom: response.validFrom ? dayjs(response.validFrom) : null,
                 validTo: response.validTo ? dayjs(response.validTo) : null,
             });
             setCoords({ lat: textOf(response.location?.lat), long: textOf(response.location?.long) });
             setTitle(response.identifier);
-            setSelectedFarm(response.farm["@id"].split(':')[3]);
+            setSelectedFarm(response.farm['@id'].split(':')[3]);
         }
-    }, [response])
+    }, [response]);
 
     const navigate = useNavigate();
     const location = useLocation();
-    const returnTo = (location.state as { from?: string } | null)?.from || "/farm-locations/farm-parcels";
+    const returnTo = (location.state as { from?: string } | null)?.from || '/farm-locations/farm-parcels';
 
     useEffect(() => {
         if (editResponse) {
             navigate(returnTo);
         }
-    }, [editResponse])
+    }, [editResponse]);
 
     // Leave the page only once the server confirms the delete; on failure the error message shows.
     useEffect(() => {
@@ -133,33 +158,40 @@ const FarmParcelPage = () => {
         const checked = (e.target as HTMLInputElement).checked;
 
         if (name === 'location.lat' || name === 'location.long') {
-            setCoords(prev => ({ ...prev, [name === 'location.lat' ? 'lat' : 'long']: value }));
+            setCoords((prev) => ({ ...prev, [name === 'location.lat' ? 'lat' : 'long']: value }));
             return;
         }
 
-        setParcel(prev => (prev ? { ...prev, [name]: type === 'checkbox' ? checked : value } : prev));
+        setParcel((prev) => (prev ? { ...prev, [name]: type === 'checkbox' ? checked : value } : prev));
     };
 
     const handleValidDateChange = (fieldName: keyof ParcelDates) => (val: Dayjs | null) => {
-        setDates(prev => ({ ...prev, [fieldName]: val }));
+        setDates((prev) => ({ ...prev, [fieldName]: val }));
     };
 
     const handleGeometryChange = (wkt: string) => {
         const coord = wktFirstLatLong(wkt);
-        setParcel(prev => (prev ? { ...prev, hasGeometry: { ...prev.hasGeometry, asWKT: wkt } } : prev));
+        setParcel((prev) => (prev ? { ...prev, hasGeometry: { ...prev.hasGeometry, asWKT: wkt } } : prev));
         if (coord) setCoords({ lat: coordinateText(coord.lat), long: coordinateText(coord.long) });
     };
 
     const fieldEmpty = (key: ParcelFieldKey): boolean => {
         if (!parcel) return true;
         switch (key) {
-            case 'farm': return !selectedFarm;
-            case 'validFrom': return !dates.validFrom;
-            case 'validTo': return !dates.validTo;
-            case 'location.lat': return !coords.lat.trim();
-            case 'location.long': return !coords.long.trim();
-            case 'hasGeometry.asWKT': return !parcel.hasGeometry?.asWKT?.trim();
-            default: return Boolean(requiredProblem(parcel[key]));
+            case 'farm':
+                return !selectedFarm;
+            case 'validFrom':
+                return !dates.validFrom;
+            case 'validTo':
+                return !dates.validTo;
+            case 'location.lat':
+                return !coords.lat.trim();
+            case 'location.long':
+                return !coords.long.trim();
+            case 'hasGeometry.asWKT':
+                return !parcel.hasGeometry?.asWKT?.trim();
+            default:
+                return Boolean(requiredProblem(parcel[key]));
         }
     };
 
@@ -178,7 +210,7 @@ const FarmParcelPage = () => {
 
     const textProps = (key: Exclude<ParcelFieldKey, 'farm' | 'validFrom' | 'validTo' | 'hasGeometry.asWKT'>) => ({
         name: key,
-        value: key === 'location.lat' ? coords.lat : key === 'location.long' ? coords.long : parcel?.[key] ?? '',
+        value: key === 'location.lat' ? coords.lat : key === 'location.long' ? coords.long : (parcel?.[key] ?? ''),
         onChange: handleChange,
         ...validation(key),
     });
@@ -192,7 +224,10 @@ const FarmParcelPage = () => {
         setShowErrors(true);
         if (hasProblems) {
             showSnackbar('error', 'Check the highlighted fields.');
-            setTimeout(() => document.querySelector('.Mui-error')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
+            setTimeout(
+                () => document.querySelector('.Mui-error')?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
+                50,
+            );
             return;
         }
         editFetchData({
@@ -218,31 +253,51 @@ const FarmParcelPage = () => {
     return (
         <>
             {loading && <Skeleton variant="rectangular" height={48} />}
-            {
-                !(loading || error) &&
+            {!(loading || error) && (
                 <Box display={'flex'} flexDirection={'column'} gap={2}>
-                    <DetailHeader
-                        title={parcel?.identifier || title}
-                        subtitle={parcel?.hasToponym || undefined}
-                    />
+                    <DetailHeader title={parcel?.identifier || title} subtitle={parcel?.hasToponym || undefined} />
                     <Card>
                         <CardContent>
-                            <Stack direction={'column'} spacing={2} >
-                                {parcel && <GenericSelect<FarmModel>
-                                    canEdit={canEdit}
-                                    endpoint='proxy/farmcalendar/api/v1/Farm/?format=json'
-                                    label='Selected farm'
-                                    {...validation('farm')}
-                                    selectedValue={selectedFarm}
-                                    setSelectedValue={setSelectedFarm}
-                                    getOptionLabel={item => `${item.name}`}
-                                    getOptionValue={item => item["@id"].split(':')[3]}>
-                                </GenericSelect>}
+                            <Stack direction={'column'} spacing={2}>
+                                {parcel && (
+                                    <GenericSelect<FarmModel>
+                                        canEdit={canEdit}
+                                        endpoint="proxy/farmcalendar/api/v1/Farm/?format=json"
+                                        label="Selected farm"
+                                        {...validation('farm')}
+                                        selectedValue={selectedFarm}
+                                        setSelectedValue={setSelectedFarm}
+                                        getOptionLabel={(item) => `${item.name}`}
+                                        getOptionValue={(item) => item['@id'].split(':')[3]}
+                                    ></GenericSelect>
+                                )}
                                 <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems="flex-start">
-                                    <TextField slotProps={readOnlyInput} fullWidth margin="normal" label="Parcel identifier" {...textProps('identifier')} />
-                                    <TextField slotProps={readOnlyInput} fullWidth margin="normal" label="Parcel type" {...textProps('category')} />
+                                    <TextField
+                                        slotProps={readOnlyInput}
+                                        fullWidth
+                                        margin="normal"
+                                        label="Parcel identifier"
+                                        {...textProps('identifier')}
+                                    />
+                                    <TextField
+                                        slotProps={readOnlyInput}
+                                        fullWidth
+                                        margin="normal"
+                                        label="Parcel type"
+                                        {...textProps('category')}
+                                    />
                                 </Stack>
-                                <TextField slotProps={{ input: { readOnly: !canEdit } }} fullWidth margin="normal" multiline rows={3} label="Parcel description" name="description" value={parcel?.description ?? ''} onChange={handleChange} />
+                                <TextField
+                                    slotProps={{ input: { readOnly: !canEdit } }}
+                                    fullWidth
+                                    margin="normal"
+                                    multiline
+                                    rows={3}
+                                    label="Parcel description"
+                                    name="description"
+                                    value={parcel?.description ?? ''}
+                                    onChange={handleChange}
+                                />
                                 <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems="flex-start">
                                     <Box flex={1} width={'100%'}>
                                         <DateTimePicker
@@ -272,49 +327,160 @@ const FarmParcelPage = () => {
                                                     fullWidth: true,
                                                     margin: 'normal',
                                                     ...validation('validTo'),
-                                                    helperText: problemFor('validTo') ?? (detailsOptional && canEdit ? OPEN_ENDED_HINT : undefined),
+                                                    helperText:
+                                                        problemFor('validTo') ??
+                                                        (detailsOptional && canEdit ? OPEN_ENDED_HINT : undefined),
                                                 },
                                             }}
                                         />
                                     </Box>
                                 </Stack>
                                 <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems="flex-start">
-                                    <TextField slotProps={readOnlyInput} fullWidth margin="normal" label="Region" {...textProps('inRegion')} />
-                                    <TextField slotProps={readOnlyInput} fullWidth margin="normal" label="Toponym" {...textProps('hasToponym')} />
+                                    <TextField
+                                        slotProps={readOnlyInput}
+                                        fullWidth
+                                        margin="normal"
+                                        label="Region"
+                                        {...textProps('inRegion')}
+                                    />
+                                    <TextField
+                                        slotProps={readOnlyInput}
+                                        fullWidth
+                                        margin="normal"
+                                        label="Toponym"
+                                        {...textProps('hasToponym')}
+                                    />
                                 </Stack>
-                                <Stack flexWrap={"wrap"} direction={'row'} spacing={3} alignItems="center">
-                                    <FormControlLabel control={<Checkbox disableRipple={!canEdit} name="isNitroArea" checked={!!parcel?.isNitroArea} onChange={canEdit ? handleChange : () => {}} />} label="Nitro area" />
-                                    <FormControlLabel control={<Checkbox disableRipple={!canEdit} name="isNatura2000Area" checked={!!parcel?.isNatura2000Area} onChange={canEdit ? handleChange : () => {}} />} label="Natura 2000 area" />
-                                    <FormControlLabel control={<Checkbox disableRipple={!canEdit} name="isPdopgArea" checked={!!parcel?.isPdopgArea} onChange={canEdit ? handleChange : () => {}} />} label="PDOPG area" />
-                                    <FormControlLabel control={<Checkbox disableRipple={!canEdit} name="isIrrigated" checked={!!parcel?.isIrrigated} onChange={canEdit ? handleChange : () => {}} />} label="Irrigated" />
-                                    <FormControlLabel control={<Checkbox disableRipple={!canEdit} name="isCultivatedInLevels" checked={!!parcel?.isCultivatedInLevels} onChange={canEdit ? handleChange : () => {}} />} label="Cultivated in levels" />
-                                    <FormControlLabel control={<Checkbox disableRipple={!canEdit} name="isGroundSlope" checked={!!parcel?.isGroundSlope} onChange={canEdit ? handleChange : () => {}} />} label="Ground slope" />
+                                <Stack flexWrap={'wrap'} direction={'row'} spacing={3} alignItems="center">
+                                    <FormControlLabel
+                                        control={
+                                            <Checkbox
+                                                disableRipple={!canEdit}
+                                                name="isNitroArea"
+                                                checked={!!parcel?.isNitroArea}
+                                                onChange={canEdit ? handleChange : () => {}}
+                                            />
+                                        }
+                                        label="Nitro area"
+                                    />
+                                    <FormControlLabel
+                                        control={
+                                            <Checkbox
+                                                disableRipple={!canEdit}
+                                                name="isNatura2000Area"
+                                                checked={!!parcel?.isNatura2000Area}
+                                                onChange={canEdit ? handleChange : () => {}}
+                                            />
+                                        }
+                                        label="Natura 2000 area"
+                                    />
+                                    <FormControlLabel
+                                        control={
+                                            <Checkbox
+                                                disableRipple={!canEdit}
+                                                name="isPdopgArea"
+                                                checked={!!parcel?.isPdopgArea}
+                                                onChange={canEdit ? handleChange : () => {}}
+                                            />
+                                        }
+                                        label="PDOPG area"
+                                    />
+                                    <FormControlLabel
+                                        control={
+                                            <Checkbox
+                                                disableRipple={!canEdit}
+                                                name="isIrrigated"
+                                                checked={!!parcel?.isIrrigated}
+                                                onChange={canEdit ? handleChange : () => {}}
+                                            />
+                                        }
+                                        label="Irrigated"
+                                    />
+                                    <FormControlLabel
+                                        control={
+                                            <Checkbox
+                                                disableRipple={!canEdit}
+                                                name="isCultivatedInLevels"
+                                                checked={!!parcel?.isCultivatedInLevels}
+                                                onChange={canEdit ? handleChange : () => {}}
+                                            />
+                                        }
+                                        label="Cultivated in levels"
+                                    />
+                                    <FormControlLabel
+                                        control={
+                                            <Checkbox
+                                                disableRipple={!canEdit}
+                                                name="isGroundSlope"
+                                                checked={!!parcel?.isGroundSlope}
+                                                onChange={canEdit ? handleChange : () => {}}
+                                            />
+                                        }
+                                        label="Ground slope"
+                                    />
                                 </Stack>
                                 <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems="flex-start">
                                     <ParcelAreaField
                                         value={parcel?.area ?? ''}
-                                        onChange={(area) => setParcel(prev => (prev ? { ...prev, area } : prev))}
+                                        onChange={(area) => setParcel((prev) => (prev ? { ...prev, area } : prev))}
                                         boundaryWkt={parcel?.hasGeometry?.asWKT ?? ''}
                                         readOnly={!canEdit}
                                         {...validation('area')}
                                     />
                                     <TextField
-                                        slotProps={readOnlyInput} fullWidth margin="normal" label="Image URL (override)" {...textProps('depiction')}
-                                        helperText={problemFor('depiction') ?? "If empty, the parcel boundary polygon is rendered as the thumbnail."}
+                                        slotProps={readOnlyInput}
+                                        fullWidth
+                                        margin="normal"
+                                        label="Image URL (override)"
+                                        {...textProps('depiction')}
+                                        helperText={
+                                            problemFor('depiction') ??
+                                            'If empty, the parcel boundary polygon is rendered as the thumbnail.'
+                                        }
                                     />
                                 </Stack>
-                                <TextField slotProps={decimalInput} fullWidth margin="normal" label="Irrigation flow (units)" {...textProps('hasIrrigationFlow')} />
+                                <TextField
+                                    slotProps={decimalInput}
+                                    fullWidth
+                                    margin="normal"
+                                    label="Irrigation flow (units)"
+                                    {...textProps('hasIrrigationFlow')}
+                                />
                                 <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems="flex-start">
-                                    <TextField slotProps={decimalInput} fullWidth margin="normal" label="Latitude" {...textProps('location.lat')} />
-                                    <TextField slotProps={decimalInput} fullWidth margin="normal" label="Longitude" {...textProps('location.long')} />
+                                    <TextField
+                                        slotProps={decimalInput}
+                                        fullWidth
+                                        margin="normal"
+                                        label="Latitude"
+                                        {...textProps('location.lat')}
+                                    />
+                                    <TextField
+                                        slotProps={decimalInput}
+                                        fullWidth
+                                        margin="normal"
+                                        label="Longitude"
+                                        {...textProps('location.long')}
+                                    />
                                 </Stack>
-                                <TextField disabled slotProps={{ input: { readOnly: true } }} fullWidth margin="normal" label="Geo ID" value={parcel?.hasGeometry?.['@id']?.split('urn:farmcalendar:Geometry:')[1] ?? ''} />
+                                <TextField
+                                    disabled
+                                    slotProps={{ input: { readOnly: true } }}
+                                    fullWidth
+                                    margin="normal"
+                                    label="Geo ID"
+                                    value={parcel?.hasGeometry?.['@id']?.split('urn:farmcalendar:Geometry:')[1] ?? ''}
+                                />
                                 <Stack direction={'column'} spacing={1}>
-                                    <Typography variant="subtitle2" color={problemFor('hasGeometry.asWKT') ? 'error' : undefined}>
+                                    <Typography
+                                        variant="subtitle2"
+                                        color={problemFor('hasGeometry.asWKT') ? 'error' : undefined}
+                                    >
                                         Parcel boundary{isReq('hasGeometry.asWKT') ? ' *' : ''}
                                     </Typography>
                                     {showErrors && fieldEmpty('hasGeometry.asWKT') && (
-                                        <Typography variant="caption" color="error">Draw the parcel boundary on the map.</Typography>
+                                        <Typography variant="caption" color="error">
+                                            Draw the parcel boundary on the map.
+                                        </Typography>
                                     )}
                                     <WKTPolygonMap
                                         value={parcel?.hasGeometry?.asWKT ?? ''}
@@ -352,9 +518,14 @@ const FarmParcelPage = () => {
                                 try {
                                     // No empty notebooks: count the parcel's records first, as the Field notebook page does.
                                     const sections = Object.values(FIELD_NOTEBOOK_SECTIONS);
-                                    const counts = await Promise.all(sections.map((section) => countRecords(token, section, id, null, null)));
+                                    const counts = await Promise.all(
+                                        sections.map((section) => countRecords(token, section, id, null, null)),
+                                    );
                                     if (counts.every((c) => c === 0)) {
-                                        showSnackbar('info', 'Nothing to report: this parcel has no irrigation, fertilisation, pesticide or observation records yet.');
+                                        showSnackbar(
+                                            'info',
+                                            'Nothing to report: this parcel has no irrigation, fertilisation, pesticide or observation records yet.',
+                                        );
                                         return;
                                     }
                                     await generateFieldNotebook(token, { parcel_id: id }, null);
@@ -377,9 +548,9 @@ const FarmParcelPage = () => {
                         busy={deleteLoading}
                     />
                 </Box>
-            }
+            )}
         </>
-    )
-}
+    );
+};
 
 export default FarmParcelPage;
