@@ -1,5 +1,6 @@
 import dayjs from "dayjs";
 import { monthRanges, parcelMonthURL } from "@utils/calendarMonths";
+import { getApiUrl } from "@utils/apiUrl";
 
 /**
  * Lists the offline pages read, downloaded whole. The fertiliser and pesticide catalogues are left
@@ -51,9 +52,6 @@ export const buildPrefetchURLs = (
     }
     return urls;
 };
-
-const getApiUrl = (): string =>
-    (window as any).env?.VITE_API_URL ? (window as any).env.VITE_API_URL : import.meta.env.VITE_API_URL;
 
 interface PrefetchResult {
     url: string;

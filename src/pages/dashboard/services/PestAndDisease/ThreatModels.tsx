@@ -20,6 +20,7 @@ import { ThreatModel } from "@models/ThreatModel";
 import { MAX_UPLOAD_MB, fileSizeProblem, fileTypeProblem } from "@utils/formValidation";
 import { SESSION_EXPIRED_MESSAGE, messageForStatus, messageFromErrorBody } from "@utils/httpError";
 import { refreshSession } from "@utils/tokenRefresh";
+import { getApiUrl } from "@utils/apiUrl";
 
 /** Upload limit, shared with GateKeeper (see MAX_UPLOAD_MB). */
 const MAX_EXCEL_MB = MAX_UPLOAD_MB;
@@ -165,7 +166,7 @@ const ThreatModelsPage = () => {
      * so the problems listed in a refusal can be shown. Renews the session once on a 401, like useFetch.
      */
     const uploadExcel = async (file: File) => {
-        const apiUrl = window.env?.VITE_API_URL ? window.env.VITE_API_URL : import.meta.env.VITE_API_URL;
+        const apiUrl = getApiUrl();
         const send = (token?: string) => {
             const body = new FormData();
             body.append('file', file);

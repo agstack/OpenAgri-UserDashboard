@@ -86,6 +86,8 @@ const readPolygonFeatures = (wkt: string): Feature[] => {
         const polygons = geometryToPolygons(geom);
         return polygons.map(p => new Feature({ geometry: p }));
     } catch {
+        // A boundary that can't be read yet (often while it is being typed) shows as no boundary; the
+        // form's own boundary check says what is wrong, so nothing is logged on every keystroke.
         return [];
     }
 };

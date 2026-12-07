@@ -10,6 +10,7 @@ import { useNavigate } from "react-router-dom";
 import useSnackbar from "@hooks/useSnackbar";
 import { maxLengthProblem, problemsOf, requiredProblem } from "@utils/formValidation";
 import { messageForFailure, messageForStatus, messageFromErrorBody } from "@utils/httpError";
+import { getApiUrl } from "@utils/apiUrl";
 
 /** Mirrors the account rules of the sign-up service (Django's user model and password checks). */
 const NAME_MAX = 150;
@@ -104,7 +105,7 @@ const SignUpPage = () => {
      * field (e.g. "This password is too common.") belong under the fields they are about.
      */
     const register = async () => {
-        const apiUrl = window.env?.VITE_API_URL ? window.env.VITE_API_URL : import.meta.env.VITE_API_URL;
+        const apiUrl = getApiUrl();
         let res: Response;
         try {
             res = await fetch(`${apiUrl}register/`, {

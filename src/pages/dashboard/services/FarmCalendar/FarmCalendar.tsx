@@ -13,6 +13,7 @@ import ContentGuard from "@components/shared/ContentGuard/ContentGuard";
 import { FarmCalendarActivityTypeModel } from "@models/FarmCalendarActivityType";
 import { ServiceContextType } from "@layouts/services/FarmCalendarLayout";
 import { monthRanges, parcelMonthURL } from "@utils/calendarMonths";
+import { getApiUrl } from "@utils/apiUrl";
 
 const FarmCalendarPage = () => {
     const theme = useTheme();
@@ -34,7 +35,7 @@ const FarmCalendarPage = () => {
     const fetchActivitiesByMonth = async () => {
         if (!dateRange.start || !dateRange.end || !session?.farm_parcel || !session.user.token) return;
         const parcelId = session.farm_parcel["@id"].split(':')[3];
-        const apiUrl = (window as any).env?.VITE_API_URL ?? import.meta.env.VITE_API_URL;
+        const apiUrl = getApiUrl();
         const months = monthRanges(dayjs(dateRange.start), dayjs(dateRange.end));
         setActivitiesError(null);
         setActivitiesLoading(true);

@@ -36,6 +36,7 @@ import {
     runPrefetch,
     statusText,
 } from "@utils/prefetchOffline";
+import { getApiUrl } from "@utils/apiUrl";
 
 interface PrepareOfflineModalProps {
     open: boolean;
@@ -105,14 +106,16 @@ const PrepareOfflineModal: React.FC<PrepareOfflineModalProps> = ({ open, onClose
     const deselectAll = () => setSelectedParcels(new Set());
 
     const refreshAccessToken = async (access: string, refresh: string): Promise<string | null> => {
-        const apiUrl = window.env?.VITE_API_URL ?? import.meta.env.VITE_API_URL;
+        const apiUrl = getApiUrl();
         try {
             // The shared refresh: one at a time across tabs, and a rotated refresh token is kept.
             const tokens = await refreshSession(apiUrl, { access, refresh });
             if (!tokens) return null;
             setSession(prev => prev ? { ...prev, user: { ...prev.user, token: tokens.access, refresh_token: tokens.refresh } } : null);
             return tokens.access;
-        } catch {
+        } catch (error) {
+            // Treated like an expired session by the caller; the reason is kept for whoever looks at the console.
+            console.warn('Could not renew the session before preparing for offline use.', error);
             return null;
         }
     };

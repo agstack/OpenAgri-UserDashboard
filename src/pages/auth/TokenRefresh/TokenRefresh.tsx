@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { useSession } from "@contexts/SessionContext";
+import { getApiUrl } from "@utils/apiUrl";
 
 /**
  * Shown when the access token has expired: renews it with the shared refresh (which keeps a
@@ -31,7 +32,7 @@ const TokenRefreshPage = () => {
         setProblem(null);
         const access = session?.user?.token;
         const refresh = session?.user?.refresh_token;
-        const apiUrl = window.env?.VITE_API_URL ? window.env.VITE_API_URL : import.meta.env.VITE_API_URL;
+        const apiUrl = getApiUrl();
         let tokens: SessionTokens | null;
         try {
             tokens = access ? await refreshSession(apiUrl, { access, refresh }) : null;

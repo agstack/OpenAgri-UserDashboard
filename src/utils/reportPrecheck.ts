@@ -1,5 +1,5 @@
 import dayjs, { Dayjs } from "dayjs";
-import { getApiUrl } from "./generateReport";
+import { getApiUrl } from "./apiUrl";
 
 /**
  * Checks before a report is generated, so nobody downloads an empty PDF.

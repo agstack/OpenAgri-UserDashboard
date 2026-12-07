@@ -3,6 +3,7 @@ import { HttpError, SESSION_EXPIRED_MESSAGE, messageForFailure, messageForStatus
 import { refreshSession } from "@utils/tokenRefresh";
 import { reportServiceOk, reportServiceProblem } from "@utils/notices";
 import { useState } from "react";
+import { getApiUrl } from "@utils/apiUrl";
 
 interface FetchOptions {
     method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "OPTIONS";
@@ -28,7 +29,7 @@ const useFetch = <FetchResponse = any>(
     const [error, setError] = useState<Error | null>(null);
 
     const { session, setSession } = useSession();
-    const apiUrl = window.env?.VITE_API_URL ? window.env?.VITE_API_URL : import.meta.env.VITE_API_URL;
+    const apiUrl = getApiUrl();
 
     const fetchData = async (dynamicOptions: Partial<FetchOptions> = {}) => {
         setLoading(true);

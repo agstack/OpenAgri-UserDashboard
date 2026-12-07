@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
+    "test": "vitest run",
     "preview": "vite preview",
     "generate-pwa-assets": "pwa-assets-generator"
   },
@@ -51,6 +52,7 @@
     "typescript-eslint": "^8.20.0",
     "vite": "^6.4.6",
     "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^4.1.12",
     "workbox-core": "^7.4.0",
     "workbox-window": "^7.4.1"
   },

@@ -1,4 +1,5 @@
 import { messageForStatus, messageFromErrorBody } from './httpError';
+import { getApiUrl } from "./apiUrl";
 export interface QualityCertification {
     cert_type?: string | null;
     cert_number?: string | null;
@@ -20,9 +21,6 @@ export interface FieldNotebookParams {
 
 const POLL_INTERVAL_MS = 2000;
 const MAX_POLL_TRIES = 30;
-
-export const getApiUrl = () =>
-    window.env?.VITE_API_URL ? window.env.VITE_API_URL : import.meta.env.VITE_API_URL;
 
 const buildQuery = (params: FieldNotebookParams): string => {
     const qs = new URLSearchParams();

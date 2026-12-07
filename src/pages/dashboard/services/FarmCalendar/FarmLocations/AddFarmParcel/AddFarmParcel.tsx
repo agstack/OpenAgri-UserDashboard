@@ -12,32 +12,11 @@ import useSnackbar from "@hooks/useSnackbar";
 import WKTPolygonMap from "@components/shared/WKTPolygonMap/WKTPolygonMap";
 import ParcelAreaField from "@components/shared/ParcelAreaField/ParcelAreaField";
 import { wktFirstLatLong } from "@utils/wktPolygon";
-import { boundaryProblem } from "@hooks/useWKTPolygonValidator";
+import { failureMessage, normaliseNumber, requiredProblem } from "@utils/formValidation";
 import {
-    endBeforeStartProblem, failureMessage, latitudeProblem, longitudeProblem, maxLengthProblem,
-    normaliseNumber, numberProblem, problemsOf, requiredProblem, urlProblem,
-} from "@utils/formValidation";
-import { OPEN_ENDED_HINT, ParcelFieldKey, requiredParcelKeys, useParcelDetailsOptional } from "../parcelFields";
-
-// Area and irrigation flow are DecimalField(max_digits=15, decimal_places=2) on the server.
-const AMOUNT_RULES = { min: 0, decimals: 2, maxDigits: 15 };
-// Latitude and longitude are DecimalField(max_digits=17, decimal_places=14).
-const COORDINATE_RULES = { decimals: 14, maxDigits: 17 };
-
-/** Map coordinates carry 15 or more decimals, which the server refuses; 8 decimals is about 1 mm. */
-const coordinateText = (n: number) => n.toFixed(8).replace(/\.?0+$/, '');
-
-const dateProblem = (date: Dayjs | null) => (date && !date.isValid() ? 'Enter a full date and time.' : undefined);
-
-interface ParcelDates {
-    validFrom: Dayjs | null;
-    validTo: Dayjs | null;
-}
-
-interface Coordinates {
-    lat: string;
-    long: string;
-}
+    Coordinates, OPEN_ENDED_HINT, ParcelDates, ParcelFieldKey, coordinateText, parcelProblems, requiredParcelKeys,
+    useParcelDetailsOptional,
+} from "../parcelFields";
 
 const emptyParcel = (): FarmParcelModel => ({
     '@type': '',
@@ -141,22 +120,7 @@ const AddFarmParcel: React.FC<AddFarmParcelProps> = ({ onAction }) => {
     };
 
     const { validFrom, validTo } = dates;
-    const problems = problemsOf<ParcelFieldKey>({
-        identifier: maxLengthProblem(formData.identifier, 255),
-        category: maxLengthProblem(formData.category, 50),
-        inRegion: maxLengthProblem(formData.inRegion, 255),
-        hasToponym: maxLengthProblem(formData.hasToponym, 255),
-        validFrom: dateProblem(validFrom),
-        validTo: dateProblem(validTo)
-            ?? (validFrom?.isValid() && validTo?.isValid() ? endBeforeStartProblem(validFrom.toDate(), validTo.toDate()) : undefined),
-        area: numberProblem(formData.area, AMOUNT_RULES),
-        hasIrrigationFlow: numberProblem(formData.hasIrrigationFlow, AMOUNT_RULES),
-        depiction: maxLengthProblem(formData.depiction, 500) ?? urlProblem(formData.depiction),
-        'location.lat': latitudeProblem(coords.lat) ?? numberProblem(coords.lat, COORDINATE_RULES),
-        'location.long': longitudeProblem(coords.long) ?? numberProblem(coords.long, COORDINATE_RULES),
-        // A boundary the map could draw can still be invalid (e.g. pasted WKT with an open ring): it can't be saved.
-        'hasGeometry.asWKT': boundaryProblem(formData.hasGeometry?.asWKT),
-    });
+    const problems = parcelProblems(formData, dates, coords);
 
     const hasProblems = Array.from(requiredKeys).some(fieldEmpty) || Object.keys(problems).length > 0;
 

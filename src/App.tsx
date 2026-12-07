@@ -6,6 +6,7 @@ import SessionContext, { Session } from '@contexts/SessionContext';
 import { NotificationProvider } from '@contexts/NotificationContext';
 import AppUpdateNotice from '@components/shared/AppUpdateNotice/AppUpdateNotice';
 import { buildNavigation } from './navigation';
+import { readSavedSession } from '@utils/savedSession';
 
 const BRANDING = {
   logo: <img className='' src="/logo-color.png" alt="OpenAgri" />,
@@ -13,10 +14,7 @@ const BRANDING = {
 };
 
 export default function App() {
-  const [session, setSession] = useState<Session | null>(() => {
-    const storedSession = localStorage.getItem("session");
-    return storedSession ? JSON.parse(storedSession) : null;
-  });
+  const [session, setSession] = useState<Session | null>(readSavedSession);
 
   useEffect(() => {
     if (session) {

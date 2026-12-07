@@ -18,36 +18,15 @@ import { ServiceContextType } from "@layouts/services/FarmCalendarLayout";
 import WKTPolygonMap from "@components/shared/WKTPolygonMap/WKTPolygonMap";
 import ParcelAreaField from "@components/shared/ParcelAreaField/ParcelAreaField";
 import { wktFirstLatLong } from "@utils/wktPolygon";
-import { boundaryProblem } from "@hooks/useWKTPolygonValidator";
 import { useSession } from "@contexts/SessionContext";
 import { generateFieldNotebook } from "@utils/generateReport";
+import { failureMessage, normaliseNumber, requiredProblem } from "@utils/formValidation";
 import {
-    endBeforeStartProblem, failureMessage, latitudeProblem, longitudeProblem, maxLengthProblem,
-    normaliseNumber, numberProblem, problemsOf, requiredProblem, urlProblem,
-} from "@utils/formValidation";
-import { OPEN_ENDED_HINT, ParcelFieldKey, requiredParcelKeys, useParcelDetailsOptional } from "./parcelFields";
-
-// Area and irrigation flow are DecimalField(max_digits=15, decimal_places=2) on the server.
-const AMOUNT_RULES = { min: 0, decimals: 2, maxDigits: 15 };
-// Latitude and longitude are DecimalField(max_digits=17, decimal_places=14).
-const COORDINATE_RULES = { decimals: 14, maxDigits: 17 };
-
-/** Map coordinates carry 15 or more decimals, which the server refuses; 8 decimals is about 1 mm. */
-const coordinateText = (n: number) => n.toFixed(8).replace(/\.?0+$/, '');
-
-const dateProblem = (date: Dayjs | null) => (date && !date.isValid() ? 'Enter a full date and time.' : undefined);
+    Coordinates, OPEN_ENDED_HINT, ParcelDates, ParcelFieldKey, coordinateText, parcelProblems, requiredParcelKeys,
+    useParcelDetailsOptional,
+} from "./parcelFields";
 
 const textOf = (value: string | number | null | undefined) => (value == null ? '' : String(value));
-
-interface ParcelDates {
-    validFrom: Dayjs | null;
-    validTo: Dayjs | null;
-}
-
-interface Coordinates {
-    lat: string;
-    long: string;
-}
 
 const FarmParcelPage = () => {
     const { actions } = useOutletContext<ServiceContextType>();
@@ -185,22 +164,7 @@ const FarmParcelPage = () => {
     };
 
     const { validFrom, validTo } = dates;
-    const problems = problemsOf<ParcelFieldKey>({
-        identifier: maxLengthProblem(parcel?.identifier, 255),
-        category: maxLengthProblem(parcel?.category, 50),
-        inRegion: maxLengthProblem(parcel?.inRegion, 255),
-        hasToponym: maxLengthProblem(parcel?.hasToponym, 255),
-        validFrom: dateProblem(validFrom),
-        validTo: dateProblem(validTo)
-            ?? (validFrom?.isValid() && validTo?.isValid() ? endBeforeStartProblem(validFrom.toDate(), validTo.toDate()) : undefined),
-        area: numberProblem(parcel?.area, AMOUNT_RULES),
-        hasIrrigationFlow: numberProblem(parcel?.hasIrrigationFlow, AMOUNT_RULES),
-        depiction: maxLengthProblem(parcel?.depiction, 500) ?? urlProblem(parcel?.depiction),
-        'location.lat': latitudeProblem(coords.lat) ?? numberProblem(coords.lat, COORDINATE_RULES),
-        'location.long': longitudeProblem(coords.long) ?? numberProblem(coords.long, COORDINATE_RULES),
-        // A boundary saved earlier still opens, but an invalid one (open ring, longitude beyond 180, ...) can't be saved.
-        'hasGeometry.asWKT': boundaryProblem(parcel?.hasGeometry?.asWKT),
-    });
+    const problems = parcelProblems(parcel, dates, coords);
 
     const hasProblems = Array.from(requiredKeys).some(fieldEmpty) || Object.keys(problems).length > 0;
 
