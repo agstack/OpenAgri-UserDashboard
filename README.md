@@ -45,7 +45,7 @@ Simply by cloning this repository and navigating into it, first install the node
 
 The dashboard needs to know where GateKeeper is. Locally, put `VITE_API_URL=https://your-gatekeeper/api/` in a `.env` file in this folder (Vite reads the `VITE_*` settings listed under [Settings](#settings) from it when `npm run dev` or `npm run build` starts).
 
-Check the code with `npm run lint`. `npm run build` also checks the types.
+Check the code with `npm run lint`. `npm run build` also checks the types. Run the unit tests with `npm test` (Vitest); GitHub runs them, with the type check, on every push and pull request. [CONTRIBUTING.md](CONTRIBUTING.md) says how to propose a change.
 
 # Installation and Building
 To install dependencies run `npm install`
