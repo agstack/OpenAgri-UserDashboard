@@ -18,7 +18,8 @@ COPY . /app
 RUN npm run build
 
 # nginx
-FROM nginx:alpine-slim
+# A fixed nginx release (the one FMIS ran on 9 December 2026), so Dependabot proposes each new one as a pull request.
+FROM nginx:1.31.10-alpine-slim
 ARG SOURCE_REPO
 LABEL org.opencontainers.image.source=${SOURCE_REPO}
 
