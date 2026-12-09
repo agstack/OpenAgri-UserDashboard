@@ -1,5 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { clearRetries, nextRetry, showStartupNotice, startupState } from '@utils/startupSettings';
 import App from './App.tsx';
 import { createBrowserRouter, RouterProvider, useParams } from 'react-router';
 
@@ -354,10 +355,18 @@ const router = createBrowserRouter([
     },
 ]);
 
-createRoot(document.getElementById('root')!).render(
-    <StrictMode>
-        <LocalizationProvider dateAdapter={AdapterDayjs} adapterLocale="en-gb">
-            <RouterProvider router={router} />
-        </LocalizationProvider>
-    </StrictMode>,
-);
+// Start only with a GateKeeper address; while the settings can't be loaded (e.g. during a deploy), wait and retry.
+const container = document.getElementById('root')!;
+const startup = startupState(window.env, import.meta.env.VITE_API_URL);
+if (startup === 'ready') {
+    clearRetries(sessionStorage);
+    createRoot(container).render(
+        <StrictMode>
+            <LocalizationProvider dateAdapter={AdapterDayjs} adapterLocale="en-gb">
+                <RouterProvider router={router} />
+            </LocalizationProvider>
+        </StrictMode>,
+    );
+} else {
+    showStartupNotice(container, startup, startup === 'waiting' ? nextRetry(sessionStorage) : 0);
+}
