@@ -11,6 +11,7 @@ const OSM_PRIVACY_URL = 'https://osmfoundation.org/wiki/Privacy_Policy';
 const MAPBOX_PRIVACY_URL = 'https://www.mapbox.com/legal/privacy';
 const GITHUB_PRIVACY_URL = 'https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement';
 const HELLENIC_DPA_URL = 'https://www.dpa.gr';
+const PRIVACY_EMAIL = 'privacy@greensupplychain.eu';
 
 /** A detail still to be decided by the partners: highlighted, so reviewers see what is missing. */
 const ToComplete = ({ children }: { children: ReactNode }) => (
@@ -277,9 +278,10 @@ const PrivacyPage = () => {
                     withdrawal.
                 </Typography>
                 <Typography>
-                    To exercise your rights, please contact us at <ToComplete>privacy e-mail address</ToComplete>. You
-                    can also lodge a complaint with the data protection authority where you live or work, or with the
-                    Hellenic Data Protection Authority (Greece, <External href={HELLENIC_DPA_URL}>www.dpa.gr</External>
+                    To exercise your rights, please contact us at{' '}
+                    <Link href={`mailto:${PRIVACY_EMAIL}`}>{PRIVACY_EMAIL}</Link>. You can also lodge a complaint with
+                    the data protection authority where you live or work, or with the Hellenic Data Protection Authority
+                    (Greece, <External href={HELLENIC_DPA_URL}>www.dpa.gr</External>
                     ), where GSC GR is based.
                 </Typography>
             </Section>
@@ -297,7 +299,7 @@ const PrivacyPage = () => {
                     <br />
                     <ToComplete>registered address</ToComplete>
                     <br />
-                    Privacy contact: <ToComplete>e-mail address</ToComplete>
+                    Privacy contact: <Link href={`mailto:${PRIVACY_EMAIL}`}>{PRIVACY_EMAIL}</Link>
                 </Typography>
             </Section>
 
