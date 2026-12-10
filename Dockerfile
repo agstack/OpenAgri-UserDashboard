@@ -1,6 +1,6 @@
 ARG SOURCE_REPO=https://github.com/openagri-eu/openagri-userdashboard
 
-FROM node:22.17.1 AS builder
+FROM node:22.23.5 AS builder
 
 # set working directory
 WORKDIR /app
