@@ -14,5 +14,5 @@ export interface UAVFlightForecastModel {
         precipitation: number;
         rain: number;
         wind: number;
-    }
+    };
 }

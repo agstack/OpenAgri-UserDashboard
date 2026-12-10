@@ -1,150 +1,150 @@
-import ContentGuard from "@components/shared/ContentGuard/ContentGuard";
-import GenericSnackbar from "@components/shared/GenericSnackbar/GenericSnackbar";
-import { useSession } from "@contexts/SessionContext";
-import useFetch from "@hooks/useFetch";
-import useSnackbar from "@hooks/useSnackbar";
-import { SprayForecastModel, SprayStatus } from "@models/SprayForecast";
-import { Box, Card, CardContent, Chip, Divider, Skeleton, SvgIcon, Typography } from "@mui/material";
-import dayjs from "dayjs";
-import { Fragment, useEffect, useState } from "react";
+import { useEffect, useMemo } from 'react';
+import { Box, Card, CardContent, Skeleton, Stack, Typography } from '@mui/material';
+import dayjs, { Dayjs } from 'dayjs';
+import ContentGuard from '@components/shared/ContentGuard/ContentGuard';
+import LoadError from '@components/shared/LoadError/LoadError';
+import StatusChip, { StatusLevel } from '@components/shared/StatusChip/StatusChip';
+import { useSession } from '@contexts/SessionContext';
+import useFetch from '@hooks/useFetch';
+import { SprayForecastModel, SprayStatus } from '@models/SprayForecast';
+import { forecastLocalTime } from '@utils/weatherFormat';
+import { byDay, goodWindows, windowText } from '@utils/forecastSlots';
 
-import AccessTimeIcon from '@mui/icons-material/AccessTime';
-import { ChipProps } from '@mui/material/Chip';
-
-interface TimeData {
-    spray_conditions?: SprayStatus;
-    detailed_status?: {
-        delta_t_status: SprayStatus;
-        humidity_status: SprayStatus;
-        precipitation_status: SprayStatus;
-        temperature_status: SprayStatus;
-        wind_status: SprayStatus;
-    };
-}
-interface DailyData {
-    [time: string]: TimeData;
-}
-interface FormattedSprayData {
-    [date: string]: DailyData;
+interface SprayStep {
+    time: Dayjs;
+    status: SprayStatus;
+    details?: SprayForecastModel['detailed_status'];
 }
 
-const getStatusColor = (status?: SprayStatus): ChipProps['color'] => {
-    switch (status) {
-        case 'optimal':
-            return 'success';
-        case 'marginal':
-            return 'warning';
-        case 'unsuitable':
-            return 'error';
-    }
+const VERDICT: Record<SprayStatus, { level: StatusLevel; label: string }> = {
+    optimal: { level: 'good', label: 'Good' },
+    marginal: { level: 'caution', label: 'Marginal' },
+    unsuitable: { level: 'bad', label: 'Not suitable' },
 };
 
-const getDetailsColor = (status?: SprayStatus): ChipProps['color'] => {
-    switch (status) {
-        case 'unsuitable':
-            return 'error';
-        default:
-            return 'default';
-    }
+// The checks the weather service makes, in plain words.
+const FACTORS: { key: keyof SprayForecastModel['detailed_status']; label: string }[] = [
+    { key: 'wind_status', label: 'wind' },
+    { key: 'precipitation_status', label: 'rain' },
+    { key: 'temperature_status', label: 'temperature' },
+    { key: 'humidity_status', label: 'humidity' },
+    { key: 'delta_t_status', label: 'Delta-T' },
+];
+
+/** "Held back by wind (marginal), rain (not suitable)", or that all checks pass. */
+const reasons = (step: SprayStep): string => {
+    if (!step.details) return '';
+    const limits = FACTORS.filter((f) => step.details![f.key] && step.details![f.key] !== 'optimal').map(
+        (f) => `${f.label} (${step.details![f.key] === 'unsuitable' ? 'not suitable' : 'marginal'})`,
+    );
+    return limits.length
+        ? `Held back by ${limits.join(', ')}`
+        : 'Wind, rain, temperature, humidity and Delta-T all in range';
 };
 
+const DayCard = ({ day, steps }: { day: string; steps: SprayStep[] }) => {
+    const windows = goodWindows(steps, (s) => s.status === 'optimal');
+    return (
+        <Card>
+            <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+                <div>
+                    <Typography variant="h6" component="h2">
+                        {dayjs(day).format('dddd D MMMM')}
+                    </Typography>
+                    <Typography color="text.secondary">
+                        {windows.length
+                            ? `Good for spraying ${windows.map(windowText).join(', ')}`
+                            : 'No good spraying window this day'}
+                    </Typography>
+                </div>
+                <Stack divider={<Box sx={{ borderTop: 1, borderColor: 'divider' }} />}>
+                    {steps.map((step) => (
+                        <Box
+                            key={step.time.valueOf()}
+                            sx={{
+                                display: 'grid',
+                                gridTemplateColumns: { xs: '3.25rem auto', sm: '4rem 9.5rem minmax(0, 1fr)' },
+                                columnGap: 1.5,
+                                rowGap: 0.5,
+                                alignItems: 'center',
+                                py: 1,
+                            }}
+                        >
+                            <Typography sx={{ fontVariantNumeric: 'tabular-nums' }}>
+                                {step.time.format('HH:mm')}
+                            </Typography>
+                            <Box>
+                                <StatusChip
+                                    size="small"
+                                    level={VERDICT[step.status]?.level ?? 'info'}
+                                    label={VERDICT[step.status]?.label ?? step.status}
+                                />
+                            </Box>
+                            <Typography
+                                variant="body2"
+                                color="text.secondary"
+                                sx={{ gridColumn: { xs: '2', sm: 'auto' } }}
+                            >
+                                {reasons(step)}
+                            </Typography>
+                        </Box>
+                    ))}
+                </Stack>
+            </CardContent>
+        </Card>
+    );
+};
+
+/** Spraying conditions per three-hour step, with good windows per day and the reason when not. */
 const SprayForecast = () => {
     const { session } = useSession();
-    const { snackbarState, showSnackbar, closeSnackbar } = useSnackbar();
-    const [formattedData, setFormattedData] = useState<FormattedSprayData | null>(null);
-    const { fetchData: sprayFetchData, loading: sprayLoading, response: sprayResponse, error: sprayError } = useFetch<SprayForecastModel[]>(
-        `proxy/weather_data/api/data/spray-forecast/?lat=${session?.farm_parcel?.location.lat}&lon=${session?.farm_parcel?.location.long}`,
-        { method: 'GET' }
+    const lat = session?.farm_parcel?.location.lat;
+    const lon = session?.farm_parcel?.location.long;
+
+    const { fetchData, loading, response, error } = useFetch<SprayForecastModel[]>(
+        `proxy/weather_data/api/data/spray-forecast/?lat=${lat}&lon=${lon}`,
+        { method: 'GET' },
     );
-    const [loadingFormat, setLoadingFormat] = useState<boolean>(false);
 
     useEffect(() => {
-        if (session?.farm_parcel) {
-            sprayFetchData();
-        }
+        if (session?.farm_parcel) fetchData();
     }, [session?.farm_parcel]);
 
-    useEffect(() => {
-        if (sprayError) {
-            showSnackbar('error', 'Error loading spray forecast');
-        }
-    }, [sprayError]);
-
-    useEffect(() => {
-        if (sprayResponse && Array.isArray(sprayResponse)) {
-            setLoadingFormat(true);
-            const processedData = sprayResponse.reduce<FormattedSprayData>((accumulator, currentItem) => {
-                const { timestamp, spray_conditions, detailed_status } = currentItem;
-                const [date, timeWithZ] = timestamp.split('T');
-                const time = timeWithZ.replace('Z', '');
-
-                if (!accumulator[date]) { accumulator[date] = {}; }
-                if (!accumulator[date][time]) { accumulator[date][time] = {}; }
-
-                accumulator[date][time].spray_conditions = spray_conditions;
-                accumulator[date][time].detailed_status = detailed_status;
-
-                setLoadingFormat(false);
-                return accumulator;
-            }, {});
-            setFormattedData(processedData);
-        }
-    }, [sprayResponse]);
-
+    const days = useMemo(() => {
+        const steps: SprayStep[] = (Array.isArray(response) ? response : [])
+            .map((item) => ({
+                time: forecastLocalTime(item.timestamp),
+                status: item.spray_conditions,
+                details: item.detailed_status,
+            }))
+            .sort((a, b) => a.time.valueOf() - b.time.valueOf());
+        return byDay(steps);
+    }, [response]);
 
     return (
-        <>
-            <ContentGuard condition={session?.farm_parcel}>
-                {(sprayLoading || loadingFormat) && <Skeleton variant="rectangular" height={48} />}
-                {!(sprayLoading || loadingFormat) &&
-                    <Box display={'flex'} flexDirection={'column'} gap={2}>
-                        {formattedData && Object.entries(formattedData).map(([date, dailyData]: [string, DailyData]) => {
-                            return <Card key={`id-date-${date}`}>
-                                <CardContent>
-                                    <Typography gutterBottom variant="h4">{dayjs(date).format('dddd, D/MMM/YYYY')}</Typography>
-                                    <Box display={'flex'} flexDirection={'column'} gap={2} sx={{ overflowX: 'auto', py: 1 }}>
-                                        {Object.entries(dailyData).sort().map(([time, timeData]: [string, TimeData]) => {
-                                            const sprayConditions = timeData.spray_conditions ? timeData.spray_conditions?.charAt(0).toUpperCase() + timeData.spray_conditions?.slice(1) : '';
-                                            return <Fragment key={`id-time-${date}-${time}`}>
-                                                <Box display={'flex'} flex={1} justifyContent={'space-between'} alignItems={'center'} gap={2} sx={{ minWidth: 800 }}>
-                                                    <Box display={'flex'} alignItems={'center'} gap={1} flex={1}>
-                                                        <SvgIcon children={<AccessTimeIcon />} />
-                                                        {dayjs(`${date} ${time}`).format('HH:mm')}
-                                                    </Box>
-                                                    <Box display={'flex'} flex={1} justifyContent={'center'}>
-                                                        <Chip label={sprayConditions} color={getStatusColor(timeData.spray_conditions)} />
-                                                    </Box>
-                                                    <Divider orientation="vertical" flexItem />
-                                                    <Box display={'flex'} flex={1} justifyContent={'center'}>
-                                                        <Chip label="Humidity" color={getDetailsColor(timeData.detailed_status?.humidity_status)} />
-                                                    </Box>
-                                                    <Box display={'flex'} flex={1} justifyContent={'center'}>
-                                                        <Chip label="Precipitation" color={getDetailsColor(timeData.detailed_status?.precipitation_status)} />
-                                                    </Box>
-                                                    <Box display={'flex'} flex={1} justifyContent={'center'}>
-                                                        <Chip label="Temperature" color={getDetailsColor(timeData.detailed_status?.temperature_status)} />
-                                                    </Box>
-                                                    <Box display={'flex'} flex={1} justifyContent={'center'}>
-                                                        <Chip label="Wind" color={getDetailsColor(timeData.detailed_status?.wind_status)} />
-                                                    </Box>
-                                                </Box>
-                                            </Fragment>
-                                        })}
-                                    </Box>
-                                </CardContent>
-                            </Card>
-                        })}
-                    </Box>
-                }
-            </ContentGuard>
-            <GenericSnackbar
-                type={snackbarState.type}
-                message={snackbarState.message}
-                open={snackbarState.open}
-                onClose={closeSnackbar}
-            />
-        </>
-    )
-}
+        <ContentGuard condition={session?.farm_parcel}>
+            {loading && <Skeleton variant="rectangular" height={240} />}
+            {!loading && error && <LoadError what="the spray forecast" error={error} onRetry={() => fetchData()} />}
+            {!loading && !error && response && days.length === 0 && (
+                <Typography color="text.secondary">
+                    No spray forecast is available for this parcel right now.
+                </Typography>
+            )}
+            {!loading && !error && (
+                <Stack spacing={2}>
+                    {days.map(([day, steps]) => (
+                        <DayCard key={day} day={day} steps={steps} />
+                    ))}
+                    {days.length > 0 && (
+                        <Typography variant="body2" color="text.secondary">
+                            Delta-T is the difference between the air temperature and the wet-bulb temperature; it shows
+                            how quickly spray droplets evaporate.
+                        </Typography>
+                    )}
+                </Stack>
+            )}
+        </ContentGuard>
+    );
+};
 
 export default SprayForecast;

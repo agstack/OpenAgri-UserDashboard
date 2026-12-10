@@ -1,200 +1,56 @@
-import GenericSnackbar from "@components/shared/GenericSnackbar/GenericSnackbar";
-import GenericSortableTable from "@components/shared/GenericSortableTable/GenericSortableTable";
-import { HeadCell } from "@components/shared/GenericSortableTable/GenericSortableTable.types";
-import useFetch from "@hooks/useFetch";
-import useSnackbar from "@hooks/useSnackbar";
-import { Accordion, AccordionDetails, AccordionSummary, Autocomplete, Box, IconButton, Skeleton, Stack, TextField, Typography } from "@mui/material";
-import { useEffect, useMemo, useState } from "react";
-import { useNavigate, useOutletContext } from "react-router-dom";
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
-import EditIcon from '@mui/icons-material/Edit';
-import DeleteIcon from '@mui/icons-material/Delete';
-import { ServiceContextType } from "@layouts/services/FarmCalendarLayout";
-import GenericDialog from "@components/shared/GenericDialog/GenericDialog";
-import useDialog from "@hooks/useDialog";
-import { AgriculturalMachine } from "@models/AgriculturalMachine";
-import AddAgriculturalMachine from "./AddAgriculturalMachine/AddAgriculturalMachine";
-import { FarmParcelModel } from "@models/FarmParcel";
-
-interface MachineRow {
-    id: string;
-    name: string;
-    manufacturer: string;
-    model: string;
-    seria_number: string;
-    purchase_date: string;
-    parcel: string;
-    actions: string;
-}
+import { useCallback } from 'react';
+import dayjs from 'dayjs';
+import FarmAssetListPage from '@pages/dashboard/services/FarmCalendar/FarmAssets/FarmAssetListPage';
+import { AgriculturalMachine } from '@models/AgriculturalMachine';
+import AddAgriculturalMachine from './AddAgriculturalMachine/AddAgriculturalMachine';
+import useApiFields from '@hooks/useApiFields';
+import { machineTypeLabel } from '@utils/machineTypes';
 
 const AgriculturalMachinesPage = () => {
-    const { actions } = useOutletContext<ServiceContextType>();
-    const canAdd = actions.includes('add');
-    const canEdit = actions.includes('edit');
-    const canDelete = actions.includes('delete');
+    // The Type column and filter appear once the Farm Calendar in use has machine types.
+    const typeChoices = useApiFields('AgriculturalMachines')?.machine_type?.choices;
+    const hasTypes = Boolean(typeChoices?.length);
 
-    const [rows, setRows] = useState<MachineRow[]>([]);
-    const [pendingDelete, setPendingDelete] = useState<{ id: string; label: string } | null>(null);
-    const [expanded, setExpanded] = useState<boolean>(false);
-
-    const [filterParcel, setFilterParcel] = useState<FarmParcelModel | null>(null);
-    const selectedParcelId = filterParcel?.["@id"].split(':').pop() ?? '';
-
-    const { fetchData, loading, response, error } = useFetch<AgriculturalMachine[]>(
-        'proxy/farmcalendar/api/v1/AgriculturalMachines/?format=json',
-        { method: 'GET' }
-    );
-
-    const { fetchData: fetchParcels, response: parcelsResponse } = useFetch<FarmParcelModel[]>(
-        'proxy/farmcalendar/api/v1/FarmParcels/?format=json',
-        { method: 'GET' }
-    );
-
-    const parcelLabelById = useMemo(() => {
-        const map: Record<string, string> = {};
-        if (Array.isArray(parcelsResponse)) {
-            for (const p of parcelsResponse) {
-                const uuid = p["@id"].split(':').pop();
-                if (uuid) map[uuid] = p.identifier;
-            }
-        }
-        return map;
-    }, [parcelsResponse]);
-
-    const { fetchData: deleteFetchData, response: deleteResponse, error: deleteError } = useFetch<any>(
-        '',
-        { method: 'DELETE' }
-    );
-
-    const { snackbarState, showSnackbar, closeSnackbar } = useSnackbar();
-    const { dialogProps, showDialog } = useDialog();
-
-    useEffect(() => { fetchParcels(); }, []);
-
-    const refetchMachines = () => {
-        const url = selectedParcelId
-            ? `proxy/farmcalendar/api/v1/AgriculturalMachines/?format=json&parcel=${selectedParcelId}`
-            : 'proxy/farmcalendar/api/v1/AgriculturalMachines/?format=json';
-        fetchData({ url });
-    };
-
-    useEffect(() => {
-        refetchMachines();
-    }, [selectedParcelId]);
-
-    useEffect(() => {
-        if (error) showSnackbar('error', 'Error loading machines');
-    }, [error]);
-
-    useEffect(() => {
-        if (deleteError) showSnackbar('error', 'Error deleting machine');
-    }, [deleteError]);
-
-    useEffect(() => {
-        if (deleteResponse) {
-            showSnackbar('success', 'Machine deleted');
-            refetchMachines();
-        }
-    }, [deleteResponse]);
-
-    useEffect(() => {
-        if (Array.isArray(response)) {
-            setRows(response.map(m => ({
-                id: m["@id"].split(':').pop() ?? '',
+    // Stable until the type choices arrive, so the list isn't rebuilt on every render.
+    const toRow = useCallback(
+        (m: AgriculturalMachine) => {
+            const farmCalendarLabel = typeChoices?.find((c) => String(c.value) === m.machine_type)?.display_name;
+            return {
                 name: m.name,
-                manufacturer: m.manufacturer,
-                model: m.model,
-                seria_number: m.seria_number,
-                purchase_date: m.purchase_date,
-                parcel: parcelLabelById[m.hasAgriParcel?.["@id"]?.split(':').pop() ?? ''] ?? '',
-                actions: '',
-            })));
-        }
-    }, [response, parcelLabelById]);
-
-    const navigate = useNavigate();
-
-    const headCells: readonly HeadCell<MachineRow>[] = [
-        { id: 'name', numeric: false, label: 'Name' },
-        { id: 'manufacturer', numeric: false, label: 'Manufacturer' },
-        { id: 'model', numeric: false, label: 'Model' },
-        { id: 'seria_number', numeric: false, label: 'Serial number' },
-        { id: 'purchase_date', numeric: false, label: 'Purchase date' },
-        { id: 'parcel', numeric: false, label: 'Parcel' },
-        {
-            id: 'actions', numeric: false, label: 'Actions', disableSort: true, renderCell: (row) => (
-                <Stack direction={'row'} spacing={1}>
-                    <IconButton
-                        size="small"
-                        disabled={!canEdit}
-                        onClick={(e) => { e.stopPropagation(); navigate(`../agricultural-machines/${row.id}`); }}
-                    >
-                        <EditIcon fontSize="small" />
-                    </IconButton>
-                    <IconButton
-                        size="small"
-                        color="error"
-                        disabled={!canDelete}
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            setPendingDelete({ id: row.id, label: row.name });
-                            showDialog({
-                                title: `Delete machine "${row.name}"?`,
-                                variant: 'yes-no',
-                                children: <></>,
-                            });
-                        }}
-                    >
-                        <DeleteIcon fontSize="small" />
-                    </IconButton>
-                </Stack>
-            )
+                type: hasTypes && m.machine_type ? machineTypeLabel(m.machine_type, farmCalendarLabel) : '',
+                make: [m.manufacturer, m.model].filter(Boolean).join(' · '),
+                serial: m.seria_number ?? '',
+                purchased:
+                    m.purchase_date && dayjs(m.purchase_date).isValid()
+                        ? dayjs(m.purchase_date).format('D MMM YYYY')
+                        : '',
+            };
         },
-    ];
-
-    const handleDelete = async () => {
-        if (!pendingDelete) return;
-        await deleteFetchData({ url: `proxy/farmcalendar/api/v1/AgriculturalMachines/${pendingDelete.id}/` });
-        setPendingDelete(null);
-    };
-
-    const onAddNew = () => {
-        fetchData();
-        setExpanded(false);
-    };
+        [typeChoices, hasTypes],
+    );
 
     return (
-        <Box display={'flex'} flexDirection={'column'} gap={2}>
-            <Accordion disabled={!canAdd} expanded={expanded} onChange={() => setExpanded(v => !v)}>
-                <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-                    <Typography component="span">Add new machine</Typography>
-                </AccordionSummary>
-                <AccordionDetails>
-                    <AddAgriculturalMachine onAction={onAddNew} />
-                </AccordionDetails>
-            </Accordion>
-            <Autocomplete
-                size="small"
-                sx={{ maxWidth: 360 }}
-                options={Array.isArray(parcelsResponse) ? parcelsResponse : []}
-                value={filterParcel}
-                onChange={(_, v) => setFilterParcel(v)}
-                getOptionLabel={p => `${p.identifier}${p.category ? ` (${p.category})` : ''}`}
-                isOptionEqualToValue={(a, b) => a["@id"] === b["@id"]}
-                renderInput={(params) => <TextField {...params} label="Filter by parcel" placeholder="All parcels" />}
-            />
-            {loading && <Skeleton variant="rectangular" height={48} />}
-            {!(loading) && !error && (
-                <GenericSortableTable data={rows} headCells={headCells} />
-            )}
-            <GenericDialog {...dialogProps} onYes={handleDelete} />
-            <GenericSnackbar
-                type={snackbarState.type}
-                message={snackbarState.message}
-                open={snackbarState.open}
-                onClose={closeSnackbar}
-            />
-        </Box>
+        <FarmAssetListPage<AgriculturalMachine>
+            endpoint="AgriculturalMachines"
+            singular="machine"
+            plural="machines"
+            detailPath="../agricultural-machines"
+            AddForm={AddAgriculturalMachine}
+            searchPlaceholder={
+                hasTypes
+                    ? 'Search by name, type, make, model or serial number'
+                    : 'Search by name, make, model or serial number'
+            }
+            toRow={toRow}
+            columns={[
+                { id: 'name', numeric: false, label: 'Name' },
+                ...(hasTypes ? [{ id: 'type', numeric: false, label: 'Type' }] : []),
+                { id: 'make', numeric: false, label: 'Make and model' },
+                { id: 'serial', numeric: false, label: 'Serial number', hideOnPhone: true },
+                { id: 'purchased', numeric: false, label: 'Bought', disableSort: true },
+            ]}
+            filterBy={hasTypes ? { column: 'type', label: 'Type', allLabel: 'All types' } : undefined}
+        />
     );
 };
 

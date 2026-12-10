@@ -7,19 +7,20 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
+    "test": "vitest run",
     "preview": "vite preview",
     "generate-pwa-assets": "pwa-assets-generator"
   },
   "dependencies": {
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
-    "@fontsource/roboto": "^5.2.6",
+    "@fontsource-variable/inter": "^5.3.0",
     "@fullcalendar/core": "^6.1.19",
     "@fullcalendar/daygrid": "^6.1.19",
     "@fullcalendar/interaction": "^6.1.19",
+    "@fullcalendar/list": "^6.1.19",
     "@fullcalendar/react": "^6.1.19",
     "@fullcalendar/timegrid": "^6.1.19",
-    "@highcharts/react": "^4.1.0",
     "@mui/icons-material": "^7.2.0",
     "@mui/material": "^7.2.0",
     "@mui/x-charts": "^8.11.1",
@@ -28,13 +29,12 @@
     "@types/react-window": "^1.8.8",
     "dayjs": "^1.11.19",
     "dayjs-plugin-utc": "^0.1.2",
-    "highcharts": "^12.4.0",
     "jwt-decode": "^4.0.0",
     "mui-color-input": "^9.0.0",
     "ol": "^10.9.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "react-router-dom": "^7.6.3",
+    "react-router-dom": "^7.18.7",
     "react-window": "^1.8.11",
     "vite-tsconfig-paths": "^5.1.4"
   },
@@ -42,7 +42,7 @@
     "@eslint/js": "^9.18.0",
     "@types/react": "^19.0.8",
     "@types/react-dom": "^19.0.3",
-    "@vite-pwa/assets-generator": "^0.2.6",
+    "@vite-pwa/assets-generator": "^2.0.0",
     "@vitejs/plugin-react": "^4.2.1",
     "eslint": "^9.18.0",
     "eslint-plugin-react-hooks": "^5.0.0",
@@ -50,13 +50,18 @@
     "globals": "^15.14.0",
     "typescript": "~5.7.2",
     "typescript-eslint": "^8.20.0",
-    "vite": "^6.0.11",
-    "vite-plugin-pwa": "^0.21.1",
-    "workbox-core": "^7.3.0",
-    "workbox-window": "^7.3.0"
+    "vite": "^6.4.6",
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^4.1.12",
+    "workbox-core": "^7.4.0",
+    "workbox-window": "^7.4.1"
   },
   "overrides": {
-    "sharp": "0.32.6",
-    "sharp-ico": "0.1.5"
+    "@toolpad/utils": {
+      "yaml": "^2.9.1"
+    },
+    "workbox-build": {
+      "glob": "^14.0.6"
+    }
   }
 }

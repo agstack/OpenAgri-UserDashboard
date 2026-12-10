@@ -11,23 +11,23 @@ export interface FarmModel {
     telephone: string;
     vatID: string;
     hasAgriParcel: Array<{
-      '@type': string;
-      '@id': string;
+        '@type': string;
+        '@id': string;
     }>;
     contactPerson: {
-      firstname: string;
-      lastname: string;
-      '@id': string;
-      '@type': string;
+        firstname: string;
+        lastname: string;
+        '@id': string;
+        '@type': string;
     };
     address: {
-      '@id': string;
-      '@type': string;
-      adminUnitL1: string;
-      adminUnitL2: string;
-      addressArea: string;
-      municipality: string;
-      community: string;
-      locatorName: string;
+        '@id': string;
+        '@type': string;
+        adminUnitL1: string;
+        adminUnitL2: string;
+        addressArea: string;
+        municipality: string;
+        community: string;
+        locatorName: string;
     };
-  }
+}

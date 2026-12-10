@@ -1,6 +1,6 @@
 export interface FertilizerModel {
-    "@id": string;
-    "@type": string;
+    '@id': string;
+    '@type': string;
     hasCommercialName: string;
     description: string;
     hasCost: string;

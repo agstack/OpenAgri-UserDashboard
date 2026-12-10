@@ -1,5 +1,5 @@
-import { FarmParcelModel } from "@models/FarmParcel";
-import { createContext, useContext } from "react";
+import { FarmParcelModel } from '@models/FarmParcel';
+import { createContext, useContext } from 'react';
 
 export type ServiceActions = 'add' | 'delete' | 'edit' | 'view';
 export interface Session {
@@ -8,10 +8,19 @@ export interface Session {
         refresh_token?: string;
     };
     farm_parcel?: FarmParcelModel;
+    /** From /api/me, for the account menu. Older GateKeeper versions may not send it. */
+    profile?: {
+        username?: string;
+        first_name?: string;
+        last_name?: string;
+        is_read_only?: boolean;
+        /** Platform admins see why a service fails (the cause and the fix) in the notices. */
+        is_platform_admin?: boolean;
+    };
     services?: {
         code: string;
         actions: ServiceActions[];
-    }[]
+    }[];
 }
 
 interface SessionContextType {
@@ -21,7 +30,7 @@ interface SessionContextType {
 
 const SessionContext = createContext<SessionContextType>({
     session: null,
-    setSession: () => { },
+    setSession: () => {},
 });
 
 export default SessionContext;

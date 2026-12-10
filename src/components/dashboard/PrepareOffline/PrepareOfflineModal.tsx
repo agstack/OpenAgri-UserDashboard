@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from 'react';
+import { refreshSession } from '@utils/tokenRefresh';
 import {
     Alert,
     Box,
@@ -6,6 +7,7 @@ import {
     Checkbox,
     Dialog,
     DialogActions,
+    Link,
     DialogContent,
     DialogTitle,
     FormControlLabel,
@@ -15,20 +17,26 @@ import {
     ListItemText,
     Stack,
     Typography,
-} from "@mui/material";
-import { DatePicker } from "@mui/x-date-pickers";
-import { Dayjs } from "dayjs";
-import { jwtDecode } from "jwt-decode";
-import { useSession } from "@contexts/SessionContext";
-import useFetch from "@hooks/useFetch";
-import { FarmParcelModel } from "@models/FarmParcel";
+} from '@mui/material';
+import { DatePicker } from '@mui/x-date-pickers';
+import dayjs, { Dayjs } from 'dayjs';
+import { useNavigate } from 'react-router-dom';
+import { jwtDecode } from 'jwt-decode';
+import { useSession } from '@contexts/SessionContext';
+import useFetch from '@hooks/useFetch';
+import { FarmParcelModel } from '@models/FarmParcel';
 import {
     buildPrefetchURLs,
     defaultDateRange,
     MAX_RANGE_DAYS,
+    OFFLINE_KEEP_DAYS,
+    OFFLINE_PREPARED_KEY,
+    OfflinePrepared,
+    readOfflinePrepared,
     runPrefetch,
     statusText,
-} from "@utils/prefetchOffline";
+} from '@utils/prefetchOffline';
+import { getApiUrl } from '@utils/apiUrl';
 
 interface PrepareOfflineModalProps {
     open: boolean;
@@ -40,6 +48,9 @@ const CONCURRENCY = 6;
 
 const PrepareOfflineModal: React.FC<PrepareOfflineModalProps> = ({ open, onClose }) => {
     const { session, setSession } = useSession();
+    const navigate = useNavigate();
+    // What was prepared last (still usable), shown at the top; read again each time the window opens.
+    const [prepared, setPrepared] = useState<OfflinePrepared | null>(null);
 
     const [from, setFrom] = useState<Dayjs | null>(defaultDateRange().from);
     const [to, setTo] = useState<Dayjs | null>(defaultDateRange().to);
@@ -58,14 +69,23 @@ const PrepareOfflineModal: React.FC<PrepareOfflineModalProps> = ({ open, onClose
 
     useEffect(() => {
         if (open) {
+            setPrepared(readOfflinePrepared());
             fetchParcels();
         }
     }, [open]);
 
     useEffect(() => {
         if (parcelsResponse) {
-            setParcels(parcelsResponse);
-            const currentParcelId = session?.farm_parcel?.["@id"].split(':').pop();
+            // In name order (FL-01, FL-02 …), as people look for them.
+            setParcels(
+                [...parcelsResponse].sort((a, b) =>
+                    (a.identifier ?? '').localeCompare(b.identifier ?? '', undefined, {
+                        numeric: true,
+                        sensitivity: 'base',
+                    }),
+                ),
+            );
+            const currentParcelId = session?.farm_parcel?.['@id'].split(':').pop();
             if (currentParcelId) {
                 setSelectedParcels(new Set([currentParcelId]));
             }
@@ -80,7 +100,7 @@ const PrepareOfflineModal: React.FC<PrepareOfflineModalProps> = ({ open, onClose
     const rangeInvalid = !from || !to || to.isBefore(from) || rangeDays > MAX_RANGE_DAYS;
 
     const toggleParcel = (id: string) => {
-        setSelectedParcels(prev => {
+        setSelectedParcels((prev) => {
             const next = new Set(prev);
             if (next.has(id)) next.delete(id);
             else next.add(id);
@@ -88,21 +108,22 @@ const PrepareOfflineModal: React.FC<PrepareOfflineModalProps> = ({ open, onClose
         });
     };
 
-    const selectAll = () => setSelectedParcels(new Set(parcels.map(p => p["@id"].split(':').pop() ?? '')));
+    const selectAll = () => setSelectedParcels(new Set(parcels.map((p) => p['@id'].split(':').pop() ?? '')));
     const deselectAll = () => setSelectedParcels(new Set());
 
-    const refreshAccessToken = async (refresh: string): Promise<string | null> => {
-        const apiUrl = (window as any).env?.VITE_API_URL ?? import.meta.env.VITE_API_URL;
+    const refreshAccessToken = async (access: string, refresh: string): Promise<string | null> => {
+        const apiUrl = getApiUrl();
         try {
-            const res = await fetch(apiUrl + 'token/refresh/', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ refresh }),
-            });
-            if (!res.ok) return null;
-            const data = await res.json() as { access: string };
-            return data.access;
-        } catch {
+            // The shared refresh: one at a time across tabs, and a rotated refresh token is kept.
+            const tokens = await refreshSession(apiUrl, { access, refresh });
+            if (!tokens) return null;
+            setSession((prev) =>
+                prev ? { ...prev, user: { ...prev.user, token: tokens.access, refresh_token: tokens.refresh } } : null,
+            );
+            return tokens.access;
+        } catch (error) {
+            // Treated like an expired session by the caller; the reason is kept for whoever looks at the console.
+            console.warn('Could not renew the session before preparing for offline use.', error);
             return null;
         }
     };
@@ -126,7 +147,7 @@ const PrepareOfflineModal: React.FC<PrepareOfflineModalProps> = ({ open, onClose
 
         if (needsRefresh) {
             const refresh = session.user.refresh_token;
-            const newToken = refresh ? await refreshAccessToken(refresh) : null;
+            const newToken = refresh ? await refreshAccessToken(token, refresh) : null;
             if (!newToken) {
                 setRunning(false);
                 setFailures([{ url: 'token/refresh/', status: 0 }]);
@@ -134,13 +155,12 @@ const PrepareOfflineModal: React.FC<PrepareOfflineModalProps> = ({ open, onClose
                 return;
             }
             token = newToken;
-            setSession(prev => prev ? { ...prev, user: { ...prev.user, token: newToken } } : null);
         }
 
         const selectedParcelObjects = parcels
-            .filter(p => selectedParcels.has(p["@id"].split(':').pop() ?? ''))
-            .map(p => ({
-                id: p["@id"].split(':').pop() ?? '',
+            .filter((p) => selectedParcels.has(p['@id'].split(':').pop() ?? ''))
+            .map((p) => ({
+                id: p['@id'].split(':').pop() ?? '',
                 lat: p.location?.lat ?? null,
                 lon: p.location?.long ?? null,
             }));
@@ -148,30 +168,43 @@ const PrepareOfflineModal: React.FC<PrepareOfflineModalProps> = ({ open, onClose
 
         const results = await runPrefetch(urls, token, CONCURRENCY, (d, t, fail) => {
             setProgress({ done: d, total: t });
-            if (fail) setFailures(prev => [...prev, { url: fail.url, status: fail.status }]);
+            if (fail) setFailures((prev) => [...prev, { url: fail.url, status: fail.status }]);
         });
 
         setRunning(false);
         setDone(true);
-        const failed = results.filter(r => !r.ok).length;
+        const failed = results.filter((r) => !r.ok).length;
         setProgress({ done: results.length - failed, total: results.length });
+        const record: OfflinePrepared = {
+            at: dayjs().toISOString(),
+            until: dayjs().add(OFFLINE_KEEP_DAYS, 'day').toISOString(),
+            parcels: parcels
+                .filter((p) => selectedParcels.has(p['@id'].split(':').pop() ?? ''))
+                .map((p) => p.identifier),
+        };
+        try {
+            localStorage.setItem(OFFLINE_PREPARED_KEY, JSON.stringify(record));
+        } catch {
+            /* storage unavailable */
+        }
+        setPrepared(record);
     };
 
     const retryFailed = async () => {
         if (!session?.user.token || failures.length === 0) return;
-        const urlsToRetry = failures.map(f => f.url);
+        const urlsToRetry = failures.map((f) => f.url);
         const baseSuccess = progress.total - failures.length;
         setRunning(true);
         setDone(false);
         setFailures([]);
-        setProgress(p => ({ done: baseSuccess, total: p.total }));
+        setProgress((p) => ({ done: baseSuccess, total: p.total }));
 
         const newFailures: { url: string; status: number }[] = [];
         let successCount = 0;
         await runPrefetch(urlsToRetry, session.user.token, CONCURRENCY, (_d, _t, fail) => {
             if (fail) newFailures.push({ url: fail.url, status: fail.status });
             else successCount++;
-            setProgress(p => ({ done: baseSuccess + successCount, total: p.total }));
+            setProgress((p) => ({ done: baseSuccess + successCount, total: p.total }));
             setFailures([...newFailures]);
         });
 
@@ -196,8 +229,31 @@ const PrepareOfflineModal: React.FC<PrepareOfflineModalProps> = ({ open, onClose
             <DialogContent>
                 <Stack spacing={2}>
                     <Typography variant="body2" color="text.secondary">
-                        Pick a date range and parcels. Data for the selected range will be cached so you can use the app offline.
+                        Saves the chosen parcels' calendar, crops and weather forecasts on this device, so the dashboard
+                        can still show them without internet: for {OFFLINE_KEEP_DAYS} days, or until you sign out. The
+                        parcel you're working on is ticked to start with.{' '}
+                        <Link
+                            component="button"
+                            type="button"
+                            variant="body2"
+                            sx={{ verticalAlign: 'baseline' }}
+                            onClick={() => {
+                                if (!running) {
+                                    handleClose();
+                                    navigate('/help#offline');
+                                }
+                            }}
+                        >
+                            How it works
+                        </Link>
                     </Typography>
+                    {prepared && !running && !done && (
+                        <Alert severity="info">
+                            Last prepared {dayjs(prepared.at).format('D MMM, HH:mm')} for{' '}
+                            {prepared.parcels.length === 1 ? prepared.parcels[0] : `${prepared.parcels.length} parcels`}
+                            : ready offline until {dayjs(prepared.until).format('D MMM')}.
+                        </Alert>
+                    )}
 
                     <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
                         <DatePicker
@@ -220,24 +276,41 @@ const PrepareOfflineModal: React.FC<PrepareOfflineModalProps> = ({ open, onClose
                     </Stack>
                     {rangeInvalid && (
                         <Alert severity="warning">
-                            Date range must be valid and span at most {MAX_RANGE_DAYS} days.
+                            Choose both dates, with To after From, at most {MAX_RANGE_DAYS} days apart.
                         </Alert>
                     )}
 
                     <Box>
                         <Stack direction="row" justifyContent="space-between" alignItems="center">
-                            <Typography variant="subtitle2">Parcels ({selectedParcels.size}/{parcels.length})</Typography>
+                            <Typography variant="subtitle2">
+                                Parcels ({selectedParcels.size}/{parcels.length})
+                            </Typography>
                             <Stack direction="row" spacing={1}>
-                                <Button size="small" onClick={selectAll} disabled={running}>Select all</Button>
-                                <Button size="small" onClick={deselectAll} disabled={running}>Deselect all</Button>
+                                <Button size="small" onClick={selectAll} disabled={running}>
+                                    Select all
+                                </Button>
+                                <Button size="small" onClick={deselectAll} disabled={running}>
+                                    Deselect all
+                                </Button>
                             </Stack>
                         </Stack>
-                        <Box sx={{ maxHeight: 200, overflow: 'auto', border: 1, borderColor: 'divider', borderRadius: 1, p: 1 }}>
+                        <Box
+                            sx={{
+                                maxHeight: 200,
+                                overflow: 'auto',
+                                border: 1,
+                                borderColor: 'divider',
+                                borderRadius: 1,
+                                p: 1,
+                            }}
+                        >
                             {parcels.length === 0 && (
-                                <Typography variant="body2" color="text.secondary">No parcels found.</Typography>
+                                <Typography variant="body2" color="text.secondary">
+                                    No parcels found.
+                                </Typography>
                             )}
-                            {parcels.map(p => {
-                                const id = p["@id"].split(':').pop() ?? '';
+                            {parcels.map((p) => {
+                                const id = p['@id'].split(':').pop() ?? '';
                                 return (
                                     <FormControlLabel
                                         key={id}
@@ -259,9 +332,7 @@ const PrepareOfflineModal: React.FC<PrepareOfflineModalProps> = ({ open, onClose
                     {(running || done) && (
                         <Box>
                             <Stack direction="row" justifyContent="space-between" sx={{ mb: 0.5 }}>
-                                <Typography variant="body2">
-                                    {done ? 'Done' : 'Caching...'}
-                                </Typography>
+                                <Typography variant="body2">{done ? 'Saved' : 'Saving…'}</Typography>
                                 <Typography variant="body2" color="text.secondary">
                                     {progress.done} / {progress.total}
                                 </Typography>
@@ -270,18 +341,37 @@ const PrepareOfflineModal: React.FC<PrepareOfflineModalProps> = ({ open, onClose
                         </Box>
                     )}
 
+                    {done && prepared && (
+                        <Alert severity={failures.length ? 'warning' : 'success'}>
+                            {failures.length
+                                ? `Ready offline until ${dayjs(prepared.until).format('D MMM')}, except the ${failures.length} items below that couldn't be saved. Try them again while you still have internet.`
+                                : `Ready offline until ${dayjs(prepared.until).format('D MMM')}.`}
+                        </Alert>
+                    )}
+
                     {failures.length > 0 && (
                         <Box>
                             <Typography variant="subtitle2" color="error" gutterBottom>
-                                Failed endpoints ({failures.length})
+                                Not saved ({failures.length})
                             </Typography>
-                            <List dense sx={{ maxHeight: 150, overflow: 'auto', border: 1, borderColor: 'divider', borderRadius: 1 }}>
+                            <List
+                                dense
+                                sx={{
+                                    maxHeight: 150,
+                                    overflow: 'auto',
+                                    border: 1,
+                                    borderColor: 'divider',
+                                    borderRadius: 1,
+                                }}
+                            >
                                 {failures.map((f, i) => (
                                     <ListItem key={i}>
                                         <ListItemText
                                             primary={f.url}
                                             secondary={statusText(f.status)}
-                                            slotProps={{ primary: { sx: { wordBreak: 'break-all', fontSize: '0.8rem' } } }}
+                                            slotProps={{
+                                                primary: { sx: { wordBreak: 'break-all', fontSize: '0.8rem' } },
+                                            }}
                                         />
                                     </ListItem>
                                 ))}

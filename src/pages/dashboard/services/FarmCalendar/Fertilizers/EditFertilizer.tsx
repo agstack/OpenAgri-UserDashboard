@@ -1,25 +1,35 @@
-import GenericSnackbar from "@components/shared/GenericSnackbar/GenericSnackbar";
-import useFetch from "@hooks/useFetch";
-import useSnackbar from "@hooks/useSnackbar";
-import { FertilizerModel } from "@models/Fertilizer";
-import { Box, Button, Card, CardContent, Skeleton, Stack, TextField, Typography } from "@mui/material";
-import { useEffect, useState } from "react";
-import { useNavigate, useOutletContext, useParams } from "react-router-dom";
+import useFetch from '@hooks/useFetch';
+import useSnackbar from '@hooks/useSnackbar';
+import { FertilizerModel } from '@models/Fertilizer';
+import { Box, Button, Card, CardContent, Skeleton, Stack, TextField } from '@mui/material';
+import { useEffect, useState } from 'react';
+import { useNavigate, useOutletContext, useParams } from 'react-router-dom';
 import SaveIcon from '@mui/icons-material/Save';
-import DeleteIcon from '@mui/icons-material/Delete';
-import GenericDialog from "@components/shared/GenericDialog/GenericDialog";
-import useDialog from "@hooks/useDialog";
-import { ServiceContextType } from "@layouts/services/FarmCalendarLayout";
+import { DeleteSection, DetailHeader, SaveBar } from '@components/shared/DetailPage/DetailPage';
+import { deleteConsequence } from '@utils/deleteConsequences';
+import { ServiceContextType } from '@layouts/services/FarmCalendarLayout';
+import { failureMessage } from '@utils/formValidation';
+import useNpkConcentration from '@hooks/useNpkConcentration';
+import SuggestField from '@components/shared/SuggestField/SuggestField';
+import { FERTILISER_TARGETS, PRICE_UNITS } from '@data/treatmentLists';
+import {
+    ActiveSubstanceField,
+    CommercialNameField,
+    TargetedTowardsField,
+} from '@pages/dashboard/services/FarmCalendar/Catalogue/CatalogueFields';
+import { FERTILISER_CATALOGUE } from '@pages/dashboard/services/FarmCalendar/Catalogue/catalogueSuggestions';
+import {
+    EMPTY_FERTILIZER_FORM,
+    FERTILIZER_REQUIRED_KEYS,
+    FertilizerField,
+    FertilizerFormValues,
+    NPK_HINT,
+    fertilizerBody,
+    fertilizerFormFrom,
+    fertilizerProblems,
+} from './AddFertilizer/AddFertilizer.types';
 
-const REQUIRED_KEYS = new Set<string>([
-    'hasCommercialName',
-    'hasActiveSubstance',
-    'isTargetedTowards',
-    'hasNutrientConcentration',
-    'hasCost',
-    'isPricePer',
-]);
-const isReq = (k: string) => REQUIRED_KEYS.has(k);
+const isReq = (k: FertilizerField) => FERTILIZER_REQUIRED_KEYS.has(k);
 
 const EditFertilizerPage = () => {
     const { actions } = useOutletContext<ServiceContextType>();
@@ -28,43 +38,49 @@ const EditFertilizerPage = () => {
 
     const { id } = useParams();
 
-    const [fertilizer, setFertilizer] = useState<FertilizerModel>();
+    const [fertilizer, setFertilizer] = useState<FertilizerFormValues>();
+    const [showErrors, setShowErrors] = useState(false);
 
     const { fetchData, loading, response, error } = useFetch<FertilizerModel>(
         `proxy/farmcalendar/api/v1/Fertilizers/${id}/?format=json`,
-        { method: 'GET' }
+        { method: 'GET' },
     );
 
-    const { fetchData: patchFetchData, response: patchResponse, error: patchError, loading: patchLoading } = useFetch<any>(
-        `proxy/farmcalendar/api/v1/Fertilizers/${id}/?format=json`,
-        { method: 'PATCH' }
-    );
+    const {
+        fetchData: patchFetchData,
+        response: patchResponse,
+        error: patchError,
+        loading: patchLoading,
+    } = useFetch<FertilizerModel>(`proxy/farmcalendar/api/v1/Fertilizers/${id}/?format=json`, { method: 'PATCH' });
 
-    const { fetchData: deleteFetchData, error: deleteError } = useFetch<any>(
-        `proxy/farmcalendar/api/v1/Fertilizers/${id}/?format=json`,
-        { method: 'DELETE' }
-    );
+    const {
+        fetchData: deleteFetchData,
+        response: deleteResponse,
+        error: deleteError,
+        loading: deleteLoading,
+    } = useFetch<boolean>(`proxy/farmcalendar/api/v1/Fertilizers/${id}/?format=json`, { method: 'DELETE' });
 
-    const { snackbarState, showSnackbar, closeSnackbar } = useSnackbar();
-    const { dialogProps, showDialog } = useDialog();
+    const { showSnackbar } = useSnackbar();
     const navigate = useNavigate();
 
-    useEffect(() => { fetchData(); }, []);
+    useEffect(() => {
+        fetchData();
+    }, []);
 
     useEffect(() => {
-        if (response) setFertilizer(response);
+        if (response) setFertilizer(fertilizerFormFrom(response));
     }, [response]);
 
     useEffect(() => {
-        if (error) showSnackbar('error', 'Error loading fertilizer');
+        if (error) showSnackbar('error', failureMessage("Couldn't load the fertiliser.", error));
     }, [error]);
 
     useEffect(() => {
-        if (patchError) showSnackbar('error', 'Error saving fertilizer');
+        if (patchError) showSnackbar('error', failureMessage("Couldn't save the fertiliser.", patchError));
     }, [patchError]);
 
     useEffect(() => {
-        if (deleteError) showSnackbar('error', 'Error deleting fertilizer');
+        if (deleteError) showSnackbar('error', failureMessage("Couldn't delete the fertiliser.", deleteError));
     }, [deleteError]);
 
     useEffect(() => {
@@ -73,33 +89,42 @@ const EditFertilizerPage = () => {
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
         const { name, value } = e.target;
-        setFertilizer(prev => prev ? ({ ...prev, [name]: value }) : prev);
+        setFertilizer((prev) => (prev ? { ...prev, [name]: value } : prev));
     };
+    const setField = (k: FertilizerField) => (value: string) =>
+        setFertilizer((prev) => (prev ? { ...prev, [k]: value } : prev));
 
-    const fieldEmpty = (k: string) => {
-        if (!fertilizer) return true;
-        return !(fertilizer as any)[k]?.toString().trim();
-    };
-
-    const isFormInvalid = Array.from(REQUIRED_KEYS).some(k => fieldEmpty(k));
+    // Whether the Farm Calendar in use takes the concentration as text (an N-P-K ratio) or a number.
+    const npkText = useNpkConcentration();
+    // The N-P-K form and the price unit are checked only when changed, so older entries stay editable;
+    // the catalogue is searched only for changed fields too.
+    const saved = response ? fertilizerFormFrom(response) : undefined;
+    const { missing, invalid, ok } = fertilizerProblems(fertilizer ?? EMPTY_FERTILIZER_FORM, npkText, saved);
+    // "Required." waits for the first save attempt; wrong values show as soon as they are typed.
+    const problemFor = (k: FertilizerField) => invalid[k] ?? (showErrors ? missing[k] : undefined);
+    const fieldProps = (k: FertilizerField) => ({
+        required: isReq(k),
+        error: Boolean(problemFor(k)),
+        helperText: problemFor(k),
+    });
 
     const handleSave = () => {
         if (!fertilizer) return;
-        const body: any = {
-            hasCommercialName: fertilizer.hasCommercialName.trim(),
-            description: fertilizer.description?.trim() || null,
-            hasCost: fertilizer.hasCost.toString().trim(),
-            isPricePer: fertilizer.isPricePer.trim(),
-            hasActiveSubstance: fertilizer.hasActiveSubstance.trim(),
-            isTargetedTowards: fertilizer.isTargetedTowards.trim(),
-            hasNutrientConcentration: fertilizer.hasNutrientConcentration.trim(),
-        };
-        patchFetchData({ body });
+        setShowErrors(true);
+        if (!ok) {
+            showSnackbar('error', 'Check the highlighted fields.');
+            return;
+        }
+        patchFetchData({ body: fertilizerBody(fertilizer, npkText) });
     };
 
-    const handleDelete = async () => {
-        await deleteFetchData();
-        navigate('/fertilizers');
+    // Leave the page only once the server confirms the delete; on failure the error message shows.
+    useEffect(() => {
+        if (deleteResponse) navigate('/fertilizers');
+    }, [deleteResponse]);
+
+    const handleDelete = () => {
+        deleteFetchData();
     };
 
     return (
@@ -107,56 +132,117 @@ const EditFertilizerPage = () => {
             {loading && <Skeleton variant="rectangular" height={48} />}
             {!(loading || error) && fertilizer && (
                 <Box display={'flex'} flexDirection={'column'} gap={2}>
-                    <Typography variant={'h4'}>{fertilizer.hasCommercialName}</Typography>
+                    <DetailHeader title={fertilizer.hasCommercialName || 'Fertiliser'} />
                     <Card>
                         <CardContent>
                             <Stack direction={'column'} spacing={2}>
                                 <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-                                    <TextField slotProps={{ input: { readOnly: !canEdit } }} fullWidth margin="normal" label="Commercial name" name="hasCommercialName"
-                                        value={fertilizer.hasCommercialName} onChange={handleChange}
-                                        required={isReq('hasCommercialName')} error={isReq('hasCommercialName') && fieldEmpty('hasCommercialName')} />
-                                    <TextField slotProps={{ input: { readOnly: !canEdit } }} fullWidth margin="normal" label="Active substance" name="hasActiveSubstance"
-                                        value={fertilizer.hasActiveSubstance} onChange={handleChange}
-                                        required={isReq('hasActiveSubstance')} error={isReq('hasActiveSubstance') && fieldEmpty('hasActiveSubstance')} />
+                                    <CommercialNameField
+                                        catalogue={FERTILISER_CATALOGUE}
+                                        canEdit={canEdit}
+                                        ownId={id}
+                                        saved={saved?.hasCommercialName}
+                                        value={fertilizer.hasCommercialName}
+                                        onChange={setField('hasCommercialName')}
+                                        {...fieldProps('hasCommercialName')}
+                                    />
+                                    <ActiveSubstanceField
+                                        catalogue={FERTILISER_CATALOGUE}
+                                        canEdit={canEdit}
+                                        saved={saved?.hasActiveSubstance}
+                                        value={fertilizer.hasActiveSubstance}
+                                        onChange={setField('hasActiveSubstance')}
+                                        {...fieldProps('hasActiveSubstance')}
+                                    />
                                 </Stack>
                                 <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-                                    <TextField slotProps={{ input: { readOnly: !canEdit } }} fullWidth margin="normal" label="Targeted towards" name="isTargetedTowards"
-                                        value={fertilizer.isTargetedTowards} onChange={handleChange}
-                                        required={isReq('isTargetedTowards')} error={isReq('isTargetedTowards') && fieldEmpty('isTargetedTowards')} />
-                                    <TextField slotProps={{ input: { readOnly: !canEdit } }} fullWidth margin="normal" label="Nutrient concentration" name="hasNutrientConcentration"
-                                        value={fertilizer.hasNutrientConcentration} onChange={handleChange}
-                                        required={isReq('hasNutrientConcentration')} error={isReq('hasNutrientConcentration') && fieldEmpty('hasNutrientConcentration')} />
+                                    <TargetedTowardsField
+                                        catalogue={FERTILISER_CATALOGUE}
+                                        fixed={FERTILISER_TARGETS}
+                                        canEdit={canEdit}
+                                        saved={saved?.isTargetedTowards}
+                                        value={fertilizer.isTargetedTowards}
+                                        onChange={setField('isTargetedTowards')}
+                                        {...fieldProps('isTargetedTowards')}
+                                    />
+                                    <TextField
+                                        slotProps={{
+                                            input: { readOnly: !canEdit },
+                                            htmlInput: { inputMode: npkText ? 'text' : 'decimal' },
+                                        }}
+                                        fullWidth
+                                        margin="normal"
+                                        label="Nutrient concentration"
+                                        name="hasNutrientConcentration"
+                                        value={fertilizer.hasNutrientConcentration}
+                                        onChange={handleChange}
+                                        {...fieldProps('hasNutrientConcentration')}
+                                        helperText={
+                                            problemFor('hasNutrientConcentration') ?? (npkText ? NPK_HINT : undefined)
+                                        }
+                                    />
                                 </Stack>
                                 <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-                                    <TextField slotProps={{ input: { readOnly: !canEdit }, htmlInput: { step: 0.01 } }} fullWidth margin="normal" label="Cost" name="hasCost" type="number"
-                                        value={fertilizer.hasCost} onChange={handleChange}
-                                        required={isReq('hasCost')} error={isReq('hasCost') && fieldEmpty('hasCost')} />
-                                    <TextField slotProps={{ input: { readOnly: !canEdit } }} fullWidth margin="normal" label="Price per (unit)" name="isPricePer"
-                                        value={fertilizer.isPricePer} onChange={handleChange}
-                                        required={isReq('isPricePer')} error={isReq('isPricePer') && fieldEmpty('isPricePer')} />
+                                    <TextField
+                                        slotProps={{
+                                            input: { readOnly: !canEdit },
+                                            htmlInput: { inputMode: 'decimal' },
+                                        }}
+                                        fullWidth
+                                        margin="normal"
+                                        label="Cost"
+                                        name="hasCost"
+                                        value={fertilizer.hasCost}
+                                        onChange={handleChange}
+                                        {...fieldProps('hasCost')}
+                                    />
+                                    <SuggestField
+                                        label="Price per (unit)"
+                                        name="isPricePer"
+                                        suggestions={PRICE_UNITS}
+                                        canEdit={canEdit}
+                                        value={fertilizer.isPricePer}
+                                        onChange={setField('isPricePer')}
+                                        {...fieldProps('isPricePer')}
+                                    />
                                 </Stack>
-                                <TextField slotProps={{ input: { readOnly: !canEdit } }} fullWidth margin="normal" multiline rows={3}
-                                    label="Description" name="description"
-                                    value={fertilizer.description ?? ''} onChange={handleChange} />
+                                <TextField
+                                    slotProps={{ input: { readOnly: !canEdit } }}
+                                    fullWidth
+                                    margin="normal"
+                                    multiline
+                                    rows={3}
+                                    label="Description"
+                                    name="description"
+                                    value={fertilizer.description}
+                                    onChange={handleChange}
+                                />
                             </Stack>
                         </CardContent>
                     </Card>
-                    <Box sx={{ display: 'flex', gap: 2 }}>
-                        <Button variant="contained" color="primary" startIcon={<SaveIcon />}
-                            loading={patchLoading} loadingPosition="start"
-                            disabled={isFormInvalid || !canEdit} onClick={handleSave}>
+                    <SaveBar>
+                        <Button
+                            variant="contained"
+                            color="primary"
+                            startIcon={<SaveIcon />}
+                            loading={patchLoading}
+                            loadingPosition="start"
+                            disabled={!canEdit}
+                            onClick={handleSave}
+                        >
                             Save changes
                         </Button>
-                        <Button variant="contained" color="error" startIcon={<DeleteIcon />}
-                            disabled={!canDelete}
-                            onClick={() => showDialog({ title: 'Delete this fertilizer?', variant: 'yes-no', children: <></> })}>
-                            Delete
-                        </Button>
-                    </Box>
+                    </SaveBar>
+                    <DeleteSection
+                        thing="fertiliser"
+                        name={fertilizer.hasCommercialName || undefined}
+                        consequence={deleteConsequence('fertiliser')}
+                        onConfirm={handleDelete}
+                        canDelete={canDelete && !patchLoading}
+                        busy={deleteLoading}
+                    />
                 </Box>
             )}
-            <GenericDialog {...dialogProps} onYes={handleDelete} />
-            <GenericSnackbar type={snackbarState.type} message={snackbarState.message} open={snackbarState.open} onClose={closeSnackbar} />
         </>
     );
 };

@@ -14,7 +14,10 @@ const ParcelBoundaryThumbnail: React.FC<ParcelBoundaryThumbnailProps> = ({ wkt, 
 
     const geometry = useMemo(() => {
         if (!rings.length) return null;
-        let minLng = Infinity, maxLng = -Infinity, minLat = Infinity, maxLat = -Infinity;
+        let minLng = Infinity,
+            maxLng = -Infinity,
+            minLat = Infinity,
+            maxLat = -Infinity;
         for (const ring of rings) {
             for (const [lng, lat] of ring) {
                 if (lng < minLng) minLng = lng;
@@ -35,8 +38,11 @@ const ParcelBoundaryThumbnail: React.FC<ParcelBoundaryThumbnailProps> = ({ wkt, 
             offsetY + (maxLat - lat) * scale,
         ];
 
-        const polygons = rings.map(ring =>
-            ring.map(toXY).map(([x, y]) => `${(x * 100).toFixed(3)},${(y * 100).toFixed(3)}`).join(' ')
+        const polygons = rings.map((ring) =>
+            ring
+                .map(toXY)
+                .map(([x, y]) => `${(x * 100).toFixed(3)},${(y * 100).toFixed(3)}`)
+                .join(' '),
         );
         return { polygons };
     }, [rings]);

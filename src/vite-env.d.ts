@@ -2,16 +2,30 @@
 /// <reference types="vite-plugin-pwa/react" />
 interface ImportMetaEnv {
     readonly VITE_API_URL: string;
-  }
+    /** Optional Mapbox public token (pk.…) for the satellite map background. */
+    readonly VITE_MAPBOX_TOKEN?: string;
+    /** Optional demo account shown on the sign-in page (both must be set). */
+    readonly VITE_DEMO_USERNAME?: string;
+    readonly VITE_DEMO_PASSWORD?: string;
+    /** "true" hides sign-up (the sign-in page's register link and the /sign-up page). */
+    readonly VITE_DISABLE_SIGN_UP?: string;
+    /** "true" marks an evaluation service: a notice on the sign-in page and in Help. */
+    readonly VITE_EVALUATION_NOTICE?: string;
+}
 
-  interface ImportMeta {
+interface ImportMeta {
     readonly env: ImportMetaEnv;
-  }
+}
 
-  interface Window {
+interface Window {
     // This is the custom object we're adding to the window object at runtime
     // It contains the variables we're dynamically injecting.
     env: {
         VITE_API_URL: string;
-    }
+        VITE_MAPBOX_TOKEN?: string;
+        VITE_DEMO_USERNAME?: string;
+        VITE_DEMO_PASSWORD?: string;
+        VITE_DISABLE_SIGN_UP?: string;
+        VITE_EVALUATION_NOTICE?: string;
+    };
 }

@@ -1,37 +1,13 @@
-import { useState } from 'react';
-
-type SnackbarType = 'success' | 'error' | 'info' | 'warning';
-
-interface SnackbarState {
-    type: SnackbarType;
-    message: string;
-    open: boolean;
-}
+import { NotificationType, useNotify } from '@contexts/NotificationContext';
 
 const useSnackbar = () => {
-    const [snackbarState, setSnackbarState] = useState<SnackbarState>({
-        open: false,
-        type: 'info',
-        message: '',
-    });
+    const notify = useNotify();
 
-    const showSnackbar = (type: SnackbarType, message: string) => {
-        if (type === 'error' && !navigator.onLine) {
-            setSnackbarState({
-                open: true,
-                type: 'warning',
-                message: 'Failed to fetch — no internet connection. Showing cached data where available.',
-            });
-            return;
-        }
-        setSnackbarState({ open: true, type, message });
+    const showSnackbar = (type: NotificationType, message: string) => {
+        notify(type, message);
     };
 
-    const closeSnackbar = () => {
-        setSnackbarState((prev) => ({ ...prev, open: false }));
-    };
-
-    return { snackbarState, showSnackbar, closeSnackbar };
+    return { showSnackbar };
 };
 
 export default useSnackbar;

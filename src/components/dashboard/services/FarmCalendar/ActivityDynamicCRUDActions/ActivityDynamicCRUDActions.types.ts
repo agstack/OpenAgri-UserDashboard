@@ -1,5 +1,5 @@
-import { BaseActivityModel } from "@models/FarmCalendarActivities";
-import { FarmCalendarActivityTypeModel } from "@models/FarmCalendarActivityType";
+import { BaseActivityModel } from '@models/FarmCalendarActivities';
+import { FarmCalendarActivityTypeModel } from '@models/FarmCalendarActivityType';
 
 export interface ActivityDynamicCRUDActionsProps<T extends BaseActivityModel> {
     activity: T;

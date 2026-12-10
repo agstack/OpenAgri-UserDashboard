@@ -1,5 +1,5 @@
-import { Crop } from "@models/Crop";
-import { ThreatModel } from "@models/ThreatModel";
+import { Crop } from '@models/Crop';
+import { ThreatModel } from '@models/ThreatModel';
 
 export interface ThreatModelCRUDActionsProps {
     threatModel?: ThreatModel;

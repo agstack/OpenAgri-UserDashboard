@@ -1,12 +1,12 @@
-import GenericSnackbar from "@components/shared/GenericSnackbar/GenericSnackbar";
-import useFetch from "@hooks/useFetch";
-import useSnackbar from "@hooks/useSnackbar";
-import { ServiceContextType } from "@layouts/services/FarmCalendarLayout";
-import { FarmCalendarActivityTypeModel } from "@models/FarmCalendarActivityType";
-import { Box, Typography } from "@mui/material";
-import { useEffect, useState } from "react";
-import { useNavigate, useOutletContext, useParams } from "react-router-dom";
-import ActivityTypeForm, { ActivityTypeFormValues } from "./ActivityTypeForm";
+import useFetch from '@hooks/useFetch';
+import useSnackbar from '@hooks/useSnackbar';
+import { ServiceContextType } from '@layouts/services/FarmCalendarLayout';
+import { FarmCalendarActivityTypeModel } from '@models/FarmCalendarActivityType';
+import { failureMessage } from '@utils/formValidation';
+import { Box, Typography } from '@mui/material';
+import { useEffect, useState } from 'react';
+import { useNavigate, useOutletContext, useParams } from 'react-router-dom';
+import ActivityTypeForm, { ActivityTypeFormValues } from './ActivityTypeForm';
 
 const emptyValues: ActivityTypeFormValues = {
     name: '',
@@ -23,18 +23,26 @@ const EditActivityTypePage = () => {
     const { actions } = useOutletContext<ServiceContextType>();
     const canEdit = actions.includes('edit');
 
-    const { snackbarState, showSnackbar, closeSnackbar } = useSnackbar();
+    const { showSnackbar } = useSnackbar();
     const [values, setValues] = useState<ActivityTypeFormValues>(emptyValues);
 
-    const { fetchData: fetchOne, response: getResponse, error: getError } = useFetch<FarmCalendarActivityTypeModel>(
+    const {
+        fetchData: fetchOne,
+        response: getResponse,
+        error: getError,
+    } = useFetch<FarmCalendarActivityTypeModel>(
         `proxy/farmcalendar/api/v1/FarmCalendarActivityTypes/${id}/?format=json`,
-        { method: 'GET' }
+        { method: 'GET' },
     );
 
-    const { fetchData: doPatch, response: patchResponse, error: patchError, loading } = useFetch<any>(
-        `proxy/farmcalendar/api/v1/FarmCalendarActivityTypes/${id}/`,
-        { method: 'PATCH' }
-    );
+    const {
+        fetchData: doPatch,
+        response: patchResponse,
+        error: patchError,
+        loading,
+    } = useFetch<FarmCalendarActivityTypeModel>(`proxy/farmcalendar/api/v1/FarmCalendarActivityTypes/${id}/`, {
+        method: 'PATCH',
+    });
 
     useEffect(() => {
         if (id) fetchOne();
@@ -54,22 +62,22 @@ const EditActivityTypePage = () => {
     }, [getResponse]);
 
     useEffect(() => {
-        if (getError) showSnackbar('error', 'Error loading activity type');
+        if (getError) showSnackbar('error', failureMessage("Couldn't load the activity type.", getError));
     }, [getError]);
 
-    const handleSubmit = () => {
-        doPatch({ body: values });
+    const handleSubmit = (valid: ActivityTypeFormValues) => {
+        doPatch({ body: valid });
     };
 
     useEffect(() => {
         if (patchResponse) {
-            showSnackbar('success', 'Activity type updated');
+            showSnackbar('success', 'Activity type saved.');
             navigate('/farm-calendar/activity-types');
         }
     }, [patchResponse]);
 
     useEffect(() => {
-        if (patchError) showSnackbar('error', 'Error updating activity type');
+        if (patchError) showSnackbar('error', failureMessage("Couldn't save the activity type.", patchError));
     }, [patchError]);
 
     return (
@@ -83,14 +91,9 @@ const EditActivityTypePage = () => {
                     loading={loading}
                     canEdit={canEdit}
                     submitLabel="Save Changes"
+                    currentId={id}
                 />
             </Box>
-            <GenericSnackbar
-                type={snackbarState.type}
-                message={snackbarState.message}
-                open={snackbarState.open}
-                onClose={closeSnackbar}
-            />
         </>
     );
 };

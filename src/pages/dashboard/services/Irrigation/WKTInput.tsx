@@ -1,156 +1,189 @@
-import ParcelSelectionModule from "@components/dashboard/ParcelSelectionModule/ParcelSelectionModule";
-import GenericSnackbar from "@components/shared/GenericSnackbar/GenericSnackbar";
-import useFetch from "@hooks/useFetch";
-import { Alert, Box, Button, Card, CardContent, TextField, Typography } from "@mui/material";
-import { useEffect } from "react";
+import FileChooseButton from '@components/shared/FileChooseButton/FileChooseButton';
+import useFetch from '@hooks/useFetch';
+import { Alert, Box, Button, Card, CardContent, TextField, Typography } from '@mui/material';
+import { useEffect, useState } from 'react';
 
-import FileUploadIcon from '@mui/icons-material/FileUpload';
 import PublishIcon from '@mui/icons-material/Publish';
 import FileDownloadIcon from '@mui/icons-material/FileDownload';
-import useSnackbar from "@hooks/useSnackbar";
-import useWKTPolygonValidator from "@hooks/useWKTPolygonValidator";
+import useSnackbar from '@hooks/useSnackbar';
+import useWKTPolygonValidator from '@hooks/useWKTPolygonValidator';
+import { failureMessage, fileSizeProblem, fileTypeProblem } from '@utils/formValidation';
+
+/** A polygon file is a few kilobytes; anything near this is not a single parcel outline. */
+const MAX_FILE_MB = 1;
 
 const WKTInputPage = () => {
+    const { showSnackbar } = useSnackbar();
 
     /** File upload */
     const {
         severity: fileSeverity,
         polygonErrorMessage: filePolygonErrorMessage,
         wktContent: fileWktContent,
-        handleWKTInput: fileHandleWKTInput
+        handleWKTInput: fileHandleWKTInput,
+        showProblem: fileShowProblem,
+        reset: fileReset,
     } = useWKTPolygonValidator();
 
-    const { fetchData: fileFetchData, loading: fileLoading, response: fileResponse, error: fileError } = useFetch<any>(
-        "proxy/irrigation/api/v1/location/parcel-wkt/",
-        {
-            method: 'POST',
-            body: {
-                'coordinates': fileWktContent
-            }
-        }
-    );
+    const {
+        fetchData: fileFetchData,
+        loading: fileLoading,
+        response: fileResponse,
+        error: fileError,
+    } = useFetch<unknown>('proxy/irrigation/api/v1/location/parcel-wkt/', { method: 'POST' });
 
     const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
         const file = event.target.files?.[0];
+        event.target.value = ''; // Reset input value for re-upload
         if (!file) return;
+
+        const fileProblem = fileTypeProblem(file, ['.wkt', '.txt']) ?? fileSizeProblem(file, MAX_FILE_MB);
+        if (fileProblem) {
+            fileShowProblem(fileProblem);
+            return;
+        }
 
         const reader = new FileReader();
         reader.onload = (e) => {
-            const content = e.target?.result as string;
+            const content = String(e.target?.result ?? '');
+            if (!content.trim()) {
+                fileShowProblem('The file is empty.');
+                return;
+            }
             fileHandleWKTInput(content);
         };
-
+        reader.onerror = () => fileShowProblem("The file couldn't be read. Try choosing it again.");
         reader.readAsText(file);
-        event.target.value = ''; // Reset input value for re-upload
     };
 
     const fileHandleSubmit = async () => {
-        await fileFetchData();
-    }
+        if (fileLoading) return;
+        if (!fileWktContent) {
+            showSnackbar('error', filePolygonErrorMessage ?? 'Choose a .wkt or .txt file first.');
+            return;
+        }
+        await fileFetchData({ body: { coordinates: fileWktContent } });
+    };
 
     useEffect(() => {
         if (fileResponse) {
-            showSnackbar('success', "WKT Polygon added successfully!");
+            showSnackbar('success', 'Polygon added.');
+            fileReset(); // so pressing Submit again can't add the same polygon twice
         }
-    }, [fileResponse])
+    }, [fileResponse]);
 
     useEffect(() => {
         if (fileError) {
-            showSnackbar('error', fileError?.message.toString() ?? '');
+            showSnackbar('error', failureMessage("Couldn't add the polygon.", fileError));
         }
-    }, [fileError])
+    }, [fileError]);
     /** End of file upload */
 
-
-
     /** Text input */
-    const { polygonErrorMessage: textPolygonErrorMessage, wktContent: textWktContent, handleWKTInput: textHandleWKTInput } = useWKTPolygonValidator();
+    const [text, setText] = useState('');
+    const [textShowErrors, setTextShowErrors] = useState(false);
+    const {
+        polygonErrorMessage: textPolygonErrorMessage,
+        wktContent: textWktContent,
+        handleWKTInput: textHandleWKTInput,
+        reset: textReset,
+    } = useWKTPolygonValidator();
 
-    const { fetchData: textFetchData, loading: textLoading, response: textResponse, error: textError } = useFetch<any>(
-        "proxy/irrigation/api/v1/location/parcel-wkt/",
-        {
-            method: 'POST',
-            body: {
-                'coordinates': textWktContent
-            }
-        }
-    );
+    // "Required." only after a first submit; mistakes in the polygon itself as soon as they are typed.
+    const textProblem = text.trim() || textShowErrors ? textPolygonErrorMessage : null;
+
+    const {
+        fetchData: textFetchData,
+        loading: textLoading,
+        response: textResponse,
+        error: textError,
+    } = useFetch<unknown>('proxy/irrigation/api/v1/location/parcel-wkt/', { method: 'POST' });
+
+    const handleTextChange = (value: string) => {
+        setText(value);
+        textHandleWKTInput(value);
+    };
 
     const textHandleSubmit = async () => {
-        await textFetchData();
-    }
+        if (textLoading) return;
+        if (!textWktContent) {
+            setTextShowErrors(true);
+            textHandleWKTInput(text);
+            showSnackbar('error', 'Check the highlighted fields.');
+            return;
+        }
+        await textFetchData({ body: { coordinates: textWktContent } });
+    };
 
     useEffect(() => {
         if (textResponse) {
-            showSnackbar('success', "WKT Polygon added successfully!");
+            showSnackbar('success', 'Polygon added.');
+            setText('');
+            setTextShowErrors(false);
+            textReset();
         }
-    }, [textResponse])
+    }, [textResponse]);
 
     useEffect(() => {
         if (textError) {
-            showSnackbar('error', "Error while adding polygon");
+            showSnackbar('error', failureMessage("Couldn't add the polygon.", textError));
         }
-    }, [textError])
+    }, [textError]);
     /** End of text input */
 
-
-    const WKTInfoText = `
+    const WKTInfoText =
+        `
         A WKT polygon file contains text-based representations of geometric shapes. ` +
         `The coordinates are enclosed in double parentheses, with the first and last points being the same to close the shape. 
         
+        Each point is longitude then latitude, in degrees. Use at least 4 points.
+
         Example: POLYGON ((30 10, 40 40, 20 40, 10 20, 30 10))`;
-
-
-    const { snackbarState, showSnackbar, closeSnackbar } = useSnackbar();
 
     return (
         <>
-            <ParcelSelectionModule></ParcelSelectionModule>
             <Box display={'flex'} flexDirection={'column'} gap={3}>
                 <Card variant="outlined">
                     <CardContent>
-                        <Box display={"flex"} flexDirection={"column"} gap={2}>
-                            <Typography variant="h6">
-                                File upload
-                            </Typography>
+                        <Box display={'flex'} flexDirection={'column'} gap={2}>
+                            <Typography variant="h6">File upload</Typography>
                             <Typography variant="body1">
                                 Upload a file which contains a well-known text representation of a polygon.
                             </Typography>
                             <Typography variant="body1">
-                                Accepted file extensions are <b>.wkt</b> and <b>.txt</b>
+                                Accepted file extensions are <b>.wkt</b> and <b>.txt</b>, up to {MAX_FILE_MB} MB.
                             </Typography>
                             <Alert severity={fileSeverity}>
-                                {fileSeverity === 'info' && <div>Upload a file containing a WKT (well-known text) representation of a polygon.</div>}
+                                {fileSeverity === 'info' && (
+                                    <div>
+                                        Upload a file containing a WKT (well-known text) representation of a polygon.
+                                    </div>
+                                )}
                                 {fileSeverity === 'error' && <div>{filePolygonErrorMessage}</div>}
                                 {fileSeverity === 'success' && <div>Uploaded file is correctly formatted.</div>}
                                 <div className="whitespace-pre-line">{WKTInfoText}</div>
                             </Alert>
-                            <Box display={"flex"} flexDirection={{ xs: "column", md: "row" }} gap={{ xs: 1, md: 0 }} justifyContent={"space-between"}>
-                                <Box display={"flex"} flexDirection={{ xs: "column", md: "row" }} gap={1}>
-                                    <Box><Button
-                                        component="label"
-                                        role={undefined}
-                                        variant="contained"
-                                        tabIndex={-1}
-                                        startIcon={<FileUploadIcon />}
-                                    >
-                                        Upload file
-                                        <input
-                                            type="file"
-                                            accept=".txt,.wkt"
-                                            hidden
-                                            onChange={handleFileUpload}
-                                        />
-                                    </Button></Box>
-                                    <Box><Button
-                                        startIcon={<PublishIcon />}
-                                        loading={fileLoading}
-                                        loadingPosition="start"
-                                        onClick={fileHandleSubmit}
-                                        disabled={!fileWktContent}
-                                        variant="contained">
-                                        Submit
-                                    </Button></Box>
+                            <Box
+                                display={'flex'}
+                                flexDirection={{ xs: 'column', md: 'row' }}
+                                gap={{ xs: 1, md: 0 }}
+                                justifyContent={'space-between'}
+                            >
+                                <Box display={'flex'} flexDirection={{ xs: 'column', md: 'row' }} gap={1}>
+                                    <Box>
+                                        <FileChooseButton accept=".txt,.wkt" onChange={handleFileUpload} />
+                                    </Box>
+                                    <Box>
+                                        <Button
+                                            startIcon={<PublishIcon />}
+                                            loading={fileLoading}
+                                            loadingPosition="start"
+                                            onClick={fileHandleSubmit}
+                                            variant="contained"
+                                        >
+                                            Submit
+                                        </Button>
+                                    </Box>
                                 </Box>
                                 <Box>
                                     <Button
@@ -166,57 +199,52 @@ const WKTInputPage = () => {
                                 </Box>
                             </Box>
                         </Box>
-
                     </CardContent>
                 </Card>
                 <Card variant="outlined">
                     <CardContent>
-                        <Box display={"flex"} flexDirection={"column"} gap={2}>
-                            <Typography variant="h6">
-                                Text input
-                            </Typography>
+                        <Box display={'flex'} flexDirection={'column'} gap={2}>
+                            <Typography variant="h6">Text input</Typography>
                             <Typography variant="body1">
                                 Input a well-known text representation of a polygon in plain text format.
                             </Typography>
-                            <Alert severity='info'>
+                            <Alert severity="info">
                                 <div className="whitespace-pre-line">{WKTInfoText}</div>
                             </Alert>
-                            <Box display={"flex"} flexDirection={'column'} gap={1}>
+                            <Box display={'flex'} flexDirection={'column'} gap={1}>
                                 <Box>
                                     <TextField
-                                        error={!!textPolygonErrorMessage}
+                                        error={!!textProblem}
                                         id="standard-error-helper-text"
-                                        onChange={(e) => textHandleWKTInput(e.target.value)}
+                                        value={text}
+                                        onChange={(e) => handleTextChange(e.target.value)}
                                         label="WKT Polygon"
-                                        helperText={textPolygonErrorMessage}
+                                        required
+                                        helperText={textProblem}
                                         variant="filled"
                                         multiline
                                         maxRows={4}
                                         fullWidth
                                     />
                                 </Box>
-                                <Box><Button
-                                    startIcon={<PublishIcon />}
-                                    loading={textLoading}
-                                    loadingPosition="start"
-                                    onClick={textHandleSubmit}
-                                    disabled={!textWktContent}
-                                    variant="contained">
-                                    Submit
-                                </Button></Box>
+                                <Box>
+                                    <Button
+                                        startIcon={<PublishIcon />}
+                                        loading={textLoading}
+                                        loadingPosition="start"
+                                        onClick={textHandleSubmit}
+                                        variant="contained"
+                                    >
+                                        Submit
+                                    </Button>
+                                </Box>
                             </Box>
                         </Box>
                     </CardContent>
                 </Card>
             </Box>
-            <GenericSnackbar
-                type={snackbarState.type}
-                message={snackbarState.message}
-                open={snackbarState.open}
-                onClose={closeSnackbar}
-            />
         </>
-    )
-}
+    );
+};
 
 export default WKTInputPage;

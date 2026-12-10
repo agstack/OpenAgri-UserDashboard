@@ -6,7 +6,7 @@ import useFetch from '@hooks/useFetch';
 const GenericSelect = <T, R = T[]>({
     endpoint,
     label,
-    method = "GET",
+    method = 'GET',
     getOptionLabel,
     getOptionValue,
     selectedValue,
@@ -22,7 +22,9 @@ const GenericSelect = <T, R = T[]>({
     const { fetchData, response, loading } = useFetch<R>(endpoint, { method: method });
 
     const handleChange = (event: SelectChangeEvent<any>) => {
-        const { target: { value } } = event;
+        const {
+            target: { value },
+        } = event;
         setSelectedValue(value as any);
     };
 
@@ -32,7 +34,7 @@ const GenericSelect = <T, R = T[]>({
 
     const items = useMemo(() => {
         const dataToUse = data ? data : response;
-        return dataToUse && transformResponse ? transformResponse(dataToUse) : (dataToUse || []) as T[]
+        return dataToUse && transformResponse ? transformResponse(dataToUse) : ((dataToUse || []) as T[]);
     }, [data, response, transformResponse]);
 
     const valueToRender = useMemo(() => {
@@ -41,16 +43,14 @@ const GenericSelect = <T, R = T[]>({
         }
 
         if (multiple) {
-            const selected = selectedValue as string[] | undefined ?? [];
+            const selected = (selectedValue as string[] | undefined) ?? [];
             if (items.length === 0 && selected.length > 0) return [];
-            const validValues = selected.filter(val =>
-                items.some(item => getOptionValue(item) === val)
-            );
+            const validValues = selected.filter((val) => items.some((item) => getOptionValue(item) === val));
             return validValues;
         } else {
-            const selected = selectedValue as string | undefined ?? '';
+            const selected = (selectedValue as string | undefined) ?? '';
             if (items.length === 0 && selected) return '';
-            const isValid = items.some(item => getOptionValue(item) === selected);
+            const isValid = items.some((item) => getOptionValue(item) === selected);
             return isValid ? selected : '';
         }
     }, [loading, multiple, selectedValue, items, getOptionValue]);
@@ -68,28 +68,38 @@ const GenericSelect = <T, R = T[]>({
                     onChange={handleChange}
                     multiple={multiple}
                     error={error}
-                    renderValue={multiple ? (selected) => (
-                        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
-                            {(selected as string[]).map((value) => {
-                                const item = Array.isArray(items)
-                                    ? items.find(i => getOptionValue(i) === value)
-                                    : null;
-                                const itemLabel = item ? getOptionLabel(item) : value;
-                                return (
-                                    <Chip
-                                        key={value}
-                                        label={itemLabel}
-                                        onMouseDown={canEdit ? (e) => e.stopPropagation() : undefined}
-                                        onDelete={canEdit ? () => {
-                                            (setSelectedValue as React.Dispatch<React.SetStateAction<string[]>>)(prev =>
-                                                (prev ?? []).filter(v => v !== value)
-                                            );
-                                        } : undefined}
-                                    />
-                                );
-                            })}
-                        </Box>
-                    ) : undefined}
+                    renderValue={
+                        multiple
+                            ? (selected) => (
+                                  <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+                                      {(selected as string[]).map((value) => {
+                                          const item = Array.isArray(items)
+                                              ? items.find((i) => getOptionValue(i) === value)
+                                              : null;
+                                          const itemLabel = item ? getOptionLabel(item) : value;
+                                          return (
+                                              <Chip
+                                                  key={value}
+                                                  label={itemLabel}
+                                                  onMouseDown={canEdit ? (e) => e.stopPropagation() : undefined}
+                                                  onDelete={
+                                                      canEdit
+                                                          ? () => {
+                                                                (
+                                                                    setSelectedValue as React.Dispatch<
+                                                                        React.SetStateAction<string[]>
+                                                                    >
+                                                                )((prev) => (prev ?? []).filter((v) => v !== value));
+                                                            }
+                                                          : undefined
+                                                  }
+                                              />
+                                          );
+                                      })}
+                                  </Box>
+                              )
+                            : undefined
+                    }
                 >
                     {!multiple && (
                         <MenuItem key="empty" value="">

@@ -1,9 +1,8 @@
-import GenericSnackbar from "@components/shared/GenericSnackbar/GenericSnackbar";
-import useFetch from "@hooks/useFetch";
-import useSnackbar from "@hooks/useSnackbar";
-import { Box, Skeleton, Typography } from "@mui/material";
-import { useEffect, useState } from "react";
-import { useLocation, useNavigate, useOutletContext, useParams } from "react-router-dom";
+import useFetch from '@hooks/useFetch';
+import useSnackbar from '@hooks/useSnackbar';
+import { Box, Skeleton, Typography } from '@mui/material';
+import { useEffect, useState } from 'react';
+import { useLocation, useNavigate, useOutletContext, useParams } from 'react-router-dom';
 
 import {
     BaseActivityModel,
@@ -23,30 +22,40 @@ import {
     IrrigationOperationModel,
     SprayingRecommendationModel,
     VigorEstimationModel,
-    YieldPredictionModel
+    YieldPredictionModel,
+    CropPlantingActivityModel,
+    CropHarvestActivityModel,
+    StartCultivationActivityModel,
+    EndCultivationActivityModel,
 } from '@models/FarmCalendarActivities';
-import ActivityDynamicCRUDActions from "@components/dashboard/services/FarmCalendar/ActivityDynamicCRUDActions/ActivityDynamicCRUDActions";
-import { FarmCalendarActivityTypeModel } from "@models/FarmCalendarActivityType";
-import { ServiceContextType } from "@layouts/services/FarmCalendarLayout";
+import ActivityDynamicCRUDActions from '@components/dashboard/services/FarmCalendar/ActivityDynamicCRUDActions/ActivityDynamicCRUDActions';
+import { FarmCalendarActivityTypeModel } from '@models/FarmCalendarActivityType';
+import { ServiceContextType } from '@layouts/services/FarmCalendarLayout';
 
 const ActivityFormComponentMap: { [key: string]: React.FC<any> } = {
-    'AddRawMaterialOperation': (props) => <ActivityDynamicCRUDActions<AddRawMaterialOperationModel> {...props} />,
-    'CompostOperation': (props) => <ActivityDynamicCRUDActions<CompostOperationModel> {...props} />,
-    'CompostTurningOperation': (props) => <ActivityDynamicCRUDActions<CompostTurningOperationModel> {...props} />,
-    'CropGrowthStageObservation': (props) => <ActivityDynamicCRUDActions<CropGrowthStageObservationModel> {...props} />,
-    'CropProtectionOperation': (props) => <ActivityDynamicCRUDActions<CropProtectionOperationModel> {...props} />,
-    'CropStressIndicatorObservation': (props) => <ActivityDynamicCRUDActions<CropStressIndicatorObservationModel> {...props} />,
-    'DiseaseDetection': (props) => <ActivityDynamicCRUDActions<DiseaseDetectionModel> {...props} />,
-    'FertilizationOperation': (props) => <ActivityDynamicCRUDActions<FertilizationOperationModel> {...props} />,
-    'FarmCalendarActivity': (props) => <ActivityDynamicCRUDActions<GenericActivityModel> {...props} />,
-    'Alert': (props) => <ActivityDynamicCRUDActions<GenericAlertModel> {...props} />,
-    'Observation': (props) => <ActivityDynamicCRUDActions<GenericObservationModel> {...props} />,
-    'IrrigationOperation': (props) => <ActivityDynamicCRUDActions<IrrigationOperationModel> {...props} />,
-    'SprayingRecommendation': (props) => <ActivityDynamicCRUDActions<SprayingRecommendationModel> {...props} />,
-    'VigorEstimation': (props) => <ActivityDynamicCRUDActions<VigorEstimationModel> {...props} />,
-    'YieldPrediction': (props) => <ActivityDynamicCRUDActions<YieldPredictionModel> {...props} />,
-    'AnimalActivity': (props) => <ActivityDynamicCRUDActions<AnimalActivityModel> {...props} />,
-    'AnimalLactatingActivity': (props) => <ActivityDynamicCRUDActions<AnimalLactatingActivityModel> {...props} />,
+    AddRawMaterialOperation: (props) => <ActivityDynamicCRUDActions<AddRawMaterialOperationModel> {...props} />,
+    CompostOperation: (props) => <ActivityDynamicCRUDActions<CompostOperationModel> {...props} />,
+    CompostTurningOperation: (props) => <ActivityDynamicCRUDActions<CompostTurningOperationModel> {...props} />,
+    CropGrowthStageObservation: (props) => <ActivityDynamicCRUDActions<CropGrowthStageObservationModel> {...props} />,
+    CropProtectionOperation: (props) => <ActivityDynamicCRUDActions<CropProtectionOperationModel> {...props} />,
+    CropStressIndicatorObservation: (props) => (
+        <ActivityDynamicCRUDActions<CropStressIndicatorObservationModel> {...props} />
+    ),
+    DiseaseDetection: (props) => <ActivityDynamicCRUDActions<DiseaseDetectionModel> {...props} />,
+    FertilizationOperation: (props) => <ActivityDynamicCRUDActions<FertilizationOperationModel> {...props} />,
+    FarmCalendarActivity: (props) => <ActivityDynamicCRUDActions<GenericActivityModel> {...props} />,
+    Alert: (props) => <ActivityDynamicCRUDActions<GenericAlertModel> {...props} />,
+    Observation: (props) => <ActivityDynamicCRUDActions<GenericObservationModel> {...props} />,
+    IrrigationOperation: (props) => <ActivityDynamicCRUDActions<IrrigationOperationModel> {...props} />,
+    SprayingRecommendation: (props) => <ActivityDynamicCRUDActions<SprayingRecommendationModel> {...props} />,
+    VigorEstimation: (props) => <ActivityDynamicCRUDActions<VigorEstimationModel> {...props} />,
+    YieldPrediction: (props) => <ActivityDynamicCRUDActions<YieldPredictionModel> {...props} />,
+    AnimalActivity: (props) => <ActivityDynamicCRUDActions<AnimalActivityModel> {...props} />,
+    AnimalLactatingActivity: (props) => <ActivityDynamicCRUDActions<AnimalLactatingActivityModel> {...props} />,
+    CropPlantingActivity: (props) => <ActivityDynamicCRUDActions<CropPlantingActivityModel> {...props} />,
+    CropHarvestActivity: (props) => <ActivityDynamicCRUDActions<CropHarvestActivityModel> {...props} />,
+    StartCultivationActivity: (props) => <ActivityDynamicCRUDActions<StartCultivationActivityModel> {...props} />,
+    EndCultivationActivity: (props) => <ActivityDynamicCRUDActions<EndCultivationActivityModel> {...props} />,
 };
 
 interface LocationState {
@@ -63,37 +72,82 @@ const EditCalendarActivityPage = () => {
     const navigate = useNavigate();
 
     const state = location.state as LocationState;
-    const api = state?.api;
-    const activityTypes = state?.activityTypes;
+    const [api, setApi] = useState<string | undefined>(state?.api);
+    const [activityTypes, setActivityTypes] = useState<FarmCalendarActivityTypeModel[] | undefined>(
+        state?.activityTypes,
+    );
+
+    // Opened from a link or after a reload, the page state is empty: look up the
+    // activity's type to find where it is stored (this used to fail with "API path not specified").
+    const {
+        fetchData: fetchGeneric,
+        response: genericResponse,
+        error: genericError,
+    } = useFetch<{ activityType?: { '@id': string } }>(
+        `proxy/farmcalendar/api/v1/FarmCalendarActivities/${id}/?format=json`,
+        { method: 'GET' },
+    );
+    const {
+        fetchData: fetchTypes,
+        response: typesResponse,
+        error: typesError,
+    } = useFetch<FarmCalendarActivityTypeModel[]>('proxy/farmcalendar/api/v1/FarmCalendarActivityTypes/?format=json', {
+        method: 'GET',
+    });
 
     const { fetchData, loading, response, error } = useFetch<any>(
         api ? `proxy/farmcalendar${api}${id}/?format=json` : '',
-        { method: 'GET' }
+        { method: 'GET' },
     );
-    const { fetchData: patchFetchData, loading: editLoading, response: editResponse, error: editError } = useFetch<any>(
-        api ? `proxy/farmcalendar${api}${id}/?format=json` : '',
-        { method: 'PUT' }
-    );
-    const { fetchData: deleteFetchData, loading: deleteLoading, response: deleteResponse, error: deleteError } = useFetch<any>(
-        api ? `proxy/farmcalendar${api}${id}/?format=json` : '',
-        { method: 'DELETE' }
-    );
+    const {
+        fetchData: patchFetchData,
+        loading: editLoading,
+        response: editResponse,
+        error: editError,
+    } = useFetch<any>(api ? `proxy/farmcalendar${api}${id}/?format=json` : '', { method: 'PUT' });
+    const {
+        fetchData: deleteFetchData,
+        loading: deleteLoading,
+        response: deleteResponse,
+        error: deleteError,
+    } = useFetch<any>(api ? `proxy/farmcalendar${api}${id}/?format=json` : '', { method: 'DELETE' });
 
-    const { snackbarState, showSnackbar, closeSnackbar } = useSnackbar();
+    const { showSnackbar } = useSnackbar();
     const isMutating = editLoading || deleteLoading;
 
     useEffect(() => {
-        if (api) fetchData();
-        else {
-            showSnackbar('error', 'API path not specified.');
+        if (!state?.api) {
+            fetchGeneric();
+            fetchTypes();
+        }
+    }, []);
+
+    useEffect(() => {
+        if (api || !genericResponse || !Array.isArray(typesResponse)) return;
+        const typeId = genericResponse.activityType?.['@id']?.split(':')[3];
+        const type = typesResponse.find((t) => t['@id'].split(':')[3] === typeId);
+        setActivityTypes(typesResponse);
+        if (type?.activity_endpoint) {
+            setApi(type.activity_endpoint);
+        } else {
+            showSnackbar('error', "Couldn't open this activity: its type is unknown.");
             navigate('/farm-calendar');
         }
+    }, [genericResponse, typesResponse]);
+
+    useEffect(() => {
+        const failed = genericError ?? typesError;
+        if (failed) showSnackbar('error', `Couldn't open this activity. ${failed.message}`);
+    }, [genericError, typesError]);
+
+    useEffect(() => {
+        if (api) fetchData();
     }, [api]);
 
     useEffect(() => {
-        if (error) showSnackbar('error', 'Error loading activity');
-        if (editError) showSnackbar('error', 'Error editing activity');
-        if (deleteError) showSnackbar('error', 'Error deleting activity');
+        if (error) showSnackbar('error', `Couldn't load the activity. ${error.message}`);
+        if (editError) showSnackbar('error', `Couldn't save the activity. ${editError.message}`);
+        if (deleteError) showSnackbar('error', `Couldn't delete the activity. ${deleteError.message}`);
     }, [error, editError, deleteError]);
 
     useEffect(() => {
@@ -105,12 +159,12 @@ const EditCalendarActivityPage = () => {
 
     useEffect(() => {
         if (editResponse) {
-            showSnackbar('success', 'Activity updated successfully.');
-            navigate("/farm-calendar");
+            showSnackbar('success', 'Activity saved.');
+            navigate('/farm-calendar');
         }
         if (deleteResponse) {
-            showSnackbar('success', 'Activity deleted successfully.');
-            navigate("/farm-calendar");
+            showSnackbar('success', 'Activity deleted.');
+            navigate('/farm-calendar');
         }
     }, [editResponse, deleteResponse]);
 
@@ -152,25 +206,16 @@ const EditCalendarActivityPage = () => {
     return (
         <>
             <Box display={'flex'} flexDirection={'column'} gap={2}>
-                <Typography variant={'h4'} >{pageTitle}</Typography>
+                <Typography variant={'h4'}>{pageTitle}</Typography>
 
                 {loading && <Skeleton variant="rectangular" height={400} />}
 
                 {!loading && activityData && renderForm()}
 
-                {error && !loading && (
-                    <Typography color="error">Could not load activity details.</Typography>
-                )}
+                {error && !loading && <Typography color="error">Could not load activity details.</Typography>}
             </Box>
-
-            <GenericSnackbar
-                type={snackbarState.type}
-                message={snackbarState.message}
-                open={snackbarState.open}
-                onClose={closeSnackbar}
-            />
         </>
-    )
-}
+    );
+};
 
 export default EditCalendarActivityPage;

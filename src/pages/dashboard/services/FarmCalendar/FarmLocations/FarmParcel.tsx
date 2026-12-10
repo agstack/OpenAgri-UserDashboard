@@ -1,41 +1,49 @@
-import GenericSelect from "@components/shared/GenericSelect/GenericSelect";
-import GenericSnackbar from "@components/shared/GenericSnackbar/GenericSnackbar";
-import useFetch from "@hooks/useFetch";
-import useSnackbar from "@hooks/useSnackbar";
-import { FarmModel } from "@models/Farm";
-import { FarmParcelModel } from "@models/FarmParcel";
-import { Box, Button, Card, CardContent, Checkbox, FormControlLabel, Skeleton, Stack, TextField, Typography } from "@mui/material";
-import { DateTimePicker } from "@mui/x-date-pickers";
-import dayjs, { Dayjs } from "dayjs";
-import { useEffect, useState } from "react";
-import { useLocation, useNavigate, useOutletContext, useParams } from "react-router-dom";
+import GenericSelect from '@components/shared/GenericSelect/GenericSelect';
+import useFetch from '@hooks/useFetch';
+import useSnackbar from '@hooks/useSnackbar';
+import { FarmModel } from '@models/Farm';
+import { FarmParcelModel } from '@models/FarmParcel';
+import {
+    Box,
+    Button,
+    Card,
+    CardContent,
+    Checkbox,
+    FormControlLabel,
+    Skeleton,
+    Stack,
+    TextField,
+    Typography,
+} from '@mui/material';
+import { DateTimePicker } from '@mui/x-date-pickers';
+import dayjs, { Dayjs } from 'dayjs';
+import { useEffect, useState } from 'react';
+import { useLocation, useNavigate, useOutletContext, useParams } from 'react-router-dom';
 
 import SaveIcon from '@mui/icons-material/Save';
-import DeleteIcon from '@mui/icons-material/Delete';
 import InsertDriveFileIcon from '@mui/icons-material/InsertDriveFile';
-import GenericDialog from "@components/shared/GenericDialog/GenericDialog";
-import useDialog from "@hooks/useDialog";
-import { ServiceContextType } from "@layouts/services/FarmCalendarLayout";
-import WKTPolygonMap from "@components/shared/WKTPolygonMap/WKTPolygonMap";
-import { wktFirstLatLong } from "@utils/wktPolygon";
-import { useSession } from "@contexts/SessionContext";
-import { generateFieldNotebook } from "@utils/generateReport";
+import { DeleteSection, DetailHeader, SaveBar } from '@components/shared/DetailPage/DetailPage';
+import { deleteConsequence } from '@utils/deleteConsequences';
+import { countRecords, FIELD_NOTEBOOK_SECTIONS } from '@utils/reportPrecheck';
+import { ServiceContextType } from '@layouts/services/FarmCalendarLayout';
+import WKTPolygonMap from '@components/shared/WKTPolygonMap/WKTPolygonMap';
+import ParcelAreaField from '@components/shared/ParcelAreaField/ParcelAreaField';
+import { wktFirstLatLong } from '@utils/wktPolygon';
+import { useSession } from '@contexts/SessionContext';
+import { generateFieldNotebook } from '@utils/generateReport';
+import { failureMessage, normaliseNumber, requiredProblem } from '@utils/formValidation';
+import {
+    Coordinates,
+    OPEN_ENDED_HINT,
+    ParcelDates,
+    ParcelFieldKey,
+    coordinateText,
+    parcelProblems,
+    requiredParcelKeys,
+    useParcelDetailsOptional,
+} from './parcelFields';
 
-const REQUIRED_KEYS = new Set<string>([
-    'identifier',
-    'category',
-    'farm',
-    'hasGeometry.asWKT',
-    'location.lat',
-    'location.long',
-    'validFrom',
-    'validTo',
-    'inRegion',
-    'hasToponym',
-    'area',
-]);
-
-const isReq = (key: string) => REQUIRED_KEYS.has(key);
+const textOf = (value: string | number | null | undefined) => (value == null ? '' : String(value));
 
 const FarmParcelPage = () => {
     const { actions } = useOutletContext<ServiceContextType>();
@@ -49,198 +57,260 @@ const FarmParcelPage = () => {
 
     const [selectedFarm, setSelectedFarm] = useState<string>('');
     const [notebookLoading, setNotebookLoading] = useState<boolean>(false);
+    // Dates and coordinates are kept as typed, so half-typed or wrong input can be pointed out instead of lost.
+    const [dates, setDates] = useState<ParcelDates>({ validFrom: null, validTo: null });
+    const [coords, setCoords] = useState<Coordinates>({ lat: '', long: '' });
+    // "Required." shows only after the first save attempt; format and range problems show while typing.
+    const [showErrors, setShowErrors] = useState(false);
+    // The validity dates, region and toponym are optional when Farm Calendar allows it; older versions need them.
+    const detailsOptional = useParcelDetailsOptional();
+    const requiredKeys = requiredParcelKeys(detailsOptional);
+    const isReq = (key: ParcelFieldKey) => requiredKeys.has(key);
 
     const { id } = useParams();
     const { fetchData, loading, response, error } = useFetch<FarmParcelModel>(
         `proxy/farmcalendar/api/v1/FarmParcels/${id}/?format=json`,
         {
             method: 'GET',
-        }
+        },
     );
 
-    const { fetchData: editFetchData, response: editResponse, error: editError } = useFetch<any>(
-        `proxy/farmcalendar/api/v1/FarmParcels/${id}/?format=json`,
-        {
-            method: 'PATCH',
-        }
-    );
+    const {
+        fetchData: editFetchData,
+        response: editResponse,
+        error: editError,
+        loading: editLoading,
+    } = useFetch<FarmParcelModel>(`proxy/farmcalendar/api/v1/FarmParcels/${id}/?format=json`, {
+        method: 'PATCH',
+    });
 
-    const { fetchData: deleteFetchData, error: deleteError } = useFetch<any>(
-        `proxy/farmcalendar/api/v1/FarmParcels/${id}/?format=json`,
-        {
-            method: 'DELETE',
-        }
-    );
+    const {
+        fetchData: deleteFetchData,
+        response: deleteResponse,
+        error: deleteError,
+        loading: deleteLoading,
+    } = useFetch<boolean>(`proxy/farmcalendar/api/v1/FarmParcels/${id}/?format=json`, {
+        method: 'DELETE',
+    });
 
-    const { dialogProps, showDialog } = useDialog();
-
-    const handleCloseDialog = () => {
-        dialogProps.onClose();
-    };
-
-    const { snackbarState, showSnackbar, closeSnackbar } = useSnackbar();
+    const { showSnackbar } = useSnackbar();
 
     useEffect(() => {
         fetchData();
-    }, [])
+    }, []);
 
     useEffect(() => {
         if (error) {
-            showSnackbar('error', 'Error loading parcel');
+            showSnackbar('error', failureMessage("Couldn't load the parcel.", error));
         }
-    }, [error])
+    }, [error]);
 
     useEffect(() => {
         if (editError) {
-            showSnackbar('error', 'Error editing parcel');
+            showSnackbar('error', failureMessage("Couldn't save the parcel.", editError));
         }
-    }, [editError])
+    }, [editError]);
 
     useEffect(() => {
         if (deleteError) {
-            showSnackbar('error', 'Error deleting parcel');
+            showSnackbar('error', failureMessage("Couldn't delete the parcel.", deleteError));
         }
-    }, [deleteError])
+    }, [deleteError]);
 
     useEffect(() => {
         if (response) {
-            setParcel(response);
+            setParcel({
+                ...response,
+                area: textOf(response.area),
+                hasIrrigationFlow: textOf(response.hasIrrigationFlow),
+            });
+            setDates({
+                validFrom: response.validFrom ? dayjs(response.validFrom) : null,
+                validTo: response.validTo ? dayjs(response.validTo) : null,
+            });
+            setCoords({ lat: textOf(response.location?.lat), long: textOf(response.location?.long) });
             setTitle(response.identifier);
-            setSelectedFarm(response.farm["@id"].split(':')[3]);
+            setSelectedFarm(response.farm['@id'].split(':')[3]);
         }
-    }, [response])
+    }, [response]);
 
     const navigate = useNavigate();
     const location = useLocation();
-    const returnTo = (location.state as { from?: string } | null)?.from || "/farm-locations/farm-parcels";
+    const returnTo = (location.state as { from?: string } | null)?.from || '/farm-locations/farm-parcels';
 
     useEffect(() => {
         if (editResponse) {
             navigate(returnTo);
         }
-    }, [editResponse])
+    }, [editResponse]);
 
-    const handleDelete = async () => {
-        await deleteFetchData();
-        navigate(returnTo);
-    };
+    // Leave the page only once the server confirms the delete; on failure the error message shows.
+    useEffect(() => {
+        if (deleteResponse) navigate(returnTo);
+    }, [deleteResponse]);
 
-    const handleEdit = () => {
-        if (!parcel) return;
-        const body = JSON.parse(JSON.stringify(parcel)) as FarmParcelModel;
-        if (typeof body.depiction === 'string' && !body.depiction.trim()) body.depiction = null;
-        editFetchData({ body });
+    const handleDelete = () => {
+        deleteFetchData();
     };
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
         const { name, value, type } = e.target;
         const checked = (e.target as HTMLInputElement).checked;
-        const keys = name.split('.');
 
-        const isNumericField =
-            name === 'area' ||
-            name === 'hasIrrigationFlow' ||
-            name === 'location.lat' ||
-            name === "location.long";
+        if (name === 'location.lat' || name === 'location.long') {
+            setCoords((prev) => ({ ...prev, [name === 'location.lat' ? 'lat' : 'long']: value }));
+            return;
+        }
 
-        setParcel(prev => {
-            if (!prev) return undefined;
-
-            const newState = JSON.parse(JSON.stringify(prev)) as FarmParcelModel;
-            let currentLevel: any = newState;
-            for (let i = 0; i < keys.length - 1; i++) {
-                currentLevel = currentLevel[keys[i]];
-            }
-
-            let finalValue: string | number | boolean | null = type === 'checkbox' ? checked : value;
-            if (isNumericField) {
-                finalValue = value === '' ? null : parseFloat(value);
-            }
-
-            currentLevel[keys[keys.length - 1]] = finalValue;
-
-            return newState;
-        });
+        setParcel((prev) => (prev ? { ...prev, [name]: type === 'checkbox' ? checked : value } : prev));
     };
 
-    const handleValidDateChange = (fieldName: 'validFrom' | 'validTo') => (val: Dayjs | null) => {
-        setParcel(prev => {
-            if (!prev) return undefined;
-            return { ...prev, [fieldName]: val ? val.toISOString() : '' } as FarmParcelModel;
-        });
+    const handleValidDateChange = (fieldName: keyof ParcelDates) => (val: Dayjs | null) => {
+        setDates((prev) => ({ ...prev, [fieldName]: val }));
     };
 
     const handleGeometryChange = (wkt: string) => {
         const coord = wktFirstLatLong(wkt);
-        setParcel(prev => {
-            if (!prev) return undefined;
-            return {
-                ...prev,
-                hasGeometry: { ...prev.hasGeometry, asWKT: wkt },
-                location: coord ? { ...prev.location, lat: coord.lat, long: coord.long } : prev.location,
-            };
-        });
+        setParcel((prev) => (prev ? { ...prev, hasGeometry: { ...prev.hasGeometry, asWKT: wkt } } : prev));
+        if (coord) setCoords({ lat: coordinateText(coord.lat), long: coordinateText(coord.long) });
     };
 
-    const fieldEmpty = (key: string): boolean => {
+    const fieldEmpty = (key: ParcelFieldKey): boolean => {
         if (!parcel) return true;
         switch (key) {
-            case 'identifier': return !parcel.identifier?.trim();
-            case 'category': return !parcel.category?.trim();
-            case 'farm': return !selectedFarm;
-            case 'hasGeometry.asWKT': return !parcel.hasGeometry?.asWKT;
-            case 'location.lat': return parcel.location.lat == null || Number.isNaN(parcel.location.lat);
-            case 'location.long': return parcel.location.long == null || Number.isNaN(parcel.location.long);
-            case 'validFrom': return !parcel.validFrom;
-            case 'validTo': return !parcel.validTo;
-            case 'inRegion': return !parcel.inRegion?.trim();
-            case 'hasToponym': return !parcel.hasToponym?.trim();
-            case 'area': return parcel.area == null || parcel.area === '' || Number.isNaN(parcel.area as any);
-            default: return false;
+            case 'farm':
+                return !selectedFarm;
+            case 'validFrom':
+                return !dates.validFrom;
+            case 'validTo':
+                return !dates.validTo;
+            case 'location.lat':
+                return !coords.lat.trim();
+            case 'location.long':
+                return !coords.long.trim();
+            case 'hasGeometry.asWKT':
+                return !parcel.hasGeometry?.asWKT?.trim();
+            default:
+                return Boolean(requiredProblem(parcel[key]));
         }
     };
 
-    const isFormInvalid = Array.from(REQUIRED_KEYS).some(k => fieldEmpty(k));
+    const { validFrom, validTo } = dates;
+    const problems = parcelProblems(parcel, dates, coords);
+
+    const hasProblems = Array.from(requiredKeys).some(fieldEmpty) || Object.keys(problems).length > 0;
+
+    const problemFor = (key: ParcelFieldKey) =>
+        (showErrors && isReq(key) && fieldEmpty(key) ? 'Required.' : undefined) ?? problems[key];
+
+    const validation = (key: ParcelFieldKey) => {
+        const problem = problemFor(key);
+        return { required: isReq(key), error: Boolean(problem), helperText: problem };
+    };
+
+    const textProps = (key: Exclude<ParcelFieldKey, 'farm' | 'validFrom' | 'validTo' | 'hasGeometry.asWKT'>) => ({
+        name: key,
+        value: key === 'location.lat' ? coords.lat : key === 'location.long' ? coords.long : (parcel?.[key] ?? ''),
+        onChange: handleChange,
+        ...validation(key),
+    });
+
+    const readOnlyInput = { input: { readOnly: !canEdit } };
+    // Text inputs with a decimal keyboard: a number input would hide what was typed when it is not a number.
+    const decimalInput = { ...readOnlyInput, htmlInput: { inputMode: 'decimal' as const } };
+
+    const handleEdit = () => {
+        if (!parcel) return;
+        setShowErrors(true);
+        if (hasProblems) {
+            showSnackbar('error', 'Check the highlighted fields.');
+            setTimeout(
+                () => document.querySelector('.Mui-error')?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
+                50,
+            );
+            return;
+        }
+        editFetchData({
+            body: {
+                ...parcel,
+                validFrom: validFrom?.toISOString() ?? null,
+                validTo: validTo?.toISOString() ?? null,
+                area: normaliseNumber(parcel.area),
+                hasIrrigationFlow: normaliseNumber(parcel.hasIrrigationFlow) || null,
+                depiction: parcel.depiction?.trim() || null,
+                location: { ...parcel.location, lat: normaliseNumber(coords.lat), long: normaliseNumber(coords.long) },
+                // Send the farm chosen in the picker (same format as adding a parcel).
+                farm: { ...parcel.farm, '@type': 'Farm', '@id': `urn:farmcalendar:Farm:${selectedFarm}` },
+            },
+        });
+    };
+
+    const centre = {
+        lat: coords.lat.trim() && !problems['location.lat'] ? Number(normaliseNumber(coords.lat)) : null,
+        long: coords.long.trim() && !problems['location.long'] ? Number(normaliseNumber(coords.long)) : null,
+    };
 
     return (
         <>
             {loading && <Skeleton variant="rectangular" height={48} />}
-            {
-                !(loading || error) &&
+            {!(loading || error) && (
                 <Box display={'flex'} flexDirection={'column'} gap={2}>
-                    <Typography variant={'h4'}>{title}</Typography>
+                    <DetailHeader title={parcel?.identifier || title} subtitle={parcel?.hasToponym || undefined} />
                     <Card>
                         <CardContent>
-                            <Stack direction={'column'} spacing={2} >
-                                {parcel && <GenericSelect<FarmModel>
-                                    canEdit={canEdit}
-                                    endpoint='proxy/farmcalendar/api/v1/Farm/?format=json'
-                                    label='Selected farm'
-                                    required={isReq('farm')}
-                                    error={isReq('farm') && fieldEmpty('farm')}
-                                    selectedValue={selectedFarm}
-                                    setSelectedValue={setSelectedFarm}
-                                    getOptionLabel={item => `${item.name}`}
-                                    getOptionValue={item => item["@id"].split(':')[3]}>
-                                </GenericSelect>}
-                                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems="center">
-                                    <TextField slotProps={{ input: { readOnly: !canEdit } }} fullWidth margin="normal" label="Parcel identifier" name="identifier" value={parcel?.identifier ?? ''} onChange={handleChange} required={isReq('identifier')} error={isReq('identifier') && fieldEmpty('identifier')} />
-                                    <TextField slotProps={{ input: { readOnly: !canEdit } }} fullWidth margin="normal" label="Parcel type" name="category" value={parcel?.category ?? ''} onChange={handleChange} required={isReq('category')} error={isReq('category') && fieldEmpty('category')} />
+                            <Stack direction={'column'} spacing={2}>
+                                {parcel && (
+                                    <GenericSelect<FarmModel>
+                                        canEdit={canEdit}
+                                        endpoint="proxy/farmcalendar/api/v1/Farm/?format=json"
+                                        label="Selected farm"
+                                        {...validation('farm')}
+                                        selectedValue={selectedFarm}
+                                        setSelectedValue={setSelectedFarm}
+                                        getOptionLabel={(item) => `${item.name}`}
+                                        getOptionValue={(item) => item['@id'].split(':')[3]}
+                                    ></GenericSelect>
+                                )}
+                                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems="flex-start">
+                                    <TextField
+                                        slotProps={readOnlyInput}
+                                        fullWidth
+                                        margin="normal"
+                                        label="Parcel identifier"
+                                        {...textProps('identifier')}
+                                    />
+                                    <TextField
+                                        slotProps={readOnlyInput}
+                                        fullWidth
+                                        margin="normal"
+                                        label="Parcel type"
+                                        {...textProps('category')}
+                                    />
                                 </Stack>
-                                <TextField slotProps={{ input: { readOnly: !canEdit } }} fullWidth margin="normal" multiline rows={3} label="Parcel description" name="description" value={parcel?.description ?? ''} onChange={handleChange} />
-                                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems="center">
+                                <TextField
+                                    slotProps={{ input: { readOnly: !canEdit } }}
+                                    fullWidth
+                                    margin="normal"
+                                    multiline
+                                    rows={3}
+                                    label="Parcel description"
+                                    name="description"
+                                    value={parcel?.description ?? ''}
+                                    onChange={handleChange}
+                                />
+                                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems="flex-start">
                                     <Box flex={1} width={'100%'}>
                                         <DateTimePicker
                                             readOnly={!canEdit}
                                             label="Valid from"
-                                            value={parcel?.validFrom ? dayjs(parcel.validFrom) : null}
+                                            value={validFrom}
                                             onChange={handleValidDateChange('validFrom')}
                                             slotProps={{
+                                                field: { clearable: detailsOptional && canEdit },
                                                 textField: {
                                                     fullWidth: true,
                                                     margin: 'normal',
-                                                    required: isReq('validFrom'),
-                                                    error: isReq('validFrom') && fieldEmpty('validFrom'),
+                                                    ...validation('validFrom'),
                                                 },
                                             }}
                                         />
@@ -249,83 +319,191 @@ const FarmParcelPage = () => {
                                         <DateTimePicker
                                             readOnly={!canEdit}
                                             label="Valid to"
-                                            value={parcel?.validTo ? dayjs(parcel.validTo) : null}
+                                            value={validTo}
                                             onChange={handleValidDateChange('validTo')}
                                             slotProps={{
+                                                field: { clearable: detailsOptional && canEdit },
                                                 textField: {
                                                     fullWidth: true,
                                                     margin: 'normal',
-                                                    required: isReq('validTo'),
-                                                    error: isReq('validTo') && fieldEmpty('validTo'),
+                                                    ...validation('validTo'),
+                                                    helperText:
+                                                        problemFor('validTo') ??
+                                                        (detailsOptional && canEdit ? OPEN_ENDED_HINT : undefined),
                                                 },
                                             }}
                                         />
                                     </Box>
                                 </Stack>
-                                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems="center">
-                                    <TextField slotProps={{ input: { readOnly: !canEdit } }} fullWidth margin="normal" label="Region" name="inRegion" value={parcel?.inRegion ?? ''} onChange={handleChange} required={isReq('inRegion')} error={isReq('inRegion') && fieldEmpty('inRegion')} />
-                                    <TextField slotProps={{ input: { readOnly: !canEdit } }} fullWidth margin="normal" label="Toponym" name="hasToponym" value={parcel?.hasToponym ?? ''} onChange={handleChange} required={isReq('hasToponym')} error={isReq('hasToponym') && fieldEmpty('hasToponym')} />
+                                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems="flex-start">
+                                    <TextField
+                                        slotProps={readOnlyInput}
+                                        fullWidth
+                                        margin="normal"
+                                        label="Region"
+                                        {...textProps('inRegion')}
+                                    />
+                                    <TextField
+                                        slotProps={readOnlyInput}
+                                        fullWidth
+                                        margin="normal"
+                                        label="Toponym"
+                                        {...textProps('hasToponym')}
+                                    />
                                 </Stack>
-                                <Stack flexWrap={"wrap"} direction={'row'} spacing={3} alignItems="center">
-                                    <FormControlLabel control={<Checkbox disableRipple={!canEdit} name="isNitroArea" checked={!!parcel?.isNitroArea} onChange={canEdit ? handleChange : () => {}} />} label="Nitro area" />
-                                    <FormControlLabel control={<Checkbox disableRipple={!canEdit} name="isNatura2000Area" checked={!!parcel?.isNatura2000Area} onChange={canEdit ? handleChange : () => {}} />} label="Natura 2000 area" />
-                                    <FormControlLabel control={<Checkbox disableRipple={!canEdit} name="isPdopgArea" checked={!!parcel?.isPdopgArea} onChange={canEdit ? handleChange : () => {}} />} label="PDOPG area" />
-                                    <FormControlLabel control={<Checkbox disableRipple={!canEdit} name="isIrrigated" checked={!!parcel?.isIrrigated} onChange={canEdit ? handleChange : () => {}} />} label="Irrigated" />
-                                    <FormControlLabel control={<Checkbox disableRipple={!canEdit} name="isCultivatedInLevels" checked={!!parcel?.isCultivatedInLevels} onChange={canEdit ? handleChange : () => {}} />} label="Cultivated in levels" />
-                                    <FormControlLabel control={<Checkbox disableRipple={!canEdit} name="isGroundSlope" checked={!!parcel?.isGroundSlope} onChange={canEdit ? handleChange : () => {}} />} label="Ground slope" />
+                                <Stack flexWrap={'wrap'} direction={'row'} spacing={3} alignItems="center">
+                                    <FormControlLabel
+                                        control={
+                                            <Checkbox
+                                                disableRipple={!canEdit}
+                                                name="isNitroArea"
+                                                checked={!!parcel?.isNitroArea}
+                                                onChange={canEdit ? handleChange : () => {}}
+                                            />
+                                        }
+                                        label="Nitro area"
+                                    />
+                                    <FormControlLabel
+                                        control={
+                                            <Checkbox
+                                                disableRipple={!canEdit}
+                                                name="isNatura2000Area"
+                                                checked={!!parcel?.isNatura2000Area}
+                                                onChange={canEdit ? handleChange : () => {}}
+                                            />
+                                        }
+                                        label="Natura 2000 area"
+                                    />
+                                    <FormControlLabel
+                                        control={
+                                            <Checkbox
+                                                disableRipple={!canEdit}
+                                                name="isPdopgArea"
+                                                checked={!!parcel?.isPdopgArea}
+                                                onChange={canEdit ? handleChange : () => {}}
+                                            />
+                                        }
+                                        label="PDOPG area"
+                                    />
+                                    <FormControlLabel
+                                        control={
+                                            <Checkbox
+                                                disableRipple={!canEdit}
+                                                name="isIrrigated"
+                                                checked={!!parcel?.isIrrigated}
+                                                onChange={canEdit ? handleChange : () => {}}
+                                            />
+                                        }
+                                        label="Irrigated"
+                                    />
+                                    <FormControlLabel
+                                        control={
+                                            <Checkbox
+                                                disableRipple={!canEdit}
+                                                name="isCultivatedInLevels"
+                                                checked={!!parcel?.isCultivatedInLevels}
+                                                onChange={canEdit ? handleChange : () => {}}
+                                            />
+                                        }
+                                        label="Cultivated in levels"
+                                    />
+                                    <FormControlLabel
+                                        control={
+                                            <Checkbox
+                                                disableRipple={!canEdit}
+                                                name="isGroundSlope"
+                                                checked={!!parcel?.isGroundSlope}
+                                                onChange={canEdit ? handleChange : () => {}}
+                                            />
+                                        }
+                                        label="Ground slope"
+                                    />
                                 </Stack>
                                 <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems="flex-start">
-                                    <TextField slotProps={{ input: { readOnly: !canEdit }, htmlInput: { step: 0.01 } }} fullWidth margin="normal" label="Area (sq. meters)" name="area" value={parcel?.area ?? ''} type="number" onChange={handleChange} required={isReq('area')} error={isReq('area') && fieldEmpty('area')} />
-                                    <TextField slotProps={{ input: { readOnly: !canEdit } }} fullWidth margin="normal" label="Image URL (override)" name="depiction" value={parcel?.depiction ?? ''} onChange={handleChange} helperText="If empty, the parcel boundary polygon is rendered as the thumbnail." />
+                                    <ParcelAreaField
+                                        value={parcel?.area ?? ''}
+                                        onChange={(area) => setParcel((prev) => (prev ? { ...prev, area } : prev))}
+                                        boundaryWkt={parcel?.hasGeometry?.asWKT ?? ''}
+                                        readOnly={!canEdit}
+                                        {...validation('area')}
+                                    />
+                                    <TextField
+                                        slotProps={readOnlyInput}
+                                        fullWidth
+                                        margin="normal"
+                                        label="Image URL (override)"
+                                        {...textProps('depiction')}
+                                        helperText={
+                                            problemFor('depiction') ??
+                                            'If empty, the parcel boundary polygon is rendered as the thumbnail.'
+                                        }
+                                    />
                                 </Stack>
-                                <TextField slotProps={{ input: { readOnly: !canEdit }, htmlInput: { step: 0.01 } }} fullWidth margin="normal" label="Irrigation flow (units)" name="hasIrrigationFlow" value={parcel?.hasIrrigationFlow ?? ''} type="number" onChange={handleChange} />
-                                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems="center">
-                                    <TextField slotProps={{ input: { readOnly: !canEdit } }} fullWidth margin="normal" label="Latitude" name="location.lat" value={parcel?.location.lat ?? ''} type="number" onChange={handleChange} required={isReq('location.lat')} error={isReq('location.lat') && fieldEmpty('location.lat')} />
-                                    <TextField slotProps={{ input: { readOnly: !canEdit } }} fullWidth margin="normal" label="Longitude" name="location.long" value={parcel?.location.long ?? ''} type="number" onChange={handleChange} required={isReq('location.long')} error={isReq('location.long') && fieldEmpty('location.long')} />
+                                <TextField
+                                    slotProps={decimalInput}
+                                    fullWidth
+                                    margin="normal"
+                                    label="Irrigation flow (units)"
+                                    {...textProps('hasIrrigationFlow')}
+                                />
+                                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems="flex-start">
+                                    <TextField
+                                        slotProps={decimalInput}
+                                        fullWidth
+                                        margin="normal"
+                                        label="Latitude"
+                                        {...textProps('location.lat')}
+                                    />
+                                    <TextField
+                                        slotProps={decimalInput}
+                                        fullWidth
+                                        margin="normal"
+                                        label="Longitude"
+                                        {...textProps('location.long')}
+                                    />
                                 </Stack>
-                                <TextField disabled slotProps={{ input: { readOnly: true } }} fullWidth margin="normal" label="Geo ID" value={parcel?.hasGeometry?.['@id']?.split('urn:farmcalendar:Geometry:')[1] ?? ''} />
+                                <TextField
+                                    disabled
+                                    slotProps={{ input: { readOnly: true } }}
+                                    fullWidth
+                                    margin="normal"
+                                    label="Geo ID"
+                                    value={parcel?.hasGeometry?.['@id']?.split('urn:farmcalendar:Geometry:')[1] ?? ''}
+                                />
                                 <Stack direction={'column'} spacing={1}>
-                                    <Typography variant="subtitle2" color={isReq('hasGeometry.asWKT') && fieldEmpty('hasGeometry.asWKT') ? 'error' : undefined}>
+                                    <Typography
+                                        variant="subtitle2"
+                                        color={problemFor('hasGeometry.asWKT') ? 'error' : undefined}
+                                    >
                                         Parcel boundary{isReq('hasGeometry.asWKT') ? ' *' : ''}
                                     </Typography>
+                                    {showErrors && fieldEmpty('hasGeometry.asWKT') && (
+                                        <Typography variant="caption" color="error">
+                                            Draw the parcel boundary on the map.
+                                        </Typography>
+                                    )}
                                     <WKTPolygonMap
                                         value={parcel?.hasGeometry?.asWKT ?? ''}
                                         onChange={handleGeometryChange}
+                                        error={problems['hasGeometry.asWKT']}
                                         readOnly={!canEdit}
-                                        center={parcel?.location}
+                                        center={centre}
                                     />
                                 </Stack>
                             </Stack>
                         </CardContent>
                     </Card>
-                    <Box sx={{ display: 'flex', gap: 2 }}>
+                    <SaveBar>
                         <Button
                             variant="contained"
                             color="primary"
                             startIcon={<SaveIcon />}
-                            loading={loading}
+                            loading={editLoading}
                             loadingPosition="start"
-                            disabled={isFormInvalid || !canEdit}
+                            disabled={!canEdit || deleteLoading}
                             onClick={handleEdit}
                         >
-                            Save Changes
-                        </Button>
-                        <Button
-                            variant="contained"
-                            color="error"
-                            startIcon={<DeleteIcon />}
-                            loading={loading}
-                            loadingPosition="start"
-                            disabled={!canDelete}
-                            onClick={() => {
-                                showDialog({
-                                    title: `Are you sure you want to delete this parcel?`,
-                                    variant: 'yes-no',
-                                    children: <></>
-                                });
-                            }}
-                        >
-                            Delete
+                            Save changes
                         </Button>
                         <Button
                             variant="outlined"
@@ -335,11 +513,24 @@ const FarmParcelPage = () => {
                             disabled={!id || !session?.user?.token}
                             onClick={async () => {
                                 if (!session?.user?.token || !id) return;
+                                const token = session.user.token;
                                 setNotebookLoading(true);
                                 try {
-                                    await generateFieldNotebook(session.user.token, { parcel_id: id }, null);
-                                } catch (e: any) {
-                                    showSnackbar('error', e?.message ?? 'Error generating field notebook');
+                                    // No empty notebooks: count the parcel's records first, as the Field notebook page does.
+                                    const sections = Object.values(FIELD_NOTEBOOK_SECTIONS);
+                                    const counts = await Promise.all(
+                                        sections.map((section) => countRecords(token, section, id, null, null)),
+                                    );
+                                    if (counts.every((c) => c === 0)) {
+                                        showSnackbar(
+                                            'info',
+                                            'Nothing to report: this parcel has no irrigation, fertilisation, pesticide or observation records yet.',
+                                        );
+                                        return;
+                                    }
+                                    await generateFieldNotebook(token, { parcel_id: id }, null);
+                                } catch (e) {
+                                    showSnackbar('error', failureMessage("Couldn't make the field notebook.", e));
                                 } finally {
                                     setNotebookLoading(false);
                                 }
@@ -347,18 +538,19 @@ const FarmParcelPage = () => {
                         >
                             Download field notebook
                         </Button>
-                    </Box>
+                    </SaveBar>
+                    <DeleteSection
+                        thing="parcel"
+                        name={parcel?.identifier || undefined}
+                        consequence={deleteConsequence('parcel')}
+                        onConfirm={handleDelete}
+                        canDelete={canDelete && !editLoading}
+                        busy={deleteLoading}
+                    />
                 </Box>
-            }
-            <GenericDialog {...dialogProps} onClose={handleCloseDialog} onYes={handleDelete} />
-            <GenericSnackbar
-                type={snackbarState.type}
-                message={snackbarState.message}
-                open={snackbarState.open}
-                onClose={closeSnackbar}
-            />
+            )}
         </>
-    )
-}
+    );
+};
 
 export default FarmParcelPage;

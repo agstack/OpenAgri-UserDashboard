@@ -6,5 +6,5 @@ export interface DiseaseModel {
 }
 
 export interface DiseasesResponseModel {
-    pests: DiseaseModel[] // TODO: change when it's changed on backend
+    pests: DiseaseModel[]; // TODO: change when it's changed on backend
 }
