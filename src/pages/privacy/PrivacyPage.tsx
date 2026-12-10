@@ -173,7 +173,8 @@ const PrivacyPage = () => {
                             you delete them, the account is removed or the demo is shut down.
                         </>,
                         <>
-                            <strong>Database backups:</strong> <strong>14 days</strong>.
+                            <strong>Database backups:</strong> <strong>14 days</strong>. Deleted account data may remain
+                            in protected backups until those backups are automatically overwritten or deleted.
                         </>,
                         <>
                             <strong>In your browser:</strong> your sign-in and, only if you use "Prepare for offline
