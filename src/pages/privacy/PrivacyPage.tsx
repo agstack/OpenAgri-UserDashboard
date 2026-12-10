@@ -1,7 +1,9 @@
-import { Alert, Box, Button, Link, Stack, Typography } from '@mui/material';
+import { Box, Button, Link, Stack, Typography } from '@mui/material';
 import type { ReactNode } from 'react';
-import { Link as RouterLink } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
+import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import Redirect from '@components/shared/Redirect/Redirect';
+import { useSession } from '@contexts/SessionContext';
 import { EVALUATION_SERVICE, INSTALLATION_URL } from '@utils/serviceNotice';
 import { useSatelliteAllowed, withdrawSatellite } from '@utils/satelliteConsent';
 
@@ -45,6 +47,28 @@ const External = ({ href, children }: { href: string; children: ReactNode }) => 
     </Link>
 );
 
+/**
+ * Back to the page the person came from in this app; opened on its own (a new tab, a typed address), to the
+ * dashboard when signed in and to the sign-in page otherwise.
+ */
+const BackLink = () => {
+    const navigate = useNavigate();
+    const { session } = useSession();
+    // React Router numbers the entries of this tab's history: above 0, an earlier page of this app is there.
+    const canGoBack = ((window.history.state as { idx?: number } | null)?.idx ?? 0) > 0;
+    return (
+        <Link
+            component="button"
+            type="button"
+            onClick={() => (canGoBack ? navigate(-1) : navigate(session ? '/' : '/sign-in'))}
+            sx={{ alignSelf: 'flex-start', display: 'inline-flex', alignItems: 'center', gap: 0.5 }}
+        >
+            <ArrowBackIcon fontSize="small" />
+            {session ? 'Back to OpenAgri' : 'Back to sign in'}
+        </Link>
+    );
+};
+
 /** Whether this browser loads satellite pictures, and a button to stop them (withdrawing the consent). */
 const SatelliteChoice = () => {
     const allowed = useSatelliteAllowed();
@@ -72,6 +96,7 @@ const PrivacyPage = () => {
 
     return (
         <Stack spacing={3} sx={{ maxWidth: 760, width: '100%' }}>
+            <BackLink />
             <Box sx={{ textAlign: 'center' }}>
                 <img src={logo} alt="OpenAgri" width={180} />
             </Box>
@@ -88,10 +113,6 @@ const PrivacyPage = () => {
                 OpenAgri's software is open source. Organisations that install it themselves are responsible for
                 determining their own roles and for meeting the data protection obligations of their installations.
             </Typography>
-            <Alert severity="warning">
-                <strong>Draft for review by the OpenAgri partners.</strong> The highlighted details are still to be
-                completed; please send corrections and suggestions to the OpenAgri work package 2 team.
-            </Alert>
 
             <Section title="What this is">
                 <Typography>
@@ -306,9 +327,7 @@ const PrivacyPage = () => {
             <Typography variant="body2" color="text.secondary">
                 Version: draft of 10 December 2026
             </Typography>
-            <Link component={RouterLink} to="/sign-in">
-                Back to sign in
-            </Link>
+            <BackLink />
         </Stack>
     );
 };
