@@ -4,6 +4,9 @@ export const OPENAGRI_WEBSITE_URL = 'https://horizon-openagri.eu/';
 /** OpenAgri at AgStack, the Linux Foundation's open-source agriculture project. */
 export const AGSTACK_URL = 'https://github.com/agstack#openagri-platform';
 
+/** The Linux Foundation's AgStack Asset Registry, which gives each field boundary its unique Geo ID. */
+export const ASSET_REGISTRY_URL = 'https://github.com/agstack/asset-registry';
+
 /** Everything needed to run all OpenAgri services on one's own server (Docker Compose). */
 export const INSTALLATION_URL = 'https://github.com/agstack/OpenAgri-Bootstrap-Deployment';
 

@@ -16,10 +16,13 @@ import {
     DEFAULT_TO_OFFSET_DAYS,
     MAX_RANGE_DAYS,
 } from '@utils/prefetchOffline';
+import { ASSET_REGISTRY_URL } from '@utils/serviceNotice';
 
 export interface HelpTerm {
     term: string;
     text: string;
+    /** A link for more, opened in a new tab. */
+    link?: { label: string; href: string };
 }
 
 export interface HelpSection {
@@ -140,6 +143,11 @@ export const HELP_SECTIONS: HelpSection[] = [
             {
                 term: 'Parcel boundary and area',
                 text: 'Draw the parcel on the map; its area is calculated from the drawing, or type your own figure.',
+            },
+            {
+                term: 'Geo ID',
+                text: "A unique identifier for the parcel's boundary, created by the Linux Foundation's AgStack Asset Registry when you draw or change the boundary. The same boundary always gets the same Geo ID, so other systems can recognise the field; it holds nothing else about you or your farm. If the registry can't be reached, the parcel gets a local ID for now, marked Local ID on its page.",
+                link: { label: 'More about the Asset Registry', href: ASSET_REGISTRY_URL },
             },
             {
                 term: 'Nitro area',

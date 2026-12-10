@@ -1,4 +1,4 @@
-import { Box, Card, CardContent, Chip, InputAdornment, Stack, TextField, Typography } from '@mui/material';
+import { Box, Card, CardContent, Chip, InputAdornment, Link, Stack, TextField, Typography } from '@mui/material';
 import SearchIcon from '@mui/icons-material/Search';
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation } from 'react-router-dom';
@@ -66,7 +66,17 @@ const SectionCard = ({ section }: { section: HelpSection }) => (
                     {section.terms.map((t) => (
                         <Box key={t.term} sx={{ display: 'contents' }}>
                             <Typography component="dt">{t.term}</Typography>
-                            <Typography component="dd">{t.text}</Typography>
+                            <Typography component="dd">
+                                {t.text}
+                                {t.link && (
+                                    <>
+                                        {' '}
+                                        <Link href={t.link.href} target="_blank" rel="noopener noreferrer">
+                                            {t.link.label}
+                                        </Link>
+                                    </>
+                                )}
+                            </Typography>
                         </Box>
                     ))}
                 </Box>
