@@ -19,7 +19,7 @@ import useSnackbar from '@hooks/useSnackbar';
 import { clearUserCaches } from '@utils/pwaCache';
 import { HttpError } from '@utils/httpError';
 import { publishNotice, removeNotice } from '@utils/notices';
-import { rememberPage } from '@utils/problemContext';
+import { rememberPage } from '@utils/feedbackContext';
 
 export type DashboardContextType = {
     setPageTitle: (title: string | undefined) => void;
@@ -40,9 +40,9 @@ export default function DashLayout() {
         method: 'GET',
     });
 
-    // "Report a problem" says which page the person was on (the address only, without record IDs in the report).
+    // "Feedback" offers the page the person was on before (the address only, without record IDs in the report).
     useEffect(() => {
-        if (!location.pathname.startsWith('/report-a-problem')) rememberPage(location.pathname);
+        if (!location.pathname.startsWith('/feedback')) rememberPage(location.pathname);
     }, [location.pathname]);
 
     useEffect(() => {

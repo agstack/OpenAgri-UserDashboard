@@ -65,7 +65,7 @@ export const HELP_SECTIONS: HelpSection[] = [
             'Dates are written day/month/year: 01/03/2026 is 1 March 2026.',
             'The account menu (the person icon, top right) has "Take the tour", which points out the main controls.',
             'The sun and moon button switches between light and dark; on a phone it is in the account menu.',
-            'Something not working as it should? "Report a problem" in the menu prepares a report for the people who develop OpenAgri; you can send it on GitHub or copy it into a message.',
+            'Something not working, or an idea? "Feedback" in the menu prepares a report of a problem or an idea for the people who develop OpenAgri; you can send it on GitHub or copy it into a message.',
         ],
     },
     {

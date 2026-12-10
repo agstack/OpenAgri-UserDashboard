@@ -1,6 +1,6 @@
 import { Alert, Snackbar } from '@mui/material';
 import { createContext, ReactNode, useCallback, useContext, useMemo, useState } from 'react';
-import { rememberError } from '@utils/problemContext';
+import { rememberError } from '@utils/feedbackContext';
 
 export type NotificationType = 'success' | 'error' | 'info' | 'warning';
 

@@ -33,8 +33,7 @@ const ABOUT: Record<string, string> = {
         'Reports to download and print, such as your field notebook and records of irrigation, compost and livestock.',
     Settings:
         "One-off setup, such as your own activity types, soil types, pests and risk models. Most days you won't need it.",
-    'Report a problem':
-        'Something not working as it should? Describe it here and send it to the people who develop OpenAgri at AgStack.',
+    Feedback: 'Something not working, or an idea for OpenAgri? Tell the people who develop it at AgStack.',
 };
 
 /** The same, in a few words, for the parts that share one step. */

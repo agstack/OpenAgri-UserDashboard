@@ -1,28 +1,18 @@
 /**
- * What "Report a problem" adds by itself: the page the person was on, the last error message the app showed, and
- * the app's build. Nothing about the person or the farm is kept here.
+ * What "Feedback" adds by itself: the page the person was on, the last error message the app showed, and the app's
+ * build. Kept in memory only, so reloading the Feedback page doesn't show a page from before. Nothing about the
+ * person or the farm is kept here.
  */
 
-const PAGE_KEY = 'openagri.reportProblem.lastPage';
-
+let lastPagePath = '';
 let lastErrorMessage: string | undefined;
 
-/** Remembers the page the person is on (called on every page change, except the report page itself). */
+/** Remembers the page the person is on (called on every page change, except the Feedback page itself). */
 export const rememberPage = (path: string): void => {
-    try {
-        sessionStorage.setItem(PAGE_KEY, path);
-    } catch {
-        // Storage can be switched off; the report then says the page is not known.
-    }
+    lastPagePath = path;
 };
 
-export const lastPage = (): string => {
-    try {
-        return sessionStorage.getItem(PAGE_KEY) ?? '';
-    } catch {
-        return '';
-    }
-};
+export const lastPage = (): string => lastPagePath;
 
 /** Remembers the last error message the app showed (called by the message area). */
 export const rememberError = (message: string): void => {

@@ -131,7 +131,7 @@ export const MENU: MenuEntry[] = [
             { title: 'Risk models', segment: 'threat-models', icon: <TuneIcon />, service: 'PDM' },
         ],
     },
-    { title: 'Report a problem', segment: 'report-a-problem', icon: <FeedbackOutlinedIcon /> },
+    { title: 'Feedback', segment: 'feedback', icon: <FeedbackOutlinedIcon /> },
     { title: 'Help', segment: 'help', icon: <HelpCenterOutlinedIcon /> },
 ];
 
