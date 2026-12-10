@@ -17,18 +17,13 @@ import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import ReportProblemOutlinedIcon from '@mui/icons-material/ReportProblemOutlined';
 import LightbulbOutlinedIcon from '@mui/icons-material/LightbulbOutlined';
 import useSnackbar from '@hooks/useSnackbar';
-import { pageMetaFor } from '@navigation';
+import { menuPages, menuPathOf } from '@navigation';
+import { useSession } from '@contexts/SessionContext';
 import { appBuild, lastError, lastPage } from '@utils/feedbackContext';
 import { Feedback, FEEDBACK_AREAS, FeedbackKind, feedbackText, issueUrl, pageWithoutIds } from '@utils/feedback';
 
-/** The page the person came from, by name and address (without record IDs), e.g. "Weather (/weather-data)". */
-const pageLabel = (path: string): string => {
-    if (!path) return '';
-    const address = pageWithoutIds(path);
-    const meta = pageMetaFor(path);
-    const name = meta.title ?? meta.breadcrumbs[meta.breadcrumbs.length - 1]?.title;
-    return name ? `${name} (${address})` : address;
-};
+/** The choice for feedback that isn't about one page. */
+const NO_PAGE = 'none';
 
 const WORDS: Record<
     FeedbackKind,
@@ -40,7 +35,7 @@ const WORDS: Record<
         extra: 'What were you doing?',
         extraExample: 'For example: opening the weather for my olive grove.',
         extraHelp: 'Optional, but it helps to find the cause.',
-        pageHelp: 'The page the problem is on. Change it if it was another one.',
+        pageHelp: 'The page you came from. Change it if the problem was on another one.',
     },
     idea: {
         main: 'What would you like OpenAgri to do?',
@@ -60,12 +55,19 @@ const WORDS: Record<
  */
 const FeedbackPage = () => {
     const { showSnackbar } = useSnackbar();
+    const { session } = useSession();
     const [kind, setKind] = useState<FeedbackKind>('problem');
     const [areaKey, setAreaKey] = useState('');
     const [main, setMain] = useState('');
     const [extra, setExtra] = useState('');
-    // Offered once, when the page opens: the page before this one. The person can change it.
-    const [page, setPage] = useState(() => pageLabel(lastPage()));
+    // The pages in the menu's words. Offered once, when the page opens: the page before this one; the person can
+    // change it. Its address goes only into the report's details, for the developers.
+    const pages = useMemo(() => menuPages(session).filter((p) => p.path !== '/feedback'), [session]);
+    const from = useMemo(() => lastPage(), []);
+    const [pagePath, setPagePath] = useState(() => {
+        const owner = from ? menuPathOf(from) : undefined;
+        return pages.some((p) => p.path === owner) ? owner! : '';
+    });
     const [showErrors, setShowErrors] = useState(false);
 
     const fixed = useMemo(
@@ -82,8 +84,10 @@ const FeedbackPage = () => {
     const words = WORDS[kind];
     const area = FEEDBACK_AREAS.find((a) => a.key === areaKey);
     const ready = !!area && main.trim() !== '';
+    const pageName =
+        pagePath === NO_PAGE ? 'Not a particular page' : (pages.find((p) => p.path === pagePath)?.title ?? '');
     const feedback: Feedback | undefined = area
-        ? { kind, area, main, extra, context: { ...fixed, page: page.trim() } }
+        ? { kind, area, main, extra, context: { ...fixed, page: pageName, from: from ? pageWithoutIds(from) : '' } }
         : undefined;
 
     const check = (): boolean => {
@@ -175,12 +179,19 @@ const FeedbackPage = () => {
                             helperText={words.extraHelp}
                         />
                         <TextField
+                            select
                             label="Which page?"
-                            placeholder="For example: Weather"
-                            value={page}
-                            onChange={(e) => setPage(e.target.value)}
+                            value={pagePath}
+                            onChange={(e) => setPagePath(e.target.value)}
                             helperText={words.pageHelp}
-                        />
+                        >
+                            {pages.map((p) => (
+                                <MenuItem key={p.path} value={p.path}>
+                                    {p.title}
+                                </MenuItem>
+                            ))}
+                            <MenuItem value={NO_PAGE}>Not a particular page</MenuItem>
+                        </TextField>
                         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
                             {feedback && ready ? (
                                 <Button

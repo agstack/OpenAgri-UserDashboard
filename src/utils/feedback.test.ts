@@ -13,7 +13,8 @@ import {
 const area = (key: string) => FEEDBACK_AREAS.find((a) => a.key === key)!;
 
 const context = {
-    page: '/weather-data',
+    page: 'Weather',
+    from: '/weather-data',
     installation: 'fmis.horizon-openagri.eu',
     build: 'index-Bl4SHjyI.js',
     browser: 'Mozilla/5.0 (X11; Linux x86_64)',
@@ -78,16 +79,20 @@ describe('a problem', () => {
         const body = feedbackBody(problem());
         expect(body).toContain('### What happened\nThe forecast stays empty\nand the page keeps loading');
         expect(body).toContain('### What I was doing\nOpening the forecast for my olive grove');
-        expect(body).toContain('- Page: /weather-data');
+        expect(body).toContain('- Page: Weather');
+        expect(body).toContain('- Address before Feedback: /weather-data');
         expect(body).toContain('- Installation: fmis.horizon-openagri.eu');
         expect(body).toContain('- App build: index-Bl4SHjyI.js');
         expect(body).toContain('- Last error message shown: The weather service did not answer.');
     });
 
     it('says so when something was not given', () => {
-        const body = feedbackBody(problem({ extra: '  ', context: { ...context, page: '', lastError: undefined } }));
+        const body = feedbackBody(
+            problem({ extra: '  ', context: { ...context, page: '', from: '', lastError: undefined } }),
+        );
         expect(body).toContain('### What I was doing\n(not given)');
-        expect(body).toContain('- Page: not known');
+        expect(body).toContain('- Page: not given');
+        expect(body).toContain('- Address before Feedback: not known');
         expect(body).toContain('- Last error message shown: none');
     });
 });
@@ -101,7 +106,7 @@ describe('an idea', () => {
         const body = feedbackBody(idea());
         expect(body).toContain('### What I would like OpenAgri to do\nWarn me a day before frost is expected');
         expect(body).toContain('### How it would help\nI could cover young plants in time');
-        expect(body).toContain('- Page: /weather-data');
+        expect(body).toContain('- Page: Weather');
         expect(body).not.toContain('Last error');
     });
 });

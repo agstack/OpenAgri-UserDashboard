@@ -23,7 +23,10 @@ export const FEEDBACK_AREAS: FeedbackArea[] = [
 
 /** What the app adds by itself: nothing about the person or the farm. */
 export interface FeedbackContext {
+    /** The page as the person named it (the menu's words), or empty. */
     page: string;
+    /** The address of the page opened before Feedback, without record IDs, for the developers. */
+    from: string;
     installation: string;
     build: string;
     browser: string;
@@ -75,7 +78,8 @@ export const feedbackBody = (feedback: Feedback): string => {
     const words = KIND_WORDS[feedback.kind];
     const details = [
         `- Area: ${feedback.area.label}`,
-        `- Page: ${context.page || 'not known'}`,
+        `- Page: ${context.page || 'not given'}`,
+        `- Address before Feedback: ${context.from || 'not known'}`,
         `- Installation: ${context.installation}`,
         `- App build: ${context.build}`,
         `- Browser: ${context.browser}`,
