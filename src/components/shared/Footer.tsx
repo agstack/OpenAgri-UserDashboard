@@ -60,7 +60,19 @@ const Footer = ({ compact = false }: { compact?: boolean }) => {
         return (
             <Box
                 component="footer"
-                sx={{ mt: 'auto', py: 1.5, px: 2, borderTop: 1, borderColor: 'divider', bgcolor: 'background.paper' }}
+                sx={{
+                    mt: 'auto',
+                    py: 1.5,
+                    px: 2,
+                    borderTop: 1,
+                    borderColor: 'divider',
+                    bgcolor: 'background.paper',
+                    // Computers and tablets: stays at the bottom of the window while the page scrolls under it.
+                    // Phones: after the page, as their bottom bar is already fixed there.
+                    position: { md: 'sticky' },
+                    bottom: { md: 0 },
+                    zIndex: { md: theme.zIndex.appBar - 1 },
+                }}
             >
                 <Box
                     sx={{
