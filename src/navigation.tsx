@@ -31,6 +31,7 @@ import BugReportIcon from '@mui/icons-material/BugReport';
 import TuneIcon from '@mui/icons-material/Tune';
 import MenuIcon from '@mui/icons-material/Menu';
 import HelpCenterOutlinedIcon from '@mui/icons-material/HelpCenterOutlined';
+import FeedbackOutlinedIcon from '@mui/icons-material/FeedbackOutlined';
 
 /** GateKeeper service codes, as returned by /api/me. */
 type ServiceCode = 'FC' | 'IRM' | 'PDM' | 'WD' | 'RP';
@@ -130,6 +131,7 @@ export const MENU: MenuEntry[] = [
             { title: 'Risk models', segment: 'threat-models', icon: <TuneIcon />, service: 'PDM' },
         ],
     },
+    { title: 'Report a problem', segment: 'report-a-problem', icon: <FeedbackOutlinedIcon /> },
     { title: 'Help', segment: 'help', icon: <HelpCenterOutlinedIcon /> },
 ];
 

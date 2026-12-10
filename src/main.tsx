@@ -68,6 +68,10 @@ const router = createBrowserRouter([
                         path: 'help',
                         lazy: page(() => import('@pages/dashboard/Help/HelpPage.tsx')),
                     },
+                    {
+                        path: 'report-a-problem',
+                        lazy: page(() => import('@pages/dashboard/ReportProblem/ReportProblemPage.tsx')),
+                    },
                     /** Farm calendar */
                     {
                         Component: FarmCalendarLayout,

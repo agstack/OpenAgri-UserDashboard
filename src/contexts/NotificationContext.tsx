@@ -1,5 +1,6 @@
 import { Alert, Snackbar } from '@mui/material';
 import { createContext, ReactNode, useCallback, useContext, useMemo, useState } from 'react';
+import { rememberError } from '@utils/problemContext';
 
 export type NotificationType = 'success' | 'error' | 'info' | 'warning';
 
@@ -30,6 +31,7 @@ export const NotificationProvider = ({ children }: { children: ReactNode }) => {
         }
         if (!finalMessage) finalMessage = finalType === 'error' ? 'Something went wrong. Please try again.' : '';
         if (!finalMessage) return;
+        if (finalType === 'error') rememberError(finalMessage);
         setCurrent({ id: Date.now(), type: finalType, message: finalMessage });
         setOpen(true);
     }, []);
