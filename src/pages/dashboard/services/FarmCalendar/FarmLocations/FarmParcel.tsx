@@ -27,6 +27,8 @@ import { deleteConsequence } from '@utils/deleteConsequences';
 import { countRecords, FIELD_NOTEBOOK_SECTIONS } from '@utils/reportPrecheck';
 import { ServiceContextType } from '@layouts/services/FarmCalendarLayout';
 import WKTPolygonMap from '@components/shared/WKTPolygonMap/WKTPolygonMap';
+import GeoIdSource from '@components/shared/GeoIdSource/GeoIdSource';
+import { parcelGeoId } from '@utils/geoId';
 import ParcelAreaField from '@components/shared/ParcelAreaField/ParcelAreaField';
 import { wktFirstLatLong } from '@utils/wktPolygon';
 import { useSession } from '@contexts/SessionContext';
@@ -468,8 +470,9 @@ const FarmParcelPage = () => {
                                     fullWidth
                                     margin="normal"
                                     label="Geo ID"
-                                    value={parcel?.hasGeometry?.['@id']?.split('urn:farmcalendar:Geometry:')[1] ?? ''}
+                                    value={parcelGeoId(parcel?.hasGeometry?.['@id'])}
                                 />
+                                <GeoIdSource geoId={parcelGeoId(parcel?.hasGeometry?.['@id'])} />
                                 <Stack direction={'column'} spacing={1}>
                                     <Typography
                                         variant="subtitle2"

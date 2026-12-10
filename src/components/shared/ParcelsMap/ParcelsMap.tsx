@@ -99,8 +99,10 @@ const toFeatures = (parcels: MapParcel[]): Feature[] =>
                     dataProjection: 'EPSG:4326',
                     featureProjection: 'EPSG:3857',
                 });
-                feature.setProperties({ parcelId: p.id, name: p.name });
-                return [feature];
+                if (feature) {
+                    feature.setProperties({ parcelId: p.id, name: p.name });
+                    return [feature];
+                }
             } catch {
                 // An unreadable boundary falls back to the location point below.
             }
@@ -144,8 +146,8 @@ const ParcelsMap = ({ parcels, selectedId, onOpen, height = { xs: 260, sm: 380 }
             if (id) onOpenRef.current?.(id);
         });
         map.on('pointermove', (event) => {
-            const hit = map.hasFeatureAtPixel(event.pixel);
-            map.getTargetElement().style.cursor = hit ? 'pointer' : '';
+            const target = map.getTargetElement();
+            if (target) target.style.cursor = map.hasFeatureAtPixel(event.pixel) ? 'pointer' : '';
         });
         mapRef.current = map;
         sourceRef.current = source;
