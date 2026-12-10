@@ -1,12 +1,16 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { getApiUrl } from './apiUrl';
 import { SATELLITE_CREDIT, encodePolyline, satelliteThumbnailUrl } from './satelliteThumbnail';
-import { allowSatellite, satelliteAllowed } from './satelliteConsent';
+import { allowSatellite, satelliteAllowed, withdrawSatellite } from './satelliteConsent';
 import { readSavedSession } from './savedSession';
 
 const memoryStorage = (initial: Record<string, string> = {}) => {
     const data = new Map(Object.entries(initial));
     return {
+        get length() {
+            return data.size;
+        },
+        key: (index: number) => Array.from(data.keys())[index] ?? null,
         getItem: (key: string) => data.get(key) ?? null,
         setItem: (key: string, value: string) => {
             data.set(key, value);
@@ -79,6 +83,30 @@ describe('satellite consent', () => {
         vi.stubGlobal('localStorage', brokenStorage);
         expect(satelliteAllowed()).toBe(false);
         expect(() => allowSatellite()).not.toThrow();
+        expect(() => withdrawSatellite()).not.toThrow();
+    });
+
+    it('can be withdrawn: maps that showed satellite open on the street map again', () => {
+        const storage = memoryStorage({
+            'oa:satellite-allowed': 'yes',
+            'oa:map-background:draw': 'satellite',
+            'oa:map-background:overview': 'map',
+            'oa:area-unit': 'ha',
+        });
+        vi.stubGlobal('localStorage', storage);
+        withdrawSatellite();
+        expect(satelliteAllowed()).toBe(false);
+        expect(storage.getItem('oa:map-background:draw')).toBe('map');
+        expect(storage.getItem('oa:map-background:overview')).toBe('map');
+        expect(storage.getItem('oa:area-unit')).toBe('ha');
+    });
+
+    it('withdrawn outweighs an earlier choice of the satellite map, until chosen again', () => {
+        vi.stubGlobal('localStorage', memoryStorage({ 'oa:map-background:overview': 'satellite' }));
+        withdrawSatellite();
+        expect(satelliteAllowed()).toBe(false);
+        allowSatellite();
+        expect(satelliteAllowed()).toBe(true);
     });
 });
 

@@ -23,7 +23,7 @@ import { FarmParcelModel } from '@models/FarmParcel';
 import { ParcelSelectionListProps } from './ParcelSelectionList.types';
 import { formatArea, savedAreaUnit } from '@utils/parcelArea';
 import { SATELLITE_CREDIT, satelliteThumbnailUrl } from '@utils/satelliteThumbnail';
-import { allowSatellite, useSatelliteAllowed } from '@utils/satelliteConsent';
+import { allowSatellite, useSatelliteAllowed, withdrawSatellite } from '@utils/satelliteConsent';
 import { mapboxToken } from '@utils/mapBackground';
 
 import ParcelThumbnail from '@components/shared/ParcelThumbnail/ParcelThumbnail';
@@ -367,7 +367,10 @@ const ParcelSelectionList: React.FC<ParcelSelectionListProps> = ({
             )}
             {showsSatellite && (
                 <Typography variant="caption" color="text.secondary" sx={{ alignSelf: 'flex-end' }}>
-                    {SATELLITE_CREDIT}
+                    {SATELLITE_CREDIT} ·{' '}
+                    <Link component="button" type="button" variant="caption" onClick={withdrawSatellite}>
+                        Stop satellite pictures
+                    </Link>
                 </Typography>
             )}
             {canOfferSatellite && (
