@@ -65,8 +65,9 @@ const NoticesButton = () => {
             publishSetupHint(
                 'mapbox',
                 'Satellite pictures are off',
-                'No Mapbox token is set, so parcel maps show the street map only. Good to have, not needed: set MAPBOX_TOKEN ' +
-                    '(a free public token from mapbox.com) and people can switch to satellite pictures of their parcels.',
+                'No Mapbox token is set, so parcel maps show the street map only. Good to have, not needed: add a free ' +
+                    'public token from mapbox.com under Settings, Installation, and people can switch to satellite ' +
+                    'pictures of their parcels.',
             );
         }
     }, [isAdmin]);

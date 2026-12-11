@@ -72,6 +72,11 @@ const router = createBrowserRouter([
                         path: 'feedback',
                         lazy: page(() => import('@pages/dashboard/Feedback/FeedbackPage.tsx')),
                     },
+                    {
+                        // Settings, Installation: platform admins only (the menu and the GateKeeper both check).
+                        path: 'installation-settings',
+                        lazy: page(() => import('@pages/dashboard/Settings/InstallationSettings.tsx')),
+                    },
                     /** Farm calendar */
                     {
                         Component: FarmCalendarLayout,

@@ -74,7 +74,7 @@ Set these when the container starts (they are read at runtime, so one image work
 |---|---|---|
 | `SERVICE_PORT` | yes | Port nginx listens on inside the container. |
 | `VITE_API_URL` | yes | GateKeeper's API address, e.g. `https://gk.example.org/api/`. |
-| `VITE_MAPBOX_TOKEN` | no | A Mapbox **public** token (`pk.…`) to offer satellite photos on the parcel maps. Without it, the maps show OpenStreetMap only. |
+| `VITE_MAPBOX_TOKEN` | no | A Mapbox **public** token (`pk.…`) to offer satellite photos on the parcel maps. Without it, the maps show OpenStreetMap only. A token a platform admin saves in the dashboard (*Settings*, *Installation*, kept by the GateKeeper) takes precedence. |
 | `VITE_DEMO_USERNAME`, `VITE_DEMO_PASSWORD` | no | A demo account, shown with its password in a "Demo access" box on the sign-in page, together with links to the user manual and a feedback form. The box appears only when both are set, so use an account meant to be public. |
 | `VITE_DISABLE_SIGN_UP` | no | `true` removes the "Register for free" link from the sign-in page and sends `/sign-up` to the sign-in page, for a service whose accounts are handed out. Unset (or anything else), people can register. |
 | `VITE_EVALUATION_NOTICE` | no | `true` marks an evaluation service: the sign-in page and Help say it is for testing and evaluation, that data may be reset, and point to the installation files for real use; the footer links a privacy notice at `/privacy`. That notice is written for the OpenAgri FMIS demo, so check it before turning this on elsewhere. Unset, none of this is shown and `/privacy` goes to the start page. |
