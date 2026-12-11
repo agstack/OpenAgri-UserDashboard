@@ -1,4 +1,5 @@
 import TileLayer from 'ol/layer/Tile';
+import { readSavedSession } from '@utils/savedSession';
 import OSM from 'ol/source/OSM';
 import XYZ from 'ol/source/XYZ';
 
@@ -9,12 +10,28 @@ export type MapBackground = 'map' | 'satellite';
 // a browser, so anything else is ignored and the satellite view stays off.
 const PUBLIC_TOKEN = /^pk\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
 
+// The token a platform admin saved under Settings, Installation (from /api/me, kept in the session); null until
+// read from the saved session.
+let installationToken: string | undefined | null = null;
+
+/** Takes the token from /api/me (or from saving it under Settings, Installation); undefined = none saved there. */
+export const setInstallationMapboxToken = (token?: string | null): void => {
+    installationToken = token || undefined;
+};
+
+const savedInstallationToken = (): string | undefined => {
+    if (installationToken === null) installationToken = readSavedSession()?.installation?.mapbox_token || undefined;
+    return installationToken;
+};
+
 /**
- * The Mapbox access token from the runtime settings (env-config.js) or the build, when it is a
- * usable public token. Without one, maps show the street map only, exactly as before.
+ * The Mapbox access token, when it is a usable public token: the one saved under Settings, Installation, else
+ * the runtime settings (env-config.js) or the build. Without one, maps show the street map only, exactly as before.
  */
 export const mapboxToken = (): string | undefined => {
-    const raw = String(window.env?.VITE_MAPBOX_TOKEN || import.meta.env.VITE_MAPBOX_TOKEN || '').trim();
+    const raw = String(
+        savedInstallationToken() || window.env?.VITE_MAPBOX_TOKEN || import.meta.env.VITE_MAPBOX_TOKEN || '',
+    ).trim();
     if (!raw) return undefined;
     if (!PUBLIC_TOKEN.test(raw)) {
         console.warn('VITE_MAPBOX_TOKEN is not a Mapbox public token (pk.…), so the satellite view is off.');

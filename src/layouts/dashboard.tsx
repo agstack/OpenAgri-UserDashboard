@@ -19,6 +19,8 @@ import useSnackbar from '@hooks/useSnackbar';
 import { clearUserCaches } from '@utils/pwaCache';
 import { HttpError } from '@utils/httpError';
 import { publishNotice, removeNotice } from '@utils/notices';
+import { rememberPage } from '@utils/feedbackContext';
+import { setInstallationMapboxToken } from '@utils/mapBackground';
 
 export type DashboardContextType = {
     setPageTitle: (title: string | undefined) => void;
@@ -39,6 +41,11 @@ export default function DashLayout() {
         method: 'GET',
     });
 
+    // "Feedback" offers the page the person was on before (the address only, without record IDs in the report).
+    useEffect(() => {
+        if (!location.pathname.startsWith('/feedback')) rememberPage(location.pathname);
+    }, [location.pathname]);
+
     useEffect(() => {
         if (session) {
             fetchData();
@@ -58,11 +65,14 @@ export default function DashLayout() {
             } else {
                 removeNotice('operator');
             }
+            // Saved under Settings, Installation; before setSession, so the bell's hints already know it.
+            if ('installation' in response) setInstallationMapboxToken(response.installation?.mapbox_token);
             setSession((prevSession) => {
                 if (prevSession) {
                     return {
                         ...prevSession,
                         services: response.services,
+                        ...('installation' in response ? { installation: response.installation ?? undefined } : {}),
                         // Who is signed in, for the account menu (only display fields are kept).
                         profile: response.user
                             ? {

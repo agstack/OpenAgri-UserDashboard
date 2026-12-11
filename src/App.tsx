@@ -5,6 +5,7 @@ import { useEffect, useState, useMemo } from 'react';
 import SessionContext, { Session } from '@contexts/SessionContext';
 import { NotificationProvider } from '@contexts/NotificationContext';
 import AppUpdateNotice from '@components/shared/AppUpdateNotice/AppUpdateNotice';
+import AnalyticsConsent from '@components/shared/AnalyticsConsent/AnalyticsConsent';
 import { buildNavigation } from './navigation';
 import { readSavedSession } from '@utils/savedSession';
 
@@ -48,6 +49,7 @@ export default function App() {
                 <NotificationProvider>
                     <Outlet />
                     <AppUpdateNotice />
+                    <AnalyticsConsent />
                 </NotificationProvider>
             </SessionContext.Provider>
         </ReactRouterAppProvider>

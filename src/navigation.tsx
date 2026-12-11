@@ -31,6 +31,8 @@ import BugReportIcon from '@mui/icons-material/BugReport';
 import TuneIcon from '@mui/icons-material/Tune';
 import MenuIcon from '@mui/icons-material/Menu';
 import HelpCenterOutlinedIcon from '@mui/icons-material/HelpCenterOutlined';
+import FeedbackOutlinedIcon from '@mui/icons-material/FeedbackOutlined';
+import VpnKeyIcon from '@mui/icons-material/VpnKey';
 
 /** GateKeeper service codes, as returned by /api/me. */
 type ServiceCode = 'FC' | 'IRM' | 'PDM' | 'WD' | 'RP';
@@ -46,6 +48,8 @@ export interface MenuEntry {
     needsAdd?: boolean;
     /** Detail pages that belong to this entry, for breadcrumbs (e.g. one farm under "Farms"). */
     detailPrefixes?: string[];
+    /** Platform admins only (the GateKeeper refuses everyone else too). */
+    adminOnly?: boolean;
     children?: MenuEntry[];
 }
 
@@ -128,8 +132,10 @@ export const MENU: MenuEntry[] = [
             { title: 'Soil types', segment: 'soil-types', icon: <TerrainIcon />, service: 'IRM' },
             { title: 'Pest list', segment: 'pests', icon: <BugReportIcon />, service: 'PDM' },
             { title: 'Risk models', segment: 'threat-models', icon: <TuneIcon />, service: 'PDM' },
+            { title: 'Installation', segment: 'installation-settings', icon: <VpnKeyIcon />, adminOnly: true },
         ],
     },
+    { title: 'Feedback', segment: 'feedback', icon: <FeedbackOutlinedIcon /> },
     { title: 'Help', segment: 'help', icon: <HelpCenterOutlinedIcon /> },
 ];
 
@@ -138,6 +144,7 @@ const canView = (session: Session | null, code?: ServiceCode): boolean =>
 
 const canUse = (session: Session | null, entry: MenuEntry): boolean => {
     if (!canView(session, entry.service)) return false;
+    if (entry.adminOnly && !session?.profile?.is_platform_admin) return false;
     return (
         !entry.needsAdd || (session?.services?.find((s) => s.code === entry.service)?.actions.includes('add') ?? false)
     );
@@ -205,6 +212,17 @@ const ownerOf = (pathname: string): IndexedPage | undefined => {
  * phone menu, …) are always open. While the account's services aren't known yet nothing is blocked;
  * GateKeeper still checks every request.
  */
+/** The menu page an address belongs to (itself, or the page it is a detail or sub page of), e.g. "/farm-crops". */
+export const menuPathOf = (pathname: string): string | undefined => ownerOf(pathname)?.path;
+
+/** The pages this account sees, in the menu's words ("My farm: Parcels"), for saying where feedback is about. */
+export const menuPages = (session: Session | null): { title: string; path: string }[] =>
+    visibleMenu(session).flatMap((entry) =>
+        entry.children
+            ? entry.children.map((child) => ({ title: `${entry.title}: ${child.title}`, path: pathOf(child, entry) }))
+            : [{ title: entry.title, path: pathOf(entry) }],
+    );
+
 export const canOpen = (session: Session | null, pathname: string): boolean => {
     const owner = ownerOf(pathname);
     return !owner || !session?.services || canUse(session, owner.entry);

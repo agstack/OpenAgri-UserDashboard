@@ -1,5 +1,6 @@
 import { Box, Typography, Container, Link } from '@mui/material';
 import { AGSTACK_URL, EVALUATION_SERVICE, OPENAGRI_WEBSITE_URL } from '@utils/serviceNotice';
+import { ANALYTICS_ENABLED, openCookieSettings } from '@utils/analytics';
 import { Link as RouterLink } from 'react-router-dom';
 import { useTheme } from '@mui/material/styles';
 import { colors } from '@theme/colors';
@@ -60,7 +61,19 @@ const Footer = ({ compact = false }: { compact?: boolean }) => {
         return (
             <Box
                 component="footer"
-                sx={{ mt: 'auto', py: 1.5, px: 2, borderTop: 1, borderColor: 'divider', bgcolor: 'background.paper' }}
+                sx={{
+                    mt: 'auto',
+                    py: 1.5,
+                    px: 2,
+                    borderTop: 1,
+                    borderColor: 'divider',
+                    bgcolor: 'background.paper',
+                    // Computers and tablets: stays at the bottom of the window while the page scrolls under it.
+                    // Phones: after the page, as their bottom bar is already fixed there.
+                    position: { md: 'sticky' },
+                    bottom: { md: 0 },
+                    zIndex: { md: theme.zIndex.appBar - 1 },
+                }}
             >
                 <Box
                     sx={{
@@ -100,6 +113,18 @@ const Footer = ({ compact = false }: { compact?: boolean }) => {
                             color="text.secondary"
                         >
                             Privacy
+                        </Link>
+                    )}
+                    {ANALYTICS_ENABLED && (
+                        <Link
+                            component="button"
+                            type="button"
+                            onClick={openCookieSettings}
+                            variant="body2"
+                            underline="hover"
+                            color="text.secondary"
+                        >
+                            Cookie settings
                         </Link>
                     )}
                     <Typography variant="body2" color="text.secondary" aria-hidden>
@@ -182,6 +207,21 @@ const Footer = ({ compact = false }: { compact?: boolean }) => {
                                 {' · '}
                                 <Link component={RouterLink} to="/privacy" color="inherit" underline="hover">
                                     Privacy notice
+                                </Link>
+                            </>
+                        )}
+                        {ANALYTICS_ENABLED && (
+                            <>
+                                {' · '}
+                                <Link
+                                    component="button"
+                                    type="button"
+                                    onClick={openCookieSettings}
+                                    color="inherit"
+                                    underline="hover"
+                                    sx={{ verticalAlign: 'baseline', font: 'inherit' }}
+                                >
+                                    Cookie settings
                                 </Link>
                             </>
                         )}

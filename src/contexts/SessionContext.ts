@@ -21,6 +21,11 @@ export interface Session {
         code: string;
         actions: ServiceActions[];
     }[];
+    /** From /api/me: what a platform admin saved under Settings, Installation (older GateKeepers don't send it). */
+    installation?: {
+        /** A Mapbox public token: it takes precedence over the dashboard's own VITE_MAPBOX_TOKEN. */
+        mapbox_token?: string | null;
+    };
 }
 
 interface SessionContextType {
