@@ -1,5 +1,6 @@
 import { Box, Typography, Container, Link } from '@mui/material';
 import { AGSTACK_URL, EVALUATION_SERVICE, OPENAGRI_WEBSITE_URL } from '@utils/serviceNotice';
+import { ANALYTICS_ENABLED, openCookieSettings } from '@utils/analytics';
 import { Link as RouterLink } from 'react-router-dom';
 import { useTheme } from '@mui/material/styles';
 import { colors } from '@theme/colors';
@@ -114,6 +115,18 @@ const Footer = ({ compact = false }: { compact?: boolean }) => {
                             Privacy
                         </Link>
                     )}
+                    {ANALYTICS_ENABLED && (
+                        <Link
+                            component="button"
+                            type="button"
+                            onClick={openCookieSettings}
+                            variant="body2"
+                            underline="hover"
+                            color="text.secondary"
+                        >
+                            Cookie settings
+                        </Link>
+                    )}
                     <Typography variant="body2" color="text.secondary" aria-hidden>
                         ·
                     </Typography>
@@ -194,6 +207,21 @@ const Footer = ({ compact = false }: { compact?: boolean }) => {
                                 {' · '}
                                 <Link component={RouterLink} to="/privacy" color="inherit" underline="hover">
                                     Privacy notice
+                                </Link>
+                            </>
+                        )}
+                        {ANALYTICS_ENABLED && (
+                            <>
+                                {' · '}
+                                <Link
+                                    component="button"
+                                    type="button"
+                                    onClick={openCookieSettings}
+                                    color="inherit"
+                                    underline="hover"
+                                    sx={{ verticalAlign: 'baseline', font: 'inherit' }}
+                                >
+                                    Cookie settings
                                 </Link>
                             </>
                         )}

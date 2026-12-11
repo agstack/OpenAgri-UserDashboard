@@ -78,10 +78,11 @@ Set these when the container starts (they are read at runtime, so one image work
 | `VITE_DEMO_USERNAME`, `VITE_DEMO_PASSWORD` | no | A demo account, shown with its password in a "Demo access" box on the sign-in page, together with links to the user manual and a feedback form. The box appears only when both are set, so use an account meant to be public. |
 | `VITE_DISABLE_SIGN_UP` | no | `true` removes the "Register for free" link from the sign-in page and sends `/sign-up` to the sign-in page, for a service whose accounts are handed out. Unset (or anything else), people can register. |
 | `VITE_EVALUATION_NOTICE` | no | `true` marks an evaluation service: the sign-in page and Help say it is for testing and evaluation, that data may be reset, and point to the installation files for real use; the footer links a privacy notice at `/privacy`. That notice is written for the OpenAgri FMIS demo, so check it before turning this on elsewhere. Unset, none of this is shown and `/privacy` goes to the start page. |
+| `VITE_GA_MEASUREMENT_ID` | no | A Google Analytics 4 measurement ID (`G-…`) for visitor statistics. A banner asks each visitor first, with *Accept* and *Reject* alike; nothing is loaded from Google before *Accept* or after *Reject*, and *Cookie settings* in the footer changes the choice at any time (it is kept for 6 months). Page addresses are sent without record IDs. With it set, the privacy notice (`VITE_EVALUATION_NOTICE`) gets a section on Google Analytics; elsewhere, add one to your own notice. Unset, there is no banner and the page is closed to Google's addresses. |
 
 Values can't contain `$`, `"` or `\`: nginx writes them into `env-config.js` when the container starts.
 
-The repository also has a `docker-compose.yml`, which takes its values from a `.env` file (see `.env.sample`). It passes `SERVICE_PORT`, `VITE_API_URL`, `VITE_MAPBOX_TOKEN`, `VITE_DISABLE_SIGN_UP`, `VITE_EVALUATION_NOTICE`, `VITE_DEMO_USERNAME` and `VITE_DEMO_PASSWORD` to the container.
+The repository also has a `docker-compose.yml`, which takes its values from a `.env` file (see `.env.sample`). It passes `SERVICE_PORT`, `VITE_API_URL`, `VITE_MAPBOX_TOKEN`, `VITE_DISABLE_SIGN_UP`, `VITE_EVALUATION_NOTICE`, `VITE_GA_MEASUREMENT_ID`, `VITE_DEMO_USERNAME` and `VITE_DEMO_PASSWORD` to the container.
 
 About `VITE_MAPBOX_TOKEN`:
 - It is sent to every browser, so use a **public** token (`pk.…`), never a secret one (`sk.…`; the dashboard ignores those). In your Mapbox account, restrict the token to your dashboard's address so others can't use your allowance.

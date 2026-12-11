@@ -11,6 +11,8 @@ interface ImportMetaEnv {
     readonly VITE_DISABLE_SIGN_UP?: string;
     /** "true" marks an evaluation service: a notice on the sign-in page and in Help. */
     readonly VITE_EVALUATION_NOTICE?: string;
+    /** Optional Google Analytics 4 measurement ID (G-…): visitor statistics after consent. Unset: none. */
+    readonly VITE_GA_MEASUREMENT_ID?: string;
 }
 
 interface ImportMeta {
@@ -27,5 +29,6 @@ interface Window {
         VITE_DEMO_PASSWORD?: string;
         VITE_DISABLE_SIGN_UP?: string;
         VITE_EVALUATION_NOTICE?: string;
+        VITE_GA_MEASUREMENT_ID?: string;
     };
 }

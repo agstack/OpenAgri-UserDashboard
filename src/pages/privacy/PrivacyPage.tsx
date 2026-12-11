@@ -6,12 +6,16 @@ import Redirect from '@components/shared/Redirect/Redirect';
 import { useSession } from '@contexts/SessionContext';
 import { EVALUATION_SERVICE, INSTALLATION_URL } from '@utils/serviceNotice';
 import { useSatelliteAllowed, withdrawSatellite } from '@utils/satelliteConsent';
+import { ANALYTICS_ENABLED, CHOICE_MONTHS, chooseAnalytics, useAnalyticsChoice } from '@utils/analytics';
 
 import logo from '/logo-color.png';
 
 const OSM_PRIVACY_URL = 'https://osmfoundation.org/wiki/Privacy_Policy';
 const MAPBOX_PRIVACY_URL = 'https://www.mapbox.com/legal/privacy';
 const GITHUB_PRIVACY_URL = 'https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement';
+const GOOGLE_ANALYTICS_PRIVACY_URL = 'https://support.google.com/analytics/answer/6004245';
+/** How long Google Analytics keeps the statistics: the property's data retention setting (Admin, Data retention). */
+const ANALYTICS_RETENTION = '2 months';
 const HELLENIC_DPA_URL = 'https://www.dpa.gr';
 const PRIVACY_EMAIL = 'privacy@greensupplychain.eu';
 const CONTACT_EMAIL = 'info@greensupplychain.eu';
@@ -74,6 +78,27 @@ const SatelliteChoice = () => {
             {allowed && (
                 <Button size="small" variant="outlined" onClick={withdrawSatellite}>
                     Stop satellite pictures
+                </Button>
+            )}
+        </Box>
+    );
+};
+
+/** Whether this browser takes part in the visitor statistics, and a button to change that (withdrawing the consent). */
+const AnalyticsChoiceControl = () => {
+    const choice = useAnalyticsChoice();
+    return (
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap', mt: 0.5 }}>
+            <Typography variant="body2" color="text.secondary">
+                In this browser, visitor statistics are <strong>{choice === 'yes' ? 'on' : 'off'}</strong>.
+            </Typography>
+            {choice === 'yes' ? (
+                <Button size="small" variant="outlined" onClick={() => chooseAnalytics('no')}>
+                    Stop visitor statistics
+                </Button>
+            ) : (
+                <Button size="small" variant="outlined" onClick={() => chooseAnalytics('yes')}>
+                    Allow visitor statistics
                 </Button>
             )}
         </Box>
@@ -180,11 +205,19 @@ const PrivacyPage = () => {
                             <strong>In your browser:</strong> your sign-in and, only if you use "Prepare for offline
                             use", a copy of the chosen parcels' data for up to 7 days; both are removed when you sign
                             out. Your display choices (light or dark, area unit, map background, whether you chose
-                            satellite pictures, and that you have seen the tour) stay until you clear this website's
-                            data in your browser. This website sets no cookies. The GateKeeper's own sign-in and
-                            administration pages (gk.fmis.horizon-openagri.eu), which most people never open, use only
-                            strictly necessary cookies: a security code against forged forms, a short-lived note carried
-                            from one page to the next and, for administrators, the sign-in, which ends after 8 hours.{' '}
+                            satellite pictures{ANALYTICS_ENABLED ? ', your answer about visitor statistics' : ''}, and
+                            that you have seen the tour) stay until you clear this website's data in your browser
+                            {ANALYTICS_ENABLED
+                                ? ` (the answer about visitor statistics for ${CHOICE_MONTHS} months)`
+                                : ''}
+                            .{' '}
+                            {ANALYTICS_ENABLED
+                                ? 'This website sets cookies only for visitor statistics, and only if you accept them (see below).'
+                                : 'This website sets no cookies.'}{' '}
+                            The GateKeeper's own sign-in and administration pages (gk.fmis.horizon-openagri.eu), which
+                            most people never open, use only strictly necessary cookies: a security code against forged
+                            forms, a short-lived note carried from one page to the next and, for administrators, the
+                            sign-in, which ends after 8 hours.{' '}
                             <strong>
                                 If you use a shared device, please sign out after completing your demonstration session.
                             </strong>
@@ -224,6 +257,27 @@ const PrivacyPage = () => {
                     you wrote and the details listed on the Feedback page, nothing else. Further information in{' '}
                     <External href={GITHUB_PRIVACY_URL}>GitHub's privacy statement</External>.
                 </Typography>
+                {ANALYTICS_ENABLED && (
+                    <Typography component="div" gutterBottom>
+                        <strong>Visitor statistics</strong> come from <strong>Google Analytics</strong> (Google Ireland
+                        Limited), and only if you accept them in the banner shown on your first visit. Google Analytics
+                        then sets cookies in your browser (_ga and _ga_…, for up to {CHOICE_MONTHS} months) and receives
+                        the pages you open, without farm, parcel or record details; the website you came from (its
+                        address only); your browser, device type, screen size and language; and your approximate
+                        location, which Google derives from your internet address. Google states that Google Analytics
+                        does not log or store internet addresses. We use the statistics only in total, to see how the
+                        demonstration is used; Google's advertising features are switched off. The statistics are kept
+                        for {ANALYTICS_RETENTION}. Google LLC (USA), which may receive the data, is certified under the
+                        EU-U.S. Data Privacy Framework. You can withdraw your consent at any time with "Cookie settings"
+                        at the bottom of each page or here; this also deletes Google Analytics' cookies from this
+                        browser. Further information in{' '}
+                        <External href={GOOGLE_ANALYTICS_PRIVACY_URL}>
+                            Google's description of Google Analytics' data protection
+                        </External>
+                        .
+                        <AnalyticsChoiceControl />
+                    </Typography>
+                )}
                 <Typography gutterBottom>
                     From our server, with no information about you: weather and elevation services (Open-Meteo,
                     OpenWeatherMap, opentopodata.org) receive only the locations of the parcels; OpenStreetMap receives
@@ -266,6 +320,15 @@ const PrivacyPage = () => {
                             with your consent (Article 6(1)(a) GDPR). You may withdraw your consent at any time with
                             "Stop satellite pictures".
                         </>,
+                        ...(ANALYTICS_ENABLED
+                            ? [
+                                  <>
+                                      <strong>Visitor statistics with Google Analytics:</strong> only with your consent
+                                      (Article 6(1)(a) GDPR; for the cookies, Article 4(5) of Greek Law 3471/2006). You
+                                      may withdraw your consent at any time with "Cookie settings".
+                                  </>,
+                              ]
+                            : []),
                         <>
                             <strong>Your sign-in and offline copy in your browser:</strong> strictly necessary for what
                             you asked for, so no consent is needed. Any associated processing of personal data remains
@@ -308,7 +371,7 @@ const PrivacyPage = () => {
             </Section>
 
             <Typography variant="body2" color="text.secondary">
-                Version: 1.0, 10/12/2026
+                {ANALYTICS_ENABLED ? 'Version: 1.1, 11/12/2026' : 'Version: 1.0, 10/12/2026'}
             </Typography>
             <BackLink />
         </Stack>
