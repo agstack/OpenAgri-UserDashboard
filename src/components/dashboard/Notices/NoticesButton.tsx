@@ -28,11 +28,18 @@ import {
     markAllRead,
     Notice,
     NoticeKind,
+    publishNotice,
     publishSetupHint,
+    removeNotice,
     useNotices,
     watchConnection,
 } from '@utils/notices';
 import { mapboxToken } from '@utils/mapBackground';
+import useFetch from '@hooks/useFetch';
+import { InstallationVersions, updateNotice, versionsRequest } from '@utils/versions';
+
+/** The id of the update notice shown in this tab, so it can be replaced when the versions change. */
+const UPDATE_NOTICE_KEY = 'oa:update-notice-id';
 
 const ICONS: Record<NoticeKind, ReactNode> = {
     problem: <ErrorOutlineIcon color="error" fontSize="small" />,
@@ -57,6 +64,25 @@ const NoticesButton = () => {
     const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
 
     useEffect(() => watchConnection(), []);
+
+    // Platform admins: a notice when a newer version of a part of the installation is available (read-only; once
+    // per page load, the GateKeeper keeps GitHub's answer for 6 hours). An older GateKeeper (404) says nothing.
+    const versions = useFetch<InstallationVersions>(versionsRequest());
+    useEffect(() => {
+        if (isAdmin) versions.fetchData();
+    }, [isAdmin]);
+    useEffect(() => {
+        if (!versions.response) return;
+        const notice = updateNotice(versions.response);
+        const previous = sessionStorage.getItem(UPDATE_NOTICE_KEY);
+        if (previous && previous !== notice?.id) removeNotice(previous);
+        if (notice) {
+            publishNotice({ ...notice, kind: 'update' });
+            sessionStorage.setItem(UPDATE_NOTICE_KEY, notice.id);
+        } else {
+            sessionStorage.removeItem(UPDATE_NOTICE_KEY);
+        }
+    }, [versions.response]);
 
     // Optional settings the person running the installation may want: hints for platform admins only.
     useEffect(() => {
