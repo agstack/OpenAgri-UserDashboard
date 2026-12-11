@@ -14,6 +14,10 @@ RUN npm ci --no-audit --no-fund
 
 COPY . /app
 
+# The commit this image is built from (the image build passes it), built into the app for the version check.
+ARG OPENAGRI_COMMIT=""
+ENV VITE_APP_COMMIT=${OPENAGRI_COMMIT}
+
 # build react app
 RUN npm run build
 

@@ -13,6 +13,8 @@ interface ImportMetaEnv {
     readonly VITE_EVALUATION_NOTICE?: string;
     /** Optional Google Analytics 4 measurement ID (G-…): visitor statistics after consent. Unset: none. */
     readonly VITE_GA_MEASUREMENT_ID?: string;
+    /** The commit this build comes from (from the image build's OPENAGRI_COMMIT), for the version check. */
+    readonly VITE_APP_COMMIT?: string;
 }
 
 interface ImportMeta {

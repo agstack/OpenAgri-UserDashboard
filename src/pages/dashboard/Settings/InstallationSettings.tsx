@@ -20,6 +20,7 @@ import useSnackbar from '@hooks/useSnackbar';
 import { useSession } from '@contexts/SessionContext';
 import LoadError from '@components/shared/LoadError/LoadError';
 import GenericDialog from '@components/shared/GenericDialog/GenericDialog';
+import VersionsCard from './VersionsCard';
 import { HttpError } from '@utils/httpError';
 import { removeNotice } from '@utils/notices';
 import { setInstallationMapboxToken } from '@utils/mapBackground';
@@ -264,8 +265,9 @@ const InstallationSettings = () => {
     return (
         <Stack spacing={3} sx={{ maxWidth: 820 }}>
             <Typography color="text.secondary">
-                Keys for the outside services this installation uses. A saved key is never shown again, here or anywhere
-                else: you only see its last four characters. Only platform administrators see this page.
+                Keys for the outside services this installation uses, and the versions it runs. A saved key is never
+                shown again, here or anywhere else: you only see its last four characters. Only platform administrators
+                see this page.
             </Typography>
 
             <KeyCard
@@ -329,6 +331,8 @@ const InstallationSettings = () => {
                     {status.updated_by ? ` by ${status.updated_by}` : ''}.
                 </Typography>
             )}
+
+            <VersionsCard />
         </Stack>
     );
 };
