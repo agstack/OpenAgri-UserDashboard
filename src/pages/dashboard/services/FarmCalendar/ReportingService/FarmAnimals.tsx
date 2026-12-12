@@ -24,6 +24,9 @@ interface ReportHelper {
     toDate?: string;
 }
 
+/** A date as "28 Jul 2022", or a dash when there is none. */
+const dayOf = (value?: string | null) => (value && dayjs(value).isValid() ? dayjs(value).format('D MMM YYYY') : '—');
+
 const FarmAnimalsReportPage = () => {
     const [animals, setAnimals] = useState<AnimalRow[]>([]);
 
@@ -150,8 +153,10 @@ const FarmAnimalsReportPage = () => {
                     species: a.species,
                     breed: a.breed,
                     animalGroup: a.isMemberOfAnimalGroup?.hasName ?? '—',
-                    // Farm Calendar keeps no entry date, leaving date or previous owner, so those columns are gone.
-                    born: a.birthdate && dayjs(a.birthdate).isValid() ? dayjs(a.birthdate).format('D MMM YYYY') : '—',
+                    born: dayOf(a.birthdate),
+                    // Farm Calendar versions from December 2026 keep when the animal came and left.
+                    arrived: dayOf(a.entryDate),
+                    left: dayOf(a.leavingDate),
                 };
             });
             setAnimals(formattedAnimals);
@@ -197,6 +202,8 @@ const FarmAnimalsReportPage = () => {
         breed: string;
         animalGroup: string;
         born: string;
+        arrived: string;
+        left: string;
     }
 
     const parcelHeadCells: readonly HeadCell<AnimalRow>[] = [
@@ -206,6 +213,8 @@ const FarmAnimalsReportPage = () => {
         { id: 'breed', numeric: false, label: 'Breed' },
         { id: 'animalGroup', numeric: false, label: 'Animal group' },
         { id: 'born', numeric: false, label: 'Born' },
+        { id: 'arrived', numeric: false, label: 'Came' },
+        { id: 'left', numeric: false, label: 'Left' },
         { id: 'parcel', numeric: false, label: 'Parcel' },
     ];
 
