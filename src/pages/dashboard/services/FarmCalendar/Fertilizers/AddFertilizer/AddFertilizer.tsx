@@ -17,15 +17,14 @@ import { FERTILISER_CATALOGUE } from '@pages/dashboard/services/FarmCalendar/Cat
 import {
     AddFertilizerProps,
     EMPTY_FERTILIZER_FORM,
-    FERTILIZER_REQUIRED_KEYS,
+    fertilizerFieldRequired,
     FertilizerField,
     FertilizerFormValues,
     NPK_HINT,
     fertilizerBody,
     fertilizerProblems,
+    useNpkOptional,
 } from './AddFertilizer.types';
-
-const isReq = (k: FertilizerField) => FERTILIZER_REQUIRED_KEYS.has(k);
 
 const AddFertilizer: React.FC<AddFertilizerProps> = ({ onAction }) => {
     const [formData, setFormData] = useState<FertilizerFormValues>({ ...EMPTY_FERTILIZER_FORM });
@@ -59,11 +58,12 @@ const AddFertilizer: React.FC<AddFertilizerProps> = ({ onAction }) => {
 
     // Whether the Farm Calendar in use takes the concentration as text (an N-P-K ratio) or a number.
     const npkText = useNpkConcentration();
-    const { missing, invalid, ok } = fertilizerProblems(formData, npkText);
+    const npkOptional = useNpkOptional();
+    const { missing, invalid, ok } = fertilizerProblems(formData, npkText, undefined, npkOptional);
     // "Required." waits for the first save attempt; wrong values show as soon as they are typed.
     const problemFor = (k: FertilizerField) => invalid[k] ?? (showErrors ? missing[k] : undefined);
     const fieldProps = (k: FertilizerField) => ({
-        required: isReq(k),
+        required: fertilizerFieldRequired(k, npkOptional),
         error: Boolean(problemFor(k)),
         helperText: problemFor(k),
     });
