@@ -1,5 +1,4 @@
 import ContentGuard from '@components/shared/ContentGuard/ContentGuard';
-import GenericSelect from '@components/shared/GenericSelect/GenericSelect';
 import { useSession } from '@contexts/SessionContext';
 import useFetch from '@hooks/useFetch';
 import {
@@ -23,6 +22,7 @@ import { DatePicker } from '@mui/x-date-pickers';
 import dayjs, { Dayjs } from 'dayjs';
 import RiskByDayTable from '@components/charts/RiskByDayTable';
 import RiskModelSources from '@components/shared/ModelSource/RiskModelSources';
+import RiskModelPicker from '@components/shared/RiskModelPicker/RiskModelPicker';
 import LoadError from '@components/shared/LoadError/LoadError';
 import { useEffect, useState } from 'react';
 import { ThreatModel } from '@models/ThreatModel';
@@ -215,15 +215,11 @@ const RiskForecastPage = () => {
         <>
             <ContentGuard condition={session?.farm_parcel}>
                 <Box display={'flex'} flexDirection={'column'} gap={2}>
-                    <GenericSelect<ThreatModel>
-                        endpoint="proxy/pdm/api/v1/threat-model/"
-                        data={threatModels}
-                        label="Risks to include (leave empty for all)"
-                        selectedValue={selectedThreatModelIds}
-                        setSelectedValue={setSelectedThreatModelIds}
-                        getOptionLabel={(item) => item.common_name || item.scientific_name}
-                        getOptionValue={(item) => item.id}
-                        multiple
+                    <RiskModelPicker
+                        models={threatModels}
+                        cropNameById={risk.pdmCropNameById}
+                        selectedIds={selectedThreatModelIds}
+                        onChange={setSelectedThreatModelIds}
                     />
                     {selectionHint && (
                         <Typography variant="body2" color="text.secondary" sx={{ mt: -1 }}>

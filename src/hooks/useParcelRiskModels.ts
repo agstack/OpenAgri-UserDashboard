@@ -14,6 +14,8 @@ export interface ParcelRiskModels {
     cropNames: string[];
     /** The risk models for those crops. */
     models: ThreatModel[];
+    /** Every crop of the pest and disease service, by id (to show each risk model's crop). */
+    pdmCropNameById: Map<string, string>;
     reload: () => void;
 }
 
@@ -59,6 +61,11 @@ const useParcelRiskModels = (parcelId: string | undefined): ParcelRiskModels => 
         [parcelCrops],
     );
 
+    const pdmCropNameById = useMemo(
+        () => new Map((Array.isArray(pdmCrops.response) ? pdmCrops.response : []).map((c) => [c.id, c.name])),
+        [pdmCrops.response],
+    );
+
     return {
         ready:
             requestedFor === parcelId &&
@@ -70,6 +77,7 @@ const useParcelRiskModels = (parcelId: string | undefined): ParcelRiskModels => 
         error: crops.error || pdmCrops.error || threatModels.error,
         cropNames,
         models,
+        pdmCropNameById,
         reload,
     };
 };
