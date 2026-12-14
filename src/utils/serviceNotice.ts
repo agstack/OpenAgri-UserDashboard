@@ -7,8 +7,8 @@ export const AGSTACK_URL = 'https://github.com/agstack#openagri-platform';
 /** The Linux Foundation's AgStack Asset Registry, which gives each field boundary its unique Geo ID. */
 export const ASSET_REGISTRY_URL = 'https://github.com/agstack/asset-registry';
 
-/** Everything needed to run all OpenAgri services on one's own server (Docker Compose). */
-export const INSTALLATION_URL = 'https://github.com/agstack/OpenAgri-Bootstrap-Deployment';
+/** The OpenAgri Installer: sets up all OpenAgri services on one's own computer or server with one command. */
+export const INSTALLATION_URL = 'https://github.com/agstack/OpenAgri-Installer';
 
 /**
  * Whether this environment is an evaluation service (FMIS): a per-environment runtime setting
