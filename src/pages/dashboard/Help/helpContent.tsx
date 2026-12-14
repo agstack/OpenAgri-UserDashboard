@@ -295,11 +295,11 @@ export const HELP_SECTIONS: HelpSection[] = [
             },
             {
                 term: 'Risk model',
-                text: 'The conditions a disease or pest likes, per crop. The built-in models cover 21 crops; Settings › Risk models lists and edits them.',
+                text: "The conditions a disease or pest likes, per crop. The built-in models cover 23 crops; Settings › Risk models lists them. The models of Agrobit's iAgro PDM package are read-only there: their rules change with a new version of the package.",
             },
             {
                 term: 'Model source and validation',
-                text: 'Every risk model and pest says who made it and where its values come from. The built-in risk models are by Agrobit srl (version 2.0), with potato and sugar beet by VLF. Validation says how far a model has been checked: from the literature, reviewed by an expert, or checked in the field. None of the built-in models is field-validated yet, so use the risks as an indication, together with field monitoring.',
+                text: "Every risk model and pest says who made it and where its values come from. The built-in risk models are Agrobit srl's iAgro PDM, version 3.0, whose values come from published sources, with potato and sugar beet by VLF. Validation says how far a model has been checked: from the literature, reviewed by an expert, or checked in the field. None of the built-in models is field-validated yet, so use the risks as an indication, together with field monitoring.",
             },
             {
                 term: 'Degree days',

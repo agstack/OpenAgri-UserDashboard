@@ -1,4 +1,5 @@
 import {
+    Alert,
     Accordion,
     AccordionDetails,
     AccordionSummary,
@@ -314,6 +315,11 @@ const ThreatModelCRUDActions: React.FC<ThreatModelCRUDActionsProps> = ({
     const theme = useTheme();
 
     const [formData, setFormData] = useState<FormState>(createEmptyForm);
+    // A model of Agrobit's iAgro PDM package: its rules, scientific name and crop come from the package (read-only);
+    // its common name, label, note and source can be changed.
+    const engine = threatModel?.definition?.engine;
+    const packaged = engine?.name === 'iagro-pdm';
+    const canEditRules = canEdit && !packaged;
     const [showErrors, setShowErrors] = useState(false);
 
     useEffect(() => {
@@ -436,7 +442,9 @@ const ThreatModelCRUDActions: React.FC<ThreatModelCRUDActionsProps> = ({
 
     /** Shows what is wrong instead of a disabled button with no explanation. */
     const readyToSave = () => {
-        if (!threatModelProblems(formData, true).any) return true;
+        const problemsNow = threatModelProblems(formData, true);
+        const blocking = packaged ? Object.keys(problemsNow.source).length > 0 : problemsNow.any;
+        if (!blocking) return true;
         setShowErrors(true);
         showSnackbar('error', 'Check the highlighted fields.');
         return false;
@@ -449,7 +457,16 @@ const ThreatModelCRUDActions: React.FC<ThreatModelCRUDActionsProps> = ({
 
     const handlePatch = () => {
         if (patchLoading || !readyToSave()) return;
-        patchFetch({ body: buildUpdatePayload(formData) });
+        patchFetch({
+            body: packaged
+                ? {
+                      ...modelSourceBody(formData.source),
+                      common_name: formData.common_name.trim(),
+                      label: formData.label.trim() || null,
+                      note: formData.note.trim() || null,
+                  }
+                : buildUpdatePayload(formData),
+        });
     };
 
     const handleDelete = () => {
@@ -467,10 +484,17 @@ const ThreatModelCRUDActions: React.FC<ThreatModelCRUDActionsProps> = ({
                 autoComplete="off"
                 sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 1 }}
             >
+                {packaged && (
+                    <Alert severity="info">
+                        A model of Agrobit srl&apos;s iAgro PDM package, version {engine?.version}. Its rules,
+                        parameters, scientific name and crop come from that package and change only with a new version
+                        of it; they are shown here for reading. Its common name, label, note and source can be changed.
+                    </Alert>
+                )}
                 <Stack direction="column" spacing={2}>
                     <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
                         <TextField
-                            slotProps={{ input: { readOnly: !canEdit } }}
+                            slotProps={{ input: { readOnly: !canEditRules } }}
                             fullWidth
                             label="Scientific name"
                             value={formData.scientific_name}
@@ -507,7 +531,7 @@ const ThreatModelCRUDActions: React.FC<ThreatModelCRUDActionsProps> = ({
                                 labelId="crop-select-label"
                                 label="Crop"
                                 value={formData.crop_id}
-                                readOnly={!canEdit}
+                                readOnly={!canEditRules}
                                 onChange={(e) => handleCropChange(e.target.value)}
                             >
                                 <MenuItem value="">
@@ -556,7 +580,7 @@ const ThreatModelCRUDActions: React.FC<ThreatModelCRUDActionsProps> = ({
                                 return (
                                     <TextField
                                         key={key}
-                                        slotProps={{ input: { readOnly: !canEdit } }}
+                                        slotProps={{ input: { readOnly: !canEditRules } }}
                                         label={label}
                                         type="number"
                                         value={
@@ -594,7 +618,7 @@ const ThreatModelCRUDActions: React.FC<ThreatModelCRUDActionsProps> = ({
                                                 labelId={`risk-level-${idx}`}
                                                 label="Risk level"
                                                 value={rule.risk_level}
-                                                readOnly={!canEdit}
+                                                readOnly={!canEditRules}
                                                 onChange={(e) =>
                                                     handleRuleRiskLevelChange(idx, e.target.value as RiskLevel)
                                                 }
@@ -607,7 +631,7 @@ const ThreatModelCRUDActions: React.FC<ThreatModelCRUDActionsProps> = ({
                                             </Select>
                                         </FormControl>
                                         <TextField
-                                            slotProps={{ input: { readOnly: !canEdit } }}
+                                            slotProps={{ input: { readOnly: !canEditRules } }}
                                             fullWidth
                                             label="Type"
                                             value={rule.type ?? ''}
@@ -616,7 +640,7 @@ const ThreatModelCRUDActions: React.FC<ThreatModelCRUDActionsProps> = ({
                                         />
                                         {shouldShowRemoveButton && (
                                             <IconButton
-                                                disabled={!canEdit}
+                                                disabled={!canEditRules}
                                                 aria-label="remove rule"
                                                 onClick={() => handleRemoveRule(idx)}
                                             >
@@ -626,7 +650,7 @@ const ThreatModelCRUDActions: React.FC<ThreatModelCRUDActionsProps> = ({
                                     </Stack>
                                     <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
                                         <TextField
-                                            slotProps={{ input: { readOnly: !canEdit } }}
+                                            slotProps={{ input: { readOnly: !canEditRules } }}
                                             fullWidth
                                             label="Hum lo"
                                             type="number"
@@ -638,7 +662,7 @@ const ThreatModelCRUDActions: React.FC<ThreatModelCRUDActionsProps> = ({
                                             inputProps={{ min: 0, max: 100 }}
                                         />
                                         <TextField
-                                            slotProps={{ input: { readOnly: !canEdit } }}
+                                            slotProps={{ input: { readOnly: !canEditRules } }}
                                             fullWidth
                                             label="Hum hi"
                                             type="number"
@@ -650,7 +674,7 @@ const ThreatModelCRUDActions: React.FC<ThreatModelCRUDActionsProps> = ({
                                             inputProps={{ min: 0, max: 100 }}
                                         />
                                         <TextField
-                                            slotProps={{ input: { readOnly: !canEdit } }}
+                                            slotProps={{ input: { readOnly: !canEditRules } }}
                                             fullWidth
                                             label="Temp lo"
                                             type="number"
@@ -661,7 +685,7 @@ const ThreatModelCRUDActions: React.FC<ThreatModelCRUDActionsProps> = ({
                                             helperText={ruleProblems.temp_lo ?? 'Lowest temperature (°C).'}
                                         />
                                         <TextField
-                                            slotProps={{ input: { readOnly: !canEdit } }}
+                                            slotProps={{ input: { readOnly: !canEditRules } }}
                                             fullWidth
                                             label="Temp hi"
                                             type="number"
@@ -672,7 +696,7 @@ const ThreatModelCRUDActions: React.FC<ThreatModelCRUDActionsProps> = ({
                                             helperText={ruleProblems.temp_hi ?? 'Highest temperature (°C).'}
                                         />
                                         <TextField
-                                            slotProps={{ input: { readOnly: !canEdit } }}
+                                            slotProps={{ input: { readOnly: !canEditRules } }}
                                             fullWidth
                                             label="Rain min"
                                             type="number"
@@ -692,7 +716,7 @@ const ThreatModelCRUDActions: React.FC<ThreatModelCRUDActionsProps> = ({
                         </Card>
                     );
                 })}
-                {canEdit && (
+                {canEditRules && (
                     <Box sx={{ display: 'flex', justifyContent: 'center', mt: 1 }}>
                         <Button variant="outlined" startIcon={<AddIcon />} onClick={handleAddRule}>
                             Add fuzzy rule

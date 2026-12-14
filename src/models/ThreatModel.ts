@@ -38,9 +38,18 @@ export interface FuzzyRule {
     type?: string | null;
 }
 
+/** Set on the models of Agrobit's iAgro PDM package, which that package calculates (rules read-only here). */
+export interface ThreatModelEngine {
+    name: string;
+    version?: string;
+    crop?: string;
+    pest_key?: string;
+}
+
 export interface ThreatModelDefinition {
     bio_params: BioParams;
     fuzzy_rules: FuzzyRule[];
+    engine?: ThreatModelEngine;
 }
 
 /** A stored risk model, with where it comes from (author, citation, version, validation, model_uuid). */
