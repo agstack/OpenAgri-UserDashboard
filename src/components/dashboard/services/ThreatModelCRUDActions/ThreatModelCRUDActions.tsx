@@ -49,6 +49,7 @@ import {
     modelSourceProblems,
 } from '@utils/modelSource';
 import ModelSourceFields from '@components/shared/ModelSource/ModelSourceFields';
+import { useSession } from '@contexts/SessionContext';
 
 interface FormState {
     scientific_name: string;
@@ -313,6 +314,7 @@ const ThreatModelCRUDActions: React.FC<ThreatModelCRUDActionsProps> = ({
     canDelete,
 }) => {
     const theme = useTheme();
+    const { session } = useSession();
 
     const [formData, setFormData] = useState<FormState>(createEmptyForm);
     // A model of Agrobit's iAgro PDM package: its rules, scientific name and crop come from the package (read-only);
@@ -562,6 +564,9 @@ const ThreatModelCRUDActions: React.FC<ThreatModelCRUDActionsProps> = ({
                         problems={problems.source}
                         canEdit={canEdit}
                         of="the risk model"
+                        canVerify={!!session?.profile?.is_platform_admin}
+                        setBy={threatModel?.validation_set_by}
+                        setAt={threatModel?.validation_set_at}
                     />
                 </Stack>
 

@@ -6,6 +6,7 @@ import {
     modelSourceFormFrom,
     modelSourceProblems,
     modelSourceSummary,
+    VERIFIED_NOTE_HINT,
 } from './modelSource';
 import { modelsBehind } from './modelsBehind';
 import { ThreatModel } from '@models/ThreatModel';
@@ -79,5 +80,23 @@ describe('the models behind a risk forecast', () => {
             row({ scientific_name: 'Venturia inaequalis', common_name: 'Apple scab', date: '2026-07-02' }),
         ];
         expect(modelsBehind(rows, models).map((m) => m.id)).toEqual(['a', 'b']);
+    });
+});
+
+describe('the higher validation levels', () => {
+    const verified = {
+        ...EMPTY_MODEL_SOURCE,
+        author: 'A',
+        citation: 'C',
+        validation_status: 'field_validated' as const,
+    };
+
+    it('need a note saying who reviewed the model, or where and when it was checked', () => {
+        expect(modelSourceProblems(verified, false).validation_note).toBe(VERIFIED_NOTE_HINT);
+        expect(modelSourceProblems({ ...verified, validation_note: 'Trap counts, Messinia, 2027.' }, true)).toEqual({});
+    });
+
+    it('are not asked of the lower ones', () => {
+        expect(modelSourceProblems({ ...verified, validation_status: 'literature' }, true)).toEqual({});
     });
 });

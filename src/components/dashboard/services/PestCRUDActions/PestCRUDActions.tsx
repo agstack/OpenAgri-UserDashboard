@@ -30,6 +30,7 @@ import {
     modelSourceProblems,
 } from '@utils/modelSource';
 import ModelSourceFields from '@components/shared/ModelSource/ModelSourceFields';
+import { useSession } from '@contexts/SessionContext';
 
 /** EPPO codes are 5 or 6 capital letters or digits, e.g. VENTIN for apple scab. */
 const EPPO_CODE = /^[A-Z0-9]{5,6}$/;
@@ -102,6 +103,7 @@ const createEmptyPest = () => ({
 
 const PestCRUDActions: React.FC<PestCRUDActionsProps> = ({ pest, onAction, canEdit, canDelete }) => {
     const theme = useTheme();
+    const { session } = useSession();
 
     const [formData, setFormData] = useState<PestModel | undefined>();
     // Who made the pest's model and where its values come from; required by the service for a new pest.
@@ -329,6 +331,9 @@ const PestCRUDActions: React.FC<PestCRUDActionsProps> = ({ pest, onAction, canEd
                     problems={modelSourceProblems(source, showErrors)}
                     canEdit={canEdit}
                     of="the pest's degree-day model"
+                    canVerify={!!session?.profile?.is_platform_admin}
+                    setBy={pest?.validation_set_by}
+                    setAt={pest?.validation_set_at}
                 />
 
                 <Typography variant="h6">GDD points</Typography>

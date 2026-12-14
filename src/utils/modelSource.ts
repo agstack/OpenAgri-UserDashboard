@@ -17,6 +17,11 @@ export const VALIDATION_LABELS: Record<ValidationStatus, string> = {
     field_validated: 'Checked in the field',
 };
 
+/** The two that need a platform admin and a note saying who reviewed the model, or where and when it was checked. */
+export const VERIFIED_STATUSES: ValidationStatus[] = ['expert_reviewed', 'field_validated'];
+
+export const VERIFIED_NOTE_HINT = 'Required: who reviewed it, or where and when it was checked.';
+
 export const VALIDATION_HINTS: Record<ValidationStatus, string> = {
     unknown: 'Nobody has said how the model was checked.',
     literature: 'Its values come from published sources, named in the citation; not checked in the field.',
@@ -33,6 +38,9 @@ export interface ModelSource {
     license?: string | null;
     validation_status?: ValidationStatus | null;
     validation_note?: string | null;
+    /** Who last set the status or note, and when (recorded by the service). */
+    validation_set_by?: string | null;
+    validation_set_at?: string | null;
 }
 
 /** What the source fields of a form hold. */
@@ -72,7 +80,11 @@ export const modelSourceProblems = (v: ModelSourceForm, showRequired: boolean) =
         citation: maxLengthProblem(v.citation, 500) ?? (showRequired ? requiredProblem(v.citation) : undefined),
         version: maxLengthProblem(v.version, 30),
         license: maxLengthProblem(v.license, 50),
-        validation_note: maxLengthProblem(v.validation_note, 500),
+        validation_note:
+            maxLengthProblem(v.validation_note, 500) ??
+            (VERIFIED_STATUSES.includes(v.validation_status) && !v.validation_note.trim()
+                ? VERIFIED_NOTE_HINT
+                : undefined),
     });
 
 /** The source as the service takes it: trimmed, with empty optional fields sent as null. */

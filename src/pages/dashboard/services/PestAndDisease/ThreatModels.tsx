@@ -301,6 +301,7 @@ const ThreatModelsPage = () => {
                                     onChange={setImportSource}
                                     problems={modelSourceProblems(importSource, importShowErrors)}
                                     of="the models in the file"
+                                    cannotVerifyReason="The models of a file can be marked at most 'From the literature'; a platform admin can raise them one by one afterwards."
                                 />
                             </Box>
                             <Alert severity={fileProblem ? 'error' : selectedFile ? 'success' : 'info'} sx={{ my: 1 }}>
