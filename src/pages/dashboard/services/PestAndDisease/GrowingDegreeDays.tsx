@@ -7,6 +7,8 @@ import GenericSelect from '@components/shared/GenericSelect/GenericSelect';
 import { useSession } from '@contexts/SessionContext';
 import useFetch from '@hooks/useFetch';
 import { GDDModel } from '@models/GDD';
+import { ModelSource } from '@utils/modelSource';
+import ModelSourceLine from '@components/shared/ModelSource/ModelSourceLine';
 import { PestModel, PestsResponseModel } from '@models/Pest';
 import {
     alpha,
@@ -41,6 +43,7 @@ interface StageRow {
 interface PestDevelopment {
     name: string;
     description: string;
+    source: ModelSource;
     base: number;
     points: { date: Date; value: number }[];
     stages: StageRow[];
@@ -128,6 +131,7 @@ const GrowingDegreeDaysPage = () => {
             return {
                 name: model.name,
                 description: model.description,
+                source: model,
                 base: model.base_gdd,
                 points: values.map((v) => ({ date: dayjs(v.date).toDate(), value: v.accumulated_gdd })),
                 stages,
@@ -206,6 +210,7 @@ const GrowingDegreeDaysPage = () => {
                                                     {pest.description}
                                                 </Typography>
                                             )}
+                                            <ModelSourceLine source={pest.source} />
                                         </div>
                                         {pest.lastDate && (
                                             <Typography>

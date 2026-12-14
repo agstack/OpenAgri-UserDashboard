@@ -1,3 +1,5 @@
+import { ModelSource, ValidationStatus } from '@utils/modelSource';
+
 export type RiskLevel = 'low' | 'moderate' | 'high' | 'critical';
 
 export const RISK_LEVELS: RiskLevel[] = ['low', 'moderate', 'high', 'critical'];
@@ -41,7 +43,8 @@ export interface ThreatModelDefinition {
     fuzzy_rules: FuzzyRule[];
 }
 
-export interface ThreatModel {
+/** A stored risk model, with where it comes from (author, citation, version, validation, model_uuid). */
+export interface ThreatModel extends ModelSource {
     id: string;
     scientific_name: string;
     common_name: string;
@@ -51,7 +54,17 @@ export interface ThreatModel {
     crop_id: string;
 }
 
-export interface ThreatModelCreate {
+/** The service requires author and citation for a new model; the other source fields are optional. */
+export interface ModelSourceBody {
+    author: string;
+    citation: string;
+    version: string | null;
+    license: string | null;
+    validation_status: ValidationStatus;
+    validation_note: string | null;
+}
+
+export interface ThreatModelCreate extends ModelSourceBody {
     scientific_name: string;
     common_name: string;
     label?: string | null;
@@ -60,7 +73,7 @@ export interface ThreatModelCreate {
     crop_id: string;
 }
 
-export interface ThreatModelUpdate {
+export interface ThreatModelUpdate extends Partial<ModelSourceBody> {
     scientific_name?: string | null;
     common_name?: string | null;
     label?: string | null;

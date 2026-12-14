@@ -9,6 +9,7 @@ import LoadError from '@components/shared/LoadError/LoadError';
 import StatusChip from '@components/shared/StatusChip/StatusChip';
 import { isElevated, RISK_RANK as RANK, RISK_STATUS as LEVEL } from '@utils/riskClasses';
 import TodayCard from './TodayCard';
+import RiskModelSources from '@components/shared/ModelSource/RiskModelSources';
 import useParcelRiskModels, { cropList } from '@hooks/useParcelRiskModels';
 
 const DAYS_AHEAD = 7;
@@ -140,6 +141,9 @@ const RiskCard = ({ parcelId }: { parcelId: string }) => {
                         </Typography>
                     )}
                 </Stack>
+            )}
+            {!error && threats.length > 0 && Array.isArray(response) && (
+                <RiskModelSources rows={response} models={risk.models} compact />
             )}
         </TodayCard>
     );

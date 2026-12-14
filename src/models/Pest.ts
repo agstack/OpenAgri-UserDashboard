@@ -1,4 +1,7 @@
-export interface PestModel {
+import { ModelSource } from '@utils/modelSource';
+
+/** A degree-day pest, with where its model comes from (author, citation, version, validation, model_uuid). */
+export interface PestModel extends ModelSource {
     id: string;
     name: string;
     eppo_code: string;

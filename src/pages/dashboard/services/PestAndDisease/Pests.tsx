@@ -11,6 +11,7 @@ import useDialog from '@hooks/useDialog';
 import useFetch from '@hooks/useFetch';
 import { ServiceContextType } from '@layouts/services/PestAndDiseaseLayout';
 import { PestModel, PestsResponseModel } from '@models/Pest';
+import { VALIDATION_LABELS } from '@utils/modelSource';
 
 interface PestRow {
     id: string;
@@ -18,6 +19,8 @@ interface PestRow {
     eppoCode: string;
     /** Temperature (°C) below which the pest doesn't develop; the base of its growing degree days. */
     baseTemperature: number;
+    madeBy: string;
+    validation: string;
 }
 
 const PestsPage = () => {
@@ -52,12 +55,14 @@ const PestsPage = () => {
     const rows: PestRow[] = useMemo(
         () =>
             (pests ?? [])
-                .filter((p) => matchesSearch(query, p.name, p.eppo_code))
+                .filter((p) => matchesSearch(query, p.name, p.eppo_code, p.author ?? ''))
                 .map((p) => ({
                     id: p.id,
                     name: p.name,
                     eppoCode: p.eppo_code,
                     baseTemperature: p.base_gdd,
+                    madeBy: p.author ? (p.version ? `${p.author} ${p.version}` : p.author) : '—',
+                    validation: VALIDATION_LABELS[p.validation_status ?? 'unknown'],
                 })),
         [pests, query],
     );
@@ -66,6 +71,8 @@ const PestsPage = () => {
         { id: 'name', numeric: false, label: 'Pest' },
         { id: 'eppoCode', numeric: false, label: 'EPPO code' },
         { id: 'baseTemperature', numeric: true, label: 'Base temperature (°C)' },
+        { id: 'madeBy', numeric: false, label: 'Made by' },
+        { id: 'validation', numeric: false, label: 'Validation' },
     ];
 
     const handleRowClick = (row: PestRow) => {

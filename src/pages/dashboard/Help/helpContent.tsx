@@ -298,6 +298,10 @@ export const HELP_SECTIONS: HelpSection[] = [
                 text: 'The conditions a disease or pest likes, per crop. The built-in models cover 21 crops; Settings › Risk models lists and edits them.',
             },
             {
+                term: 'Model source and validation',
+                text: 'Every risk model and pest says who made it and where its values come from. The built-in risk models are by Agrobit srl (version 2.0), with potato and sugar beet by VLF. Validation says how far a model has been checked: from the literature, reviewed by an expert, or checked in the field. None of the built-in models is field-validated yet, so use the risks as an indication, together with field monitoring.',
+            },
+            {
                 term: 'Degree days',
                 text: 'A measure of the warmth a pest has had: for each day, the degrees above its base temperature, added up. Pests develop from stage to stage as degree days build up, more or less regardless of the calendar.',
             },

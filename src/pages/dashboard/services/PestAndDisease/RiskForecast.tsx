@@ -22,6 +22,7 @@ import {
 import { DatePicker } from '@mui/x-date-pickers';
 import dayjs, { Dayjs } from 'dayjs';
 import RiskByDayTable from '@components/charts/RiskByDayTable';
+import RiskModelSources from '@components/shared/ModelSource/RiskModelSources';
 import LoadError from '@components/shared/LoadError/LoadError';
 import { useEffect, useState } from 'react';
 import { ThreatModel } from '@models/ThreatModel';
@@ -307,6 +308,7 @@ const RiskForecastPage = () => {
                                             </Typography>
                                         </div>
                                         <RiskByDayTable rows={forecastResponse} />
+                                        <RiskModelSources rows={forecastResponse} models={threatModels} />
                                         <Box>
                                             <Button size="small" onClick={() => setShowScores((v) => !v)}>
                                                 {showScores ? 'Hide risk scores' : 'Show risk scores (0–100)'}

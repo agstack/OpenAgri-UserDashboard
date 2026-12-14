@@ -40,6 +40,14 @@ import useSnackbar from '@hooks/useSnackbar';
 import useDialog from '@hooks/useDialog';
 import GenericDialog from '@components/shared/GenericDialog/GenericDialog';
 import { failureMessage, NumberRules, numberProblem, problemsOf, requiredProblem } from '@utils/formValidation';
+import {
+    EMPTY_MODEL_SOURCE,
+    ModelSourceForm,
+    modelSourceBody,
+    modelSourceFormFrom,
+    modelSourceProblems,
+} from '@utils/modelSource';
+import ModelSourceFields from '@components/shared/ModelSource/ModelSourceFields';
 
 interface FormState {
     scientific_name: string;
@@ -49,6 +57,7 @@ interface FormState {
     crop_id: string;
     bio_params: BioParams;
     fuzzy_rules: FuzzyRule[];
+    source: ModelSourceForm;
 }
 
 /** The bio parameters, each with a plain explanation shown under the field (checked against the risk engine). */
@@ -193,13 +202,16 @@ const threatModelProblems = (form: FormState, showRequired: boolean) => {
         return out;
     });
 
+    const source = modelSourceProblems(form.source, showRequired);
+
     const any =
+        Object.keys(source).length > 0 ||
         Object.keys(fields).length > 0 ||
         Object.keys(bio).length > 0 ||
         form.fuzzy_rules.length < 1 ||
         form.fuzzy_rules.some((r) => !RISK_LEVELS.includes(r.risk_level)) ||
         rules.some((r) => Object.keys(r).length > 0);
-    return { fields, bio, rules, any };
+    return { fields, bio, rules, source, any };
 };
 
 const createEmptyRule = (): FuzzyRule => ({
@@ -220,6 +232,7 @@ const createEmptyForm = (): FormState => ({
     crop_id: '',
     bio_params: {},
     fuzzy_rules: [createEmptyRule()],
+    source: { ...EMPTY_MODEL_SOURCE },
 });
 
 const fromThreatModel = (tm: ThreatModel): FormState => ({
@@ -233,6 +246,7 @@ const fromThreatModel = (tm: ThreatModel): FormState => ({
         Array.isArray(tm.definition?.fuzzy_rules) && tm.definition.fuzzy_rules.length > 0
             ? tm.definition.fuzzy_rules.map((r) => ({ ...r }))
             : [createEmptyRule()],
+    source: modelSourceFormFrom(tm),
 });
 
 const parseOptionalNumber = (raw: string): number | null => {
@@ -264,6 +278,7 @@ const toRulePayload = (r: FuzzyRule): FuzzyRule => ({
 });
 
 const buildCreatePayload = (form: FormState): ThreatModelCreate => ({
+    ...modelSourceBody(form.source),
     scientific_name: form.scientific_name.trim(),
     common_name: form.common_name.trim(),
     label: form.label.trim() === '' ? null : form.label.trim(),
@@ -277,6 +292,7 @@ const buildCreatePayload = (form: FormState): ThreatModelCreate => ({
 
 /** The crop is sent too, so choosing another crop while editing moves the risk model to it. */
 const buildUpdatePayload = (form: FormState): ThreatModelUpdate & { crop_id: string } => ({
+    ...modelSourceBody(form.source),
     scientific_name: form.scientific_name.trim(),
     common_name: form.common_name.trim(),
     label: form.label.trim() === '' ? null : form.label.trim(),
@@ -515,6 +531,13 @@ const ThreatModelCRUDActions: React.FC<ThreatModelCRUDActionsProps> = ({
                         value={formData.note}
                         onChange={handleTextChange('note')}
                         inputProps={{ maxLength: 300 }}
+                    />
+                    <ModelSourceFields
+                        value={formData.source}
+                        onChange={(source) => setFormData((prev) => ({ ...prev, source }))}
+                        problems={problems.source}
+                        canEdit={canEdit}
+                        of="the risk model"
                     />
                 </Stack>
 

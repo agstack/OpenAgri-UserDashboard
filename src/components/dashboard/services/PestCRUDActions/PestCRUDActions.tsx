@@ -22,6 +22,14 @@ import useSnackbar from '@hooks/useSnackbar';
 import useDialog from '@hooks/useDialog';
 import GenericDialog from '@components/shared/GenericDialog/GenericDialog';
 import { failureMessage, numberProblem, problemsOf, requiredProblem } from '@utils/formValidation';
+import {
+    EMPTY_MODEL_SOURCE,
+    ModelSourceForm,
+    modelSourceBody,
+    modelSourceFormFrom,
+    modelSourceProblems,
+} from '@utils/modelSource';
+import ModelSourceFields from '@components/shared/ModelSource/ModelSourceFields';
 
 /** EPPO codes are 5 or 6 capital letters or digits, e.g. VENTIN for apple scab. */
 const EPPO_CODE = /^[A-Z0-9]{5,6}$/;
@@ -96,10 +104,13 @@ const PestCRUDActions: React.FC<PestCRUDActionsProps> = ({ pest, onAction, canEd
     const theme = useTheme();
 
     const [formData, setFormData] = useState<PestModel | undefined>();
+    // Who made the pest's model and where its values come from; required by the service for a new pest.
+    const [source, setSource] = useState<ModelSourceForm>({ ...EMPTY_MODEL_SOURCE });
     const [showErrors, setShowErrors] = useState(false);
 
     useEffect(() => {
         setFormData(pest || createEmptyPest());
+        setSource(pest ? modelSourceFormFrom(pest) : { ...EMPTY_MODEL_SOURCE });
         setShowErrors(false);
     }, [pest]);
 
@@ -151,6 +162,7 @@ const PestCRUDActions: React.FC<PestCRUDActionsProps> = ({ pest, onAction, canEd
         if (response) {
             // Start the next pest from an empty form.
             setFormData(createEmptyPest());
+            setSource({ ...EMPTY_MODEL_SOURCE });
             setShowErrors(false);
             onAction?.();
             showSnackbar('success', 'Pest added.');
@@ -218,7 +230,8 @@ const PestCRUDActions: React.FC<PestCRUDActionsProps> = ({ pest, onAction, canEd
     /** Shows what is wrong instead of a disabled button with no explanation. */
     const readyToSave = () => {
         if (!formData) return false;
-        if (!pestProblems(formData, true, pest?.eppo_code?.trim()).any) return true;
+        const sourceOk = Object.keys(modelSourceProblems(source, true)).length === 0;
+        if (sourceOk && !pestProblems(formData, true, pest?.eppo_code?.trim()).any) return true;
         setShowErrors(true);
         showSnackbar('error', 'Check the highlighted fields.');
         return false;
@@ -226,12 +239,12 @@ const PestCRUDActions: React.FC<PestCRUDActionsProps> = ({ pest, onAction, canEd
 
     const handlePost = () => {
         if (loading || !readyToSave() || !formData) return;
-        fetchData({ body: toPayload(formData) });
+        fetchData({ body: { ...toPayload(formData), ...modelSourceBody(source) } });
     };
 
     const handlePatch = () => {
         if (patchLoading || !readyToSave() || !formData) return;
-        patchFetchData({ body: toPayload(formData) });
+        patchFetchData({ body: { ...toPayload(formData), ...modelSourceBody(source) } });
     };
 
     const handleDelete = () => {
@@ -309,6 +322,14 @@ const PestCRUDActions: React.FC<PestCRUDActionsProps> = ({ pest, onAction, canEd
                         />
                     </Stack>
                 </Stack>
+
+                <ModelSourceFields
+                    value={source}
+                    onChange={setSource}
+                    problems={modelSourceProblems(source, showErrors)}
+                    canEdit={canEdit}
+                    of="the pest's degree-day model"
+                />
 
                 <Typography variant="h6">GDD points</Typography>
 

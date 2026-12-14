@@ -1,8 +1,11 @@
+import { ModelSource } from '@utils/modelSource';
+
 export interface GDDModel {
     models: Model[];
 }
 
-interface Model {
+/** A pest's degree days, with where its model comes from (Pest and Disease versions from December 2026). */
+interface Model extends ModelSource {
     name: string;
     eppo_code: string;
     base_gdd: number;

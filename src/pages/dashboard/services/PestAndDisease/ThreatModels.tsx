@@ -21,6 +21,14 @@ import { MAX_UPLOAD_MB, fileSizeProblem, fileTypeProblem } from '@utils/formVali
 import { SESSION_EXPIRED_MESSAGE, messageForStatus, messageFromErrorBody } from '@utils/httpError';
 import { refreshSession } from '@utils/tokenRefresh';
 import { getApiUrl } from '@utils/apiUrl';
+import {
+    EMPTY_MODEL_SOURCE,
+    ModelSourceForm,
+    VALIDATION_LABELS,
+    modelSourceBody,
+    modelSourceProblems,
+} from '@utils/modelSource';
+import ModelSourceFields from '@components/shared/ModelSource/ModelSourceFields';
 
 /** Upload limit, shared with GateKeeper (see MAX_UPLOAD_MB). */
 const MAX_EXCEL_MB = MAX_UPLOAD_MB;
@@ -62,6 +70,8 @@ interface ThreatModelRow {
     scientificName: string;
     crop: string;
     label: string;
+    madeBy: string;
+    validation: string;
 }
 
 const ThreatModelsPage = () => {
@@ -81,6 +91,9 @@ const ThreatModelsPage = () => {
     const [fileProblem, setFileProblem] = useState<string | null>(null);
     const [uploadLoading, setUploadLoading] = useState(false);
     const [importError, setImportError] = useState<ImportFailure | null>(null);
+    // Who made the models in the file and where their values come from: sent with the file, given to every model.
+    const [importSource, setImportSource] = useState<ModelSourceForm>({ ...EMPTY_MODEL_SOURCE });
+    const [importShowErrors, setImportShowErrors] = useState(false);
 
     const { session, setSession } = useSession();
 
@@ -126,8 +139,10 @@ const ThreatModelsPage = () => {
                     scientificName: tm.scientific_name,
                     crop: cropNameById.get(tm.crop_id) ?? '',
                     label: tm.label ?? '',
+                    madeBy: tm.author ? (tm.version ? `${tm.author} ${tm.version}` : tm.author) : '—',
+                    validation: VALIDATION_LABELS[tm.validation_status ?? 'unknown'],
                 }))
-                .filter((r) => matchesSearch(query, r.commonName, r.scientificName, r.crop, r.label)),
+                .filter((r) => matchesSearch(query, r.commonName, r.scientificName, r.crop, r.label, r.madeBy)),
         [threatModels, cropNameById, query],
     );
 
@@ -136,6 +151,8 @@ const ThreatModelsPage = () => {
         { id: 'scientificName', numeric: false, label: 'Scientific name' },
         { id: 'crop', numeric: false, label: 'Crop' },
         { id: 'label', numeric: false, label: 'Label' },
+        { id: 'madeBy', numeric: false, label: 'Made by' },
+        { id: 'validation', numeric: false, label: 'Validation' },
     ];
 
     const handleRowClick = (row: ThreatModelRow) => {
@@ -176,6 +193,9 @@ const ThreatModelsPage = () => {
         const send = (token?: string) => {
             const body = new FormData();
             body.append('file', file);
+            Object.entries(modelSourceBody(importSource)).forEach(([key, value]) => {
+                if (value) body.append(key, value);
+            });
             return fetch(`${apiUrl}proxy/pdm/api/v1/threat-model/import-excel/`, {
                 method: 'POST',
                 body,
@@ -204,6 +224,11 @@ const ThreatModelsPage = () => {
             showSnackbar('error', fileProblem ?? 'Choose an .xlsx file first.');
             return;
         }
+        if (Object.keys(modelSourceProblems(importSource, true)).length) {
+            setImportShowErrors(true);
+            showSnackbar('error', 'Say who made the models and where their values come from.');
+            return;
+        }
         setUploadLoading(true);
         setImportError(null);
         try {
@@ -213,6 +238,8 @@ const ThreatModelsPage = () => {
                 showSnackbar('success', 'Risk models imported.');
                 setAdding(false);
                 setSelectedFile(null);
+                setImportSource({ ...EMPTY_MODEL_SOURCE });
+                setImportShowErrors(false);
                 return;
             }
             const failure = importFailure(res.status, await res.json().catch(() => undefined));
@@ -268,6 +295,14 @@ const ThreatModelsPage = () => {
                             <Typography variant="body1" gutterBottom>
                                 The file needs to have <b>.xlsx</b> as its extension and be at most {MAX_EXCEL_MB} MB.
                             </Typography>
+                            <Box sx={{ my: 2 }}>
+                                <ModelSourceFields
+                                    value={importSource}
+                                    onChange={setImportSource}
+                                    problems={modelSourceProblems(importSource, importShowErrors)}
+                                    of="the models in the file"
+                                />
+                            </Box>
                             <Alert severity={fileProblem ? 'error' : selectedFile ? 'success' : 'info'} sx={{ my: 1 }}>
                                 {fileProblem ??
                                     (selectedFile
