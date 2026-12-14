@@ -20,16 +20,15 @@ import {
 import { FERTILISER_CATALOGUE } from '@pages/dashboard/services/FarmCalendar/Catalogue/catalogueSuggestions';
 import {
     EMPTY_FERTILIZER_FORM,
-    FERTILIZER_REQUIRED_KEYS,
+    fertilizerFieldRequired,
     FertilizerField,
     FertilizerFormValues,
     NPK_HINT,
     fertilizerBody,
     fertilizerFormFrom,
     fertilizerProblems,
+    useNpkOptional,
 } from './AddFertilizer/AddFertilizer.types';
-
-const isReq = (k: FertilizerField) => FERTILIZER_REQUIRED_KEYS.has(k);
 
 const EditFertilizerPage = () => {
     const { actions } = useOutletContext<ServiceContextType>();
@@ -99,11 +98,17 @@ const EditFertilizerPage = () => {
     // The N-P-K form and the price unit are checked only when changed, so older entries stay editable;
     // the catalogue is searched only for changed fields too.
     const saved = response ? fertilizerFormFrom(response) : undefined;
-    const { missing, invalid, ok } = fertilizerProblems(fertilizer ?? EMPTY_FERTILIZER_FORM, npkText, saved);
+    const npkOptional = useNpkOptional();
+    const { missing, invalid, ok } = fertilizerProblems(
+        fertilizer ?? EMPTY_FERTILIZER_FORM,
+        npkText,
+        saved,
+        npkOptional,
+    );
     // "Required." waits for the first save attempt; wrong values show as soon as they are typed.
     const problemFor = (k: FertilizerField) => invalid[k] ?? (showErrors ? missing[k] : undefined);
     const fieldProps = (k: FertilizerField) => ({
-        required: isReq(k),
+        required: fertilizerFieldRequired(k, npkOptional),
         error: Boolean(problemFor(k)),
         helperText: problemFor(k),
     });

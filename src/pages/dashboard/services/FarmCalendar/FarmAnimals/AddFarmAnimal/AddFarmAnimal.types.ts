@@ -1,6 +1,7 @@
 import { FarmAnimalModel } from '@models/FarmAnimalModel';
 import { maxLengthProblem, problemsOf, requiredProblem } from '@utils/formValidation';
 import dayjs, { Dayjs } from 'dayjs';
+import useApiFields from '@hooks/useApiFields';
 import { useParcelDetailsOptional } from '../../FarmLocations/parcelFields';
 
 export interface AddFarmAnimalProps {
@@ -42,7 +43,51 @@ export interface AnimalBody {
     hasAgriParcel: { '@id': string; '@type': 'Parcel' };
     /** Null takes the animal out of its saved group (Farm Calendar versions that allow it). */
     isMemberOfAnimalGroup?: { '@type': 'AnimalGroup'; hasName: string } | null;
+    /** When it came to and left the farm and from whom; null clears them. */
+    entryDate?: string | null;
+    leavingDate?: string | null;
+    previousOwner?: string | null;
 }
+
+/** When the animal came to and left the farm, and the farm or person it came from; all optional. */
+export interface AnimalStay {
+    entryDate: Dayjs | null;
+    leavingDate: Dayjs | null;
+    previousOwner: string;
+}
+
+export type AnimalStayField = keyof AnimalStay;
+
+export const EMPTY_ANIMAL_STAY: AnimalStay = { entryDate: null, leavingDate: null, previousOwner: '' };
+
+/** Whether the Farm Calendar in use keeps the entry and leaving dates and the previous owner (asked once per form). */
+export const useAnimalStayKept = (): boolean => 'entryDate' in (useApiFields('FarmAnimals') ?? {});
+
+/** Mirrors Farm Calendar: valid dates, the leaving date not before the entry date, the owner at most 255 characters. */
+export const animalStayProblems = (s: AnimalStay) =>
+    problemsOf<AnimalStayField>({
+        entryDate: s.entryDate && !s.entryDate.isValid() ? 'Enter a valid date.' : undefined,
+        leavingDate:
+            s.leavingDate && !s.leavingDate.isValid()
+                ? 'Enter a valid date.'
+                : s.leavingDate && s.entryDate?.isValid() && s.leavingDate.isBefore(s.entryDate, 'day')
+                  ? "Can't be before the entry date."
+                  : undefined,
+        previousOwner: maxLengthProblem(s.previousOwner, 255),
+    });
+
+/** The stay as Farm Calendar takes it: dates as YYYY-MM-DD, empty values as null (which clears them). */
+export const animalStayBody = (s: AnimalStay): Pick<AnimalBody, 'entryDate' | 'leavingDate' | 'previousOwner'> => ({
+    entryDate: s.entryDate ? s.entryDate.format('YYYY-MM-DD') : null,
+    leavingDate: s.leavingDate ? s.leavingDate.format('YYYY-MM-DD') : null,
+    previousOwner: s.previousOwner.trim() || null,
+});
+
+export const animalStayFrom = (m: FarmAnimalModel): AnimalStay => ({
+    entryDate: m.entryDate ? dayjs(m.entryDate) : null,
+    leavingDate: m.leavingDate ? dayjs(m.leavingDate) : null,
+    previousOwner: m.previousOwner ?? '',
+});
 
 /**
  * Whether the Farm Calendar in use lets a saved national ID and group be cleared. Its OPTIONS answer

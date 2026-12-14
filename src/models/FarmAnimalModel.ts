@@ -18,6 +18,10 @@ export interface FarmAnimalModel {
         '@type': 'AnimalGroup';
         hasName: string;
     };
+    /** When the animal came to and left the farm (YYYY-MM-DD) and from whom; Farm Calendar versions from December 2026. */
+    entryDate?: string | null;
+    leavingDate?: string | null;
+    previousOwner?: string | null;
     status: number;
     invalidatedAtTime: string | null;
     dateCreated: string;

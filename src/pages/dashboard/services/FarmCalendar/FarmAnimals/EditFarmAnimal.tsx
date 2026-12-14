@@ -15,13 +15,20 @@ import { ServiceContextType } from '@layouts/services/FarmCalendarLayout';
 import { failureMessage } from '@utils/formValidation';
 import {
     AnimalField,
+    AnimalStay,
+    AnimalStayField,
     AnimalTextValues,
+    EMPTY_ANIMAL_STAY,
     EMPTY_ANIMAL_TEXT,
+    animalStayBody,
+    animalStayFrom,
+    animalStayProblems,
     animalTextFrom,
     farmAnimalBody,
     farmAnimalProblems,
     useAnimalIdsClearable,
 } from './AddFarmAnimal/AddFarmAnimal.types';
+import AnimalStayFields from './AnimalStayFields';
 import SuggestField from '@components/shared/SuggestField/SuggestField';
 import { breedSuggestions, groupSuggestions, speciesSuggestions, useYourAnimals } from './animalSuggestions';
 import { catalogueSpecies } from '@data/animalCatalogue';
@@ -45,6 +52,7 @@ const EditFarmAnimalPage = () => {
     const [formData, setFormData] = useState<AnimalTextValues | undefined>();
     const [isCastrated, setIsCastrated] = useState(false);
     const [birthdate, setBirthdate] = useState<Dayjs | null>(null);
+    const [stay, setStay] = useState<AnimalStay>({ ...EMPTY_ANIMAL_STAY });
     const [selectedParcel, setSelectedParcel] = useState<string>('');
     const [sexStr, setSexStr] = useState<string>('0');
     const [statusStr, setStatusStr] = useState<string>('1');
@@ -89,6 +97,7 @@ const EditFarmAnimalPage = () => {
             setFormData(animalTextFrom(response));
             setIsCastrated(!!response.isCastrated);
             setBirthdate(response.birthdate ? dayjs(response.birthdate) : null);
+            setStay(animalStayFrom(response));
             setSexStr(String(response.sex ?? 0));
             setStatusStr(String(response.status ?? 1));
             const parcelId = response.hasAgriParcel?.['@id']?.split(':').pop() ?? '';
@@ -120,6 +129,9 @@ const EditFarmAnimalPage = () => {
     // Older Farm Calendar versions can't clear a stored national ID or group, only change it.
     const clearable = useAnimalIdsClearable();
     const saved = response ? animalTextFrom(response) : undefined;
+    // Farm Calendar versions that keep the entry and leaving dates and previous owner send them, even when empty.
+    const stayKept = Boolean(response && 'entryDate' in response);
+    const stayProblems = stayKept ? animalStayProblems(stay) : {};
     const { missing, invalid, ok } = farmAnimalProblems(
         formData ?? EMPTY_ANIMAL_TEXT,
         birthdate,
@@ -134,16 +146,19 @@ const EditFarmAnimalPage = () => {
     const handleSave = () => {
         if (!formData) return;
         setShowErrors(true);
-        if (!ok || !birthdate) {
+        if (!ok || !birthdate || Object.keys(stayProblems).length) {
             showSnackbar('error', 'Check the highlighted fields.');
             return;
         }
         patchFetchData({
-            body: farmAnimalBody(
-                formData,
-                { birthdate, parcel: selectedParcel, sex: sexStr, status: statusStr, isCastrated },
-                clearable,
-            ),
+            body: {
+                ...farmAnimalBody(
+                    formData,
+                    { birthdate, parcel: selectedParcel, sex: sexStr, status: statusStr, isCastrated },
+                    clearable,
+                ),
+                ...(stayKept ? animalStayBody(stay) : {}),
+            },
         });
     };
 
@@ -224,6 +239,14 @@ const EditFarmAnimalPage = () => {
                                         }}
                                     />
                                 </Stack>
+                                {stayKept && (
+                                    <AnimalStayFields
+                                        canEdit={canEdit}
+                                        value={stay}
+                                        onChange={setStay}
+                                        problemFor={(k: AnimalStayField) => stayProblems[k]}
+                                    />
+                                )}
                                 <GenericSelect<FarmParcelModel>
                                     canEdit={canEdit}
                                     endpoint="proxy/farmcalendar/api/v1/FarmParcels/?format=json"

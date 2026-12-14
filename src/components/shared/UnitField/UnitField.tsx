@@ -34,6 +34,8 @@ interface UnitFieldProps {
     options?: string[];
     /** Use "none" when the field sits in a row next to another field. */
     margin?: 'none' | 'dense' | 'normal';
+    /** Take the free space of a flex row, as a full-width text field would. */
+    grow?: boolean;
 }
 
 /** A unit box that suggests common units instead of making people type them. */
@@ -48,6 +50,7 @@ const UnitField = ({
     readOnly,
     options = COMMON_UNITS,
     margin = 'normal',
+    grow = false,
 }: UnitFieldProps) => {
     const emit = (unit: string) => onChange({ target: { name, value: unit } } as React.ChangeEvent<HTMLInputElement>);
     return (
@@ -59,7 +62,7 @@ const UnitField = ({
             readOnly={readOnly}
             onInputChange={(_, unit) => emit(unit)}
             onChange={(_, unit) => emit(unit ?? '')}
-            sx={{ minWidth: 140 }}
+            sx={{ minWidth: 140, ...(grow ? { flex: 1 } : {}) }}
             renderInput={(params) => (
                 <TextField
                     {...params}

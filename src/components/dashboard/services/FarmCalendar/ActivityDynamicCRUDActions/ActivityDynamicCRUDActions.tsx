@@ -43,6 +43,7 @@ import { useSession } from '@contexts/SessionContext';
 import { useNotify } from '@contexts/NotificationContext';
 import SearchableSelect from '@components/shared/SearchableSelect/SearchableSelect';
 import UnitField from '@components/shared/UnitField/UnitField';
+import { durationText } from '@utils/duration';
 import { capitalise } from '@utils/text';
 import { maxLengthProblem, normaliseNumber, numberProblem, type NumberRules } from '@utils/formValidation';
 
@@ -184,16 +185,22 @@ const isPercent = (unit: unknown) => String(unit ?? '').trim() === '%';
 const withUnit = (rules: NumberRules, unit: unknown): NumberRules =>
     isPercent(unit) ? { ...rules, ...PERCENT_RULES } : rules;
 
-/** The measurements of a lactating animal, each a value (an amount) with its unit. */
-const MEASUREMENTS: { key: string; label: string }[] = [
-    { key: 'hasTotalMilkYield', label: 'Total milk yield' },
-    { key: 'hasMilkYield', label: 'Milk yield' },
-    { key: 'hasRCS', label: 'RCS' },
-    { key: 'hasUrea', label: 'Urea' },
-    { key: 'hasFat', label: 'Fat' },
-    { key: 'hasProtein', label: 'Protein' },
-    { key: 'hasDryMatter', label: 'Dry matter' },
+/**
+ * The measurements of a lactating animal, each a value (an amount) with its unit. The units offered are the
+ * usual ones for each (the first is what milk recording and the animal report use); any other can be typed.
+ */
+const MEASUREMENTS: { key: string; label: string; units: string[] }[] = [
+    { key: 'hasTotalMilkYield', label: 'Total milk yield', units: ['kg', 'l'] },
+    { key: 'hasMilkYield', label: 'Milk yield', units: ['kg/day', 'l/day', 'kg', 'l'] },
+    { key: 'hasRCS', label: 'RCS', units: ['×1000 cells/mL', 'cells/mL'] },
+    { key: 'hasUrea', label: 'Urea', units: ['mg/dL', 'mg/L', 'mmol/L'] },
+    { key: 'hasFat', label: 'Fat', units: ['%', 'g/kg', 'g/l'] },
+    { key: 'hasProtein', label: 'Protein', units: ['%', 'g/kg', 'g/l'] },
+    { key: 'hasDryMatter', label: 'Dry matter', units: ['%', 'g/kg'] },
 ];
+
+/** Units offered for a compost material's quantity. */
+const COMPOST_MATERIAL_UNITS = ['kg', 't', 'm³', 'l', 'pcs'];
 
 /** Numbers as Farm Calendar stores them; days in milk and the lactation number are whole numbers of up to 8 digits. */
 const NUMBER_RULES: Record<string, NumberRules> = {
@@ -623,6 +630,11 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({
 
     /** The earliest end the picker offers: the start's minute. */
     const earliestEnd = (startName: string) => (canEdit ? dateIn(formData, startName)?.startOf('minute') : undefined);
+    /** How long the activity lasted, from the given start to End, e.g. "Lasted 2 h 30 min". */
+    const lastedText = (startName: string) => {
+        const took = durationText(dateIn(formData, startName), dateIn(formData, END_OF[startName]));
+        return took ? `Lasted ${took}` : undefined;
+    };
     /** What End can't be before: Observed at on observations, otherwise Start. */
     const endStartName = 'phenomenonTime' in formData ? 'phenomenonTime' : 'hasStartDatetime';
 
@@ -714,12 +726,13 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({
                             textField: {
                                 // Undefined lets the picker mark a half-typed date itself.
                                 error: (canEdit && endsBeforeStart(endStartName)) || undefined,
+                                // Otherwise how long it lasted, e.g. the hours an irrigation ran.
                                 helperText:
                                     canEdit && endsBeforeStart(endStartName)
                                         ? endStartName === 'phenomenonTime'
                                             ? "Can't be before Observed at"
                                             : "Can't be before the start"
-                                        : undefined,
+                                        : lastedText(endStartName),
                             },
                         }}
                     />
@@ -1006,12 +1019,11 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({
                             error={fieldError(`${m.key}.hasValue`)}
                             helperText={fieldMessage(`${m.key}.hasValue`)}
                         />
-                        <TextField
-                            slotProps={{ input: { readOnly: !canEdit } }}
-                            fullWidth
-                            margin="normal"
+                        <UnitField
+                            readOnly={!canEdit}
                             label={`${m.label} unit`}
                             name={`${m.key}.unit`}
+                            options={m.units}
                             required={isReq(`${m.key}.unit`)}
                             value={asText(valueAt(formData, `${m.key}.unit`))}
                             onChange={handleChange}
@@ -1252,7 +1264,9 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({
                         selectedValue={selectedFertilizer}
                         setSelectedValue={setSelectedFertilizer}
                         getOptionLabel={(item) =>
-                            `${item.hasCommercialName} - ${item.hasActiveSubstance} - ${item.hasNutrientConcentration}`
+                            [item.hasCommercialName, item.hasActiveSubstance, item.hasNutrientConcentration]
+                                .filter(Boolean)
+                                .join(' - ')
                         }
                         getOptionValue={(item) => item['@id'].split(':')[3]}
                         required={isReq('usesFertilizer')}
@@ -1313,11 +1327,12 @@ const ActivityDynamicCRUDActions = <T extends BaseActivityModel>({
                                                     />
                                                 </Box>
                                                 <Box display={'flex'} gap={2} flex={1} minWidth={200}>
-                                                    <TextField
-                                                        fullWidth
-                                                        label="Unit"
-                                                        slotProps={{ input: { readOnly: !canEdit } }}
+                                                    <UnitField
+                                                        grow
+                                                        margin="none"
+                                                        readOnly={!canEdit}
                                                         name="quantityValue.unit"
+                                                        options={COMPOST_MATERIAL_UNITS}
                                                         value={compMat.quantityValue.unit ?? ''}
                                                         onChange={handleCompostMaterialChange(compMat['@id'])}
                                                         error={

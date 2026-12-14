@@ -12,11 +12,18 @@ import { failureMessage } from '@utils/formValidation';
 import {
     AddFarmAnimalProps,
     AnimalField,
+    AnimalStay,
+    AnimalStayField,
     AnimalTextValues,
+    animalStayBody,
+    animalStayProblems,
+    EMPTY_ANIMAL_STAY,
     EMPTY_ANIMAL_TEXT,
     farmAnimalBody,
     farmAnimalProblems,
+    useAnimalStayKept,
 } from './AddFarmAnimal.types';
+import AnimalStayFields from '../AnimalStayFields';
 import { useSession } from '@contexts/SessionContext';
 import SuggestField from '@components/shared/SuggestField/SuggestField';
 import { breedSuggestions, groupSuggestions, speciesSuggestions, useYourAnimals } from '../animalSuggestions';
@@ -37,6 +44,8 @@ const AddFarmAnimal: React.FC<AddFarmAnimalProps> = ({ onAction }) => {
     const [formData, setFormData] = useState<AnimalTextValues>({ ...EMPTY_ANIMAL_TEXT });
     const [isCastrated, setIsCastrated] = useState(false);
     const [birthdate, setBirthdate] = useState<Dayjs | null>(dayjs());
+    const [stay, setStay] = useState<AnimalStay>({ ...EMPTY_ANIMAL_STAY });
+    const stayKept = useAnimalStayKept();
     const [selectedParcel, setSelectedParcel] = useState<string>(preselectedParcelId);
     const [sexStr, setSexStr] = useState<string>('0');
     const [statusStr, setStatusStr] = useState<string>('1');
@@ -55,6 +64,7 @@ const AddFarmAnimal: React.FC<AddFarmAnimalProps> = ({ onAction }) => {
             setFormData({ ...EMPTY_ANIMAL_TEXT });
             setIsCastrated(false);
             setBirthdate(dayjs());
+            setStay({ ...EMPTY_ANIMAL_STAY });
             setSelectedParcel(preselectedParcelId);
             setSexStr('0');
             setStatusStr('1');
@@ -77,24 +87,28 @@ const AddFarmAnimal: React.FC<AddFarmAnimalProps> = ({ onAction }) => {
     };
 
     const { missing, invalid, ok } = farmAnimalProblems(formData, birthdate, selectedParcel);
+    const stayProblems = stayKept ? animalStayProblems(stay) : {};
     // "Required." waits for the first save attempt; wrong values show as soon as they are typed.
     const problemFor = (k: AnimalField) => invalid[k] ?? (showErrors ? missing[k] : undefined);
     const fieldProps = (k: AnimalField) => ({ error: Boolean(problemFor(k)), helperText: problemFor(k) });
 
     const handlePost = () => {
         setShowErrors(true);
-        if (!ok || !birthdate) {
+        if (!ok || !birthdate || Object.keys(stayProblems).length) {
             showSnackbar('error', 'Check the highlighted fields.');
             return;
         }
         fetchData({
-            body: farmAnimalBody(formData, {
-                birthdate,
-                parcel: selectedParcel,
-                sex: sexStr,
-                status: statusStr,
-                isCastrated,
-            }),
+            body: {
+                ...farmAnimalBody(formData, {
+                    birthdate,
+                    parcel: selectedParcel,
+                    sex: sexStr,
+                    status: statusStr,
+                    isCastrated,
+                }),
+                ...(stayKept ? animalStayBody(stay) : {}),
+            },
         });
     };
 
@@ -161,6 +175,13 @@ const AddFarmAnimal: React.FC<AddFarmAnimalProps> = ({ onAction }) => {
                         }}
                     />
                 </Stack>
+                {stayKept && (
+                    <AnimalStayFields
+                        value={stay}
+                        onChange={setStay}
+                        problemFor={(k: AnimalStayField) => stayProblems[k]}
+                    />
+                )}
                 <GenericSelect<FarmParcelModel>
                     endpoint="proxy/farmcalendar/api/v1/FarmParcels/?format=json"
                     label="Parcel"
