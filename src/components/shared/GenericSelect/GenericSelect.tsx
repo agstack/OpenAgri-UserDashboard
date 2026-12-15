@@ -2,6 +2,7 @@ import { Box, FormControl, FormHelperText, InputLabel, MenuItem, Select, SelectC
 import { useEffect, useMemo } from 'react';
 import { GenericSelectProps } from './GenericSelect.types';
 import useFetch from '@hooks/useFetch';
+import { sortByLabel } from '@utils/text';
 
 const GenericSelect = <T, R = T[]>({
     endpoint,
@@ -18,6 +19,7 @@ const GenericSelect = <T, R = T[]>({
     error = false,
     required = false,
     helperText,
+    keepOrder = false,
 }: GenericSelectProps<T, R>) => {
     const { fetchData, response, loading } = useFetch<R>(endpoint, { method: method });
 
@@ -34,8 +36,10 @@ const GenericSelect = <T, R = T[]>({
 
     const items = useMemo(() => {
         const dataToUse = data ? data : response;
-        return dataToUse && transformResponse ? transformResponse(dataToUse) : ((dataToUse || []) as T[]);
-    }, [data, response, transformResponse]);
+        const list = dataToUse && transformResponse ? transformResponse(dataToUse) : ((dataToUse || []) as T[]);
+        // Alphabetical, so a name can be found by eye; keepOrder is for lists whose order means something.
+        return keepOrder || !Array.isArray(list) ? list : sortByLabel(list, getOptionLabel);
+    }, [data, response, transformResponse, keepOrder, getOptionLabel]);
 
     const valueToRender = useMemo(() => {
         if (loading) {

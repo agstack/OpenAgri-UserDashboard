@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { capitalise } from '@utils/text';
+import { capitalise, compareLabels, sortByLabel } from '@utils/text';
 import { ANIMAL_GROUPS, SPECIES_CATALOGUE, catalogueSpecies, normaliseAnimalName } from './animalCatalogue';
 import { BBCH_STAGES, CROP_CATALOGUE, CROP_GROUPS, catalogueCrop, normaliseCropName } from './cropCatalogue';
 
@@ -53,5 +53,25 @@ describe('capitalise', () => {
         expect(capitalise('  potato ')).toBe('Potato');
         expect(capitalise('élan')).toBe('Élan');
         expect(capitalise(null)).toBe('');
+    });
+});
+
+describe('sorting the options of a list', () => {
+    it('ignores capitals and accents, so names stay where the reader looks for them', () => {
+        expect(['Olive fruit fly', 'codling moth', 'Élan'].sort(compareLabels)).toEqual([
+            'codling moth',
+            'Élan',
+            'Olive fruit fly',
+        ]);
+    });
+
+    it('counts numbers in a name as numbers', () => {
+        expect(['FL-10 Meersen', 'FL-2 Hoogveld'].sort(compareLabels)).toEqual(['FL-2 Hoogveld', 'FL-10 Meersen']);
+    });
+
+    it('sorts by the label the reader sees and leaves the given list alone', () => {
+        const pests = [{ name: 'Tomato leaf miner' }, { name: 'Codling moth' }];
+        expect(sortByLabel(pests, (p) => p.name).map((p) => p.name)).toEqual(['Codling moth', 'Tomato leaf miner']);
+        expect(pests[0].name).toBe('Tomato leaf miner');
     });
 });

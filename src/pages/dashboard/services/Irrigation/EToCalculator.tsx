@@ -155,6 +155,7 @@ const EToCalculatorPage = () => {
                         <GenericSelect<{ value: string; label: string }, { value: string; label: string }[]>
                             endpoint=""
                             data={STAGES}
+                            keepOrder
                             label="Growth stage (optional)"
                             selectedValue={selectedCropStage}
                             setSelectedValue={setSelectedCropStage}

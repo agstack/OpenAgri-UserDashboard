@@ -10,6 +10,11 @@ interface GenericSelectPropsBase<T, R = T[]> {
     error?: boolean;
     required?: boolean;
     helperText?: string;
+    /**
+     * Keeps the options in the order they arrive instead of sorting them by name. For lists whose order
+     * means something, such as growth stages from initial to late season.
+     */
+    keepOrder?: boolean;
 }
 
 // Props for a SINGLE select (multiple is false or undefined)

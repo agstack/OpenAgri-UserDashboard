@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Autocomplete, CircularProgress, TextField } from '@mui/material';
 import useFetch from '@hooks/useFetch';
+import { sortByLabel } from '@utils/text';
 
 interface SearchableSelectProps<T> {
     /** List endpoint, e.g. "proxy/farmcalendar/api/v1/Fertilizers/?format=json". */
@@ -76,9 +77,10 @@ const SearchableSelect = <T,>({
 
     const serverResults = isPage<T>(response) ? response.results : undefined;
     const options = useMemo(() => {
+        // The server decides the order of its own matches; a list we hold ourselves is alphabetical.
         if (mode === 'server') return serverResults ?? [];
-        return fullList.current ?? [];
-    }, [mode, serverResults, response]);
+        return sortByLabel(fullList.current ?? [], getOptionLabel);
+    }, [mode, serverResults, response, getOptionLabel]);
 
     const search = (text: string) => {
         if (mode === 'local') return; // the whole list is here already
