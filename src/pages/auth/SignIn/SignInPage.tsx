@@ -1,4 +1,5 @@
 import { Box, Button, IconButton, InputAdornment, Link, TextField, Typography } from '@mui/material';
+import { DEMO_ACCOUNT, demoSignInRequested } from '@utils/demoAccount';
 import { safeRedirectPath } from '@utils/safeRedirect';
 import { SIGN_UP_ENABLED } from '@utils/signUp';
 import { EVALUATION_SERVICE } from '@utils/serviceNotice';
@@ -17,15 +18,7 @@ import useSnackbar from '@hooks/useSnackbar';
 import { useSession } from '@contexts/SessionContext';
 import { requiredProblem } from '@utils/formValidation';
 
-import { Accordion, AccordionDetails, AccordionSummary } from '@mui/material';
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
-
 const USER_MANUAL_URL = '/user-manual.pdf';
-/** A public demo account, set per environment in the runtime settings. The "Demo access" box (with the
- * user manual and feedback links) is shown only where both are set. */
-const DEMO_USERNAME = String(window.env?.VITE_DEMO_USERNAME || import.meta.env.VITE_DEMO_USERNAME || '').trim();
-const DEMO_PASSWORD = String(window.env?.VITE_DEMO_PASSWORD || import.meta.env.VITE_DEMO_PASSWORD || '');
-const HAS_DEMO = DEMO_USERNAME !== '' && DEMO_PASSWORD !== '';
 const FEEDBACK_URL =
     'https://docs.google.com/forms/d/e/1FAIpQLScltlVkbbhOJ9n8ardZT_TT7LaMH77pGNIBTD_fU5LcjlrD1g/viewform';
 
@@ -35,6 +28,7 @@ const SignInPage = () => {
     const [credentials, setCredentials] = useState({ username: '', password: '' });
     const [showPassword, setShowPassword] = useState(false);
     const [showErrors, setShowErrors] = useState(false);
+    const [demoLinkUsed, setDemoLinkUsed] = useState(false);
 
     // Only checks that both are filled in; whether they are right is up to the server.
     // A password made only of spaces is still a password, so it isn't trimmed.
@@ -75,6 +69,29 @@ const SignInPage = () => {
         }
         await fetchData();
     };
+
+    /**
+     * Enters as the demo account this environment configured, so a reviewer doesn't have to type
+     * anything (and cannot mistype it). The fields are filled in as well, so it is clear what was
+     * sent and the Sign In button can be used again if it fails.
+     */
+    const signInAsDemo = async () => {
+        if (loading || !DEMO_ACCOUNT) return;
+        setShowErrors(false);
+        setCredentials({ username: DEMO_ACCOUNT.username, password: DEMO_ACCOUNT.password });
+        await fetchData({ body: { username: DEMO_ACCOUNT.username, password: DEMO_ACCOUNT.password } });
+    };
+
+    // A one-click link for an invitation or an announcement: /sign-in?demo=1 signs in by itself.
+    // Once per visit, so a sign-in that fails is not retried in a loop.
+    const demoLink = Boolean(DEMO_ACCOUNT) && demoSignInRequested(searchParams);
+    useEffect(() => {
+        if (demoLink && !demoLinkUsed) {
+            setDemoLinkUsed(true);
+            void signInAsDemo();
+        }
+        // Only the link and whether it was followed: not every new identity of signInAsDemo.
+    }, [demoLink, demoLinkUsed]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const { showSnackbar } = useSnackbar();
 
@@ -179,34 +196,42 @@ const SignInPage = () => {
                             </Link>
                         </Box>
                     )}
-                    {HAS_DEMO && (
-                        <Box sx={{ marginBottom: 2 }}>
-                            <Accordion>
-                                <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-                                    <Typography component="span">Demo access</Typography>
-                                </AccordionSummary>
-                                <AccordionDetails>
-                                    <Typography>
-                                        Username: <strong>{DEMO_USERNAME}</strong>
-                                        <br />
-                                        Password: <strong>{DEMO_PASSWORD}</strong>
-                                    </Typography>
-                                    <Typography sx={{ mt: 2 }}>
-                                        A user manual is available{' '}
-                                        <Link href={USER_MANUAL_URL} target="_blank" rel="noopener">
-                                            here
-                                        </Link>
-                                        .
-                                    </Typography>
-                                    <Typography sx={{ mt: 2 }}>
-                                        Please provide your feedback{' '}
-                                        <Link href={FEEDBACK_URL} target="_blank" rel="noopener">
-                                            here
-                                        </Link>
-                                        .
-                                    </Typography>
-                                </AccordionDetails>
-                            </Accordion>
+                    {DEMO_ACCOUNT && (
+                        <Box sx={{ width: '100%', mb: 2, p: 2, border: 1, borderColor: 'divider', borderRadius: 1 }}>
+                            <Typography variant="subtitle1">Demo access</Typography>
+                            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+                                A shared account for looking around: you can see everything, but not add, change or
+                                delete anything.
+                            </Typography>
+                            <Button
+                                fullWidth
+                                variant="outlined"
+                                startIcon={<LoginIcon />}
+                                loading={loading}
+                                loadingPosition="start"
+                                onClick={signInAsDemo}
+                                sx={{ mt: 2 }}
+                            >
+                                Enter as a reviewer
+                            </Button>
+                            <Typography variant="body2" sx={{ mt: 2 }}>
+                                Or sign in above as <strong>{DEMO_ACCOUNT.username}</strong> with the password{' '}
+                                <strong>{DEMO_ACCOUNT.password}</strong>.
+                            </Typography>
+                            <Typography variant="body2" sx={{ mt: 2 }}>
+                                A user manual is available{' '}
+                                <Link href={USER_MANUAL_URL} target="_blank" rel="noopener">
+                                    here
+                                </Link>
+                                .
+                            </Typography>
+                            <Typography variant="body2" sx={{ mt: 2 }}>
+                                Please provide your feedback{' '}
+                                <Link href={FEEDBACK_URL} target="_blank" rel="noopener">
+                                    here
+                                </Link>
+                                .
+                            </Typography>
                         </Box>
                     )}
                 </Box>
