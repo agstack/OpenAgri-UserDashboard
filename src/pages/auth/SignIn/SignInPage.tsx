@@ -18,10 +18,6 @@ import useSnackbar from '@hooks/useSnackbar';
 import { useSession } from '@contexts/SessionContext';
 import { requiredProblem } from '@utils/formValidation';
 
-const USER_MANUAL_URL = '/user-manual.pdf';
-const FEEDBACK_URL =
-    'https://docs.google.com/forms/d/e/1FAIpQLScltlVkbbhOJ9n8ardZT_TT7LaMH77pGNIBTD_fU5LcjlrD1g/viewform';
-
 const SignInPage = () => {
     const [searchParams] = useSearchParams();
 
@@ -214,24 +210,6 @@ const SignInPage = () => {
                             >
                                 Enter as a reviewer
                             </Button>
-                            <Typography variant="body2" sx={{ mt: 2 }}>
-                                Or sign in above as <strong>{DEMO_ACCOUNT.username}</strong> with the password{' '}
-                                <strong>{DEMO_ACCOUNT.password}</strong>.
-                            </Typography>
-                            <Typography variant="body2" sx={{ mt: 2 }}>
-                                A user manual is available{' '}
-                                <Link href={USER_MANUAL_URL} target="_blank" rel="noopener">
-                                    here
-                                </Link>
-                                .
-                            </Typography>
-                            <Typography variant="body2" sx={{ mt: 2 }}>
-                                Please provide your feedback{' '}
-                                <Link href={FEEDBACK_URL} target="_blank" rel="noopener">
-                                    here
-                                </Link>
-                                .
-                            </Typography>
                         </Box>
                     )}
                 </Box>
