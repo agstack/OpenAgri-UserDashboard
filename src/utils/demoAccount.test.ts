@@ -1,23 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { demoAccountIn, demoSignInRequested } from './demoAccount';
+import { demoSignInEnabled, demoSignInRequested } from './demoAccount';
 
-describe("an environment's demo account", () => {
-    it('needs both a name and a password', () => {
-        expect(demoAccountIn({ VITE_DEMO_USERNAME: 'demo', VITE_DEMO_PASSWORD: 'Look-around-1' })).toEqual({
-            username: 'demo',
-            password: 'Look-around-1',
-        });
-        expect(demoAccountIn({})).toBeNull();
-        expect(demoAccountIn({ VITE_DEMO_USERNAME: 'demo' })).toBeNull();
-        expect(demoAccountIn({ VITE_DEMO_PASSWORD: 'Look-around-1' })).toBeNull();
-        expect(demoAccountIn({ VITE_DEMO_USERNAME: '   ', VITE_DEMO_PASSWORD: 'Look-around-1' })).toBeNull();
+describe('whether an environment offers the demo sign-in', () => {
+    it('is on only for true', () => {
+        expect(demoSignInEnabled({ VITE_DEMO_SIGN_IN: 'true' })).toBe(true);
+        expect(demoSignInEnabled({ VITE_DEMO_SIGN_IN: ' TRUE ' })).toBe(true);
     });
 
-    it('trims the name but never the password', () => {
-        expect(demoAccountIn({ VITE_DEMO_USERNAME: ' demo \n', VITE_DEMO_PASSWORD: ' Look-around-1 ' })).toEqual({
-            username: 'demo',
-            password: ' Look-around-1 ',
-        });
+    it('is off for anything else', () => {
+        for (const value of [undefined, '', '  ', 'false', '1', 'yes', 'demo']) {
+            expect(demoSignInEnabled({ VITE_DEMO_SIGN_IN: value })).toBe(false);
+        }
+        expect(demoSignInEnabled({})).toBe(false);
     });
 });
 

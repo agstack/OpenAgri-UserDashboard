@@ -4,9 +4,8 @@ interface ImportMetaEnv {
     readonly VITE_API_URL: string;
     /** Optional Mapbox public token (pk.…) for the satellite map background. */
     readonly VITE_MAPBOX_TOKEN?: string;
-    /** Optional demo account shown on the sign-in page (both must be set). */
-    readonly VITE_DEMO_USERNAME?: string;
-    readonly VITE_DEMO_PASSWORD?: string;
+    /** "true" offers a passwordless demo sign-in on the sign-in page (GateKeeper hands out the session). */
+    readonly VITE_DEMO_SIGN_IN?: string;
     /** "true" hides sign-up (the sign-in page's register link and the /sign-up page). */
     readonly VITE_DISABLE_SIGN_UP?: string;
     /** "true" marks an evaluation service: a notice on the sign-in page and in Help. */
@@ -27,8 +26,7 @@ interface Window {
     env: {
         VITE_API_URL: string;
         VITE_MAPBOX_TOKEN?: string;
-        VITE_DEMO_USERNAME?: string;
-        VITE_DEMO_PASSWORD?: string;
+        VITE_DEMO_SIGN_IN?: string;
         VITE_DISABLE_SIGN_UP?: string;
         VITE_EVALUATION_NOTICE?: string;
         VITE_GA_MEASUREMENT_ID?: string;

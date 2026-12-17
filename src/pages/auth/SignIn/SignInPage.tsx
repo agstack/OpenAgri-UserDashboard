@@ -1,5 +1,5 @@
 import { Box, Button, IconButton, InputAdornment, Link, TextField, Typography } from '@mui/material';
-import { DEMO_ACCOUNT, demoSignInRequested } from '@utils/demoAccount';
+import { DEMO_SIGN_IN, demoSignInRequested } from '@utils/demoAccount';
 import { safeRedirectPath } from '@utils/safeRedirect';
 import { SIGN_UP_ENABLED } from '@utils/signUp';
 import { EVALUATION_SERVICE } from '@utils/serviceNotice';
@@ -67,20 +67,25 @@ const SignInPage = () => {
     };
 
     /**
-     * Enters as the demo account this environment configured, so a reviewer doesn't have to type
-     * anything (and cannot mistype it). The fields are filled in as well, so it is clear what was
-     * sent and the Sign In button can be used again if it fails.
+     * The demo sign-in: GateKeeper hands out a session on the demo account it was told about, so this
+     * page needs no username and no password, and there is nothing in it for anyone to read out.
      */
+    const {
+        fetchData: fetchDemo,
+        loading: demoLoading,
+        response: demoResponse,
+        error: demoError,
+    } = useFetch<{ access: string; refresh: string }>('demo-login/', { method: 'POST', noAuth: true });
+
     const signInAsDemo = async () => {
-        if (loading || !DEMO_ACCOUNT) return;
+        if (loading || demoLoading || !DEMO_SIGN_IN) return;
         setShowErrors(false);
-        setCredentials({ username: DEMO_ACCOUNT.username, password: DEMO_ACCOUNT.password });
-        await fetchData({ body: { username: DEMO_ACCOUNT.username, password: DEMO_ACCOUNT.password } });
+        await fetchDemo();
     };
 
     // A one-click link for an invitation or an announcement: /sign-in?demo=1 signs in by itself.
     // Once per visit, so a sign-in that fails is not retried in a loop.
-    const demoLink = Boolean(DEMO_ACCOUNT) && demoSignInRequested(searchParams);
+    const demoLink = DEMO_SIGN_IN && demoSignInRequested(searchParams);
     useEffect(() => {
         if (demoLink && !demoLinkUsed) {
             setDemoLinkUsed(true);
@@ -94,18 +99,21 @@ const SignInPage = () => {
     const { setSession } = useSession();
     const navigate = useNavigate();
 
+    // Either request can bring the tokens: signing in with a password, or the demo button.
     useEffect(() => {
-        if (response) {
-            setSession({ user: { token: response.access, refresh_token: response.refresh } });
+        const tokens = response ?? demoResponse;
+        if (tokens) {
+            setSession({ user: { token: tokens.access, refresh_token: tokens.refresh } });
             navigate(safeRedirectPath(searchParams.get('callbackURL')));
         }
-    }, [response]);
+    }, [response, demoResponse]);
 
     useEffect(() => {
-        if (error) {
-            showSnackbar('error', error?.message.toString() ?? '');
+        const failure = error ?? demoError;
+        if (failure) {
+            showSnackbar('error', failure?.message.toString() ?? '');
         }
-    }, [error]);
+    }, [error, demoError]);
 
     return (
         <>
@@ -192,7 +200,7 @@ const SignInPage = () => {
                             </Link>
                         </Box>
                     )}
-                    {DEMO_ACCOUNT && (
+                    {DEMO_SIGN_IN && (
                         <Box sx={{ width: '100%', mb: 2, p: 2, border: 1, borderColor: 'divider', borderRadius: 1 }}>
                             <Typography variant="subtitle1">Demo access</Typography>
                             <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
@@ -203,7 +211,7 @@ const SignInPage = () => {
                                 fullWidth
                                 variant="outlined"
                                 startIcon={<LoginIcon />}
-                                loading={loading}
+                                loading={demoLoading}
                                 loadingPosition="start"
                                 onClick={signInAsDemo}
                                 sx={{ mt: 2 }}

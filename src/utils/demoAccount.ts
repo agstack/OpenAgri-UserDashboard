@@ -1,38 +1,27 @@
 /**
- * The public demo account: a read-only account whose credentials this environment prints on the
- * sign-in page, so a reviewer or a reader of the press release can look around without being given
- * an account of their own. Set per environment in the runtime settings (env-config.js):
- * VITE_DEMO_USERNAME and VITE_DEMO_PASSWORD. Unset, nothing about a demo is shown.
+ * The public demo sign-in: a button on the sign-in page that gives a visitor a read-only session
+ * without any credentials being typed, shown or kept in this page. Switched on per environment in the
+ * runtime settings (env-config.js) with VITE_DEMO_SIGN_IN=true. Unset, the sign-in page says nothing
+ * about a demo.
  *
- * Its password is public by design, so the account must be read-only, and GateKeeper must have the
- * name in GATEKEEPER_DEMO_SIGN_IN_NAMES: that leaves out the per-name part of the sign-in lockout,
- * which would otherwise let anyone take the account away from everyone else with a few dozen wrong
- * passwords.
+ * The button posts to GateKeeper's `demo-login/`, which signs in as the account named in its
+ * GATEKEEPER_DEMO_ACCOUNT setting. That account has to be read-only, and GateKeeper refuses to hand out
+ * one that can change anything. Nothing here knows a username or a password: there is none to print,
+ * none to read out of the page's code, and so nothing to guess or to lock out.
  */
 
 type RuntimeEnv = Record<string, string | undefined>;
 
-export interface DemoAccount {
-    username: string;
-    password: string;
-}
+/** Whether this environment offers the demo sign-in. */
+export const demoSignInEnabled = (env: RuntimeEnv): boolean =>
+    String(env.VITE_DEMO_SIGN_IN ?? '')
+        .trim()
+        .toLowerCase() === 'true';
 
 /**
- * The demo account in a set of runtime settings, or null when this environment has none. Both parts
- * have to be there: half a demo account would only produce failed sign-ins.
- */
-export const demoAccountIn = (env: RuntimeEnv): DemoAccount | null => {
-    const username = String(env.VITE_DEMO_USERNAME ?? '').trim();
-    // Not trimmed: a password is used exactly as it is given.
-    const password = String(env.VITE_DEMO_PASSWORD ?? '');
-    return username !== '' && password !== '' ? { username, password } : null;
-};
-
-/**
- * Whether a link asked to enter as the demo account: /sign-in?demo=1 (also `true` or `yes`), for a
- * press release or an invitation that should take one click. The link carries no credentials of its
- * own — a query string ends up in server logs, in `Referer` headers and in link previews — only the
- * wish to use the account this environment has configured.
+ * Whether a link asked to enter as the demo account: /sign-in?demo=1 (also `true` or `yes`), for an
+ * invitation or an announcement that should take one click. The link carries nothing but the wish: no
+ * name, no password, no token, so it is safe in an e-mail, in a server log and in a link preview.
  */
 export const demoSignInRequested = (search: string | URLSearchParams | null | undefined): boolean => {
     if (!search) return false;
@@ -42,11 +31,8 @@ export const demoSignInRequested = (search: string | URLSearchParams | null | un
 
 const runtimeEnv = (): RuntimeEnv => {
     const injected = typeof window === 'undefined' ? undefined : window.env;
-    return {
-        VITE_DEMO_USERNAME: injected?.VITE_DEMO_USERNAME || import.meta.env.VITE_DEMO_USERNAME,
-        VITE_DEMO_PASSWORD: injected?.VITE_DEMO_PASSWORD || import.meta.env.VITE_DEMO_PASSWORD,
-    };
+    return { VITE_DEMO_SIGN_IN: injected?.VITE_DEMO_SIGN_IN || import.meta.env.VITE_DEMO_SIGN_IN };
 };
 
-/** This environment's demo account, or null. */
-export const DEMO_ACCOUNT = demoAccountIn(runtimeEnv());
+/** Whether to offer the demo sign-in here. */
+export const DEMO_SIGN_IN = demoSignInEnabled(runtimeEnv());
