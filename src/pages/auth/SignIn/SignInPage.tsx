@@ -1,5 +1,6 @@
 import { Box, Button, IconButton, InputAdornment, Link, TextField, Typography } from '@mui/material';
 import { DEMO_SIGN_IN, demoSignInRequested } from '@utils/demoAccount';
+import { SIGN_IN_ACTION, recaptchaToken } from '@utils/recaptcha';
 import { safeRedirectPath } from '@utils/safeRedirect';
 import { SIGN_UP_ENABLED } from '@utils/signUp';
 import { EVALUATION_SERVICE } from '@utils/serviceNotice';
@@ -63,7 +64,8 @@ const SignInPage = () => {
             setShowErrors(true);
             return;
         }
-        await fetchData();
+        // Where reCAPTCHA is off this is '' and GateKeeper ignores it.
+        await fetchData({ body: { ...credentials, recaptcha: await recaptchaToken(SIGN_IN_ACTION) } });
     };
 
     /**
