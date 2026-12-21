@@ -58,9 +58,27 @@ export default defineConfig({
                 // Offline copy: keep only the Inter alphabets used by the consortium languages
                 // (Latin, Latin Extended, Greek); the others still load online if ever needed.
                 globIgnores: ['**/env-config.js', '**/inter-cyrillic*', '**/inter-greek-ext*', '**/inter-vietnamese*'],
-                navigateFallbackDenylist: [/^\/examples\//, /\.pdf$/],
+                // No navigation fallback from the precache: that copy is served with the headers it was
+                // cached with, so a changed security policy never reached anyone who had the site open
+                // before. The page is handled by the network-first rule below instead. The cost: offline,
+                // only pages opened before answer; one never opened does not fall back to the start page.
+                navigateFallback: undefined,
                 // NEVER cache the runtime env file
                 runtimeCaching: [
+                    {
+                        // The page itself from the network while online, so a change to the headers it is served
+                        // with — the security policy above all — reaches people on their next visit instead of
+                        // whenever the service worker happens to update. The precached copy answered with the
+                        // policy it was cached with, which blocked reCAPTCHA's script on 21 December 2026 and left
+                        // nobody able to sign in. Offline, the cache still answers.
+                        urlPattern: ({ request }) => request.mode === 'navigate',
+                        handler: 'NetworkFirst',
+                        options: {
+                            cacheName: 'oa-pages',
+                            networkTimeoutSeconds: 5,
+                            expiration: { maxEntries: 10 },
+                        },
+                    },
                     {
                         urlPattern: /\/env-config\.js$/,
                         handler: 'NetworkOnly', // or 'NetworkFirst' with low cache

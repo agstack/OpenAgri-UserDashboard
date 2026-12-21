@@ -1,6 +1,6 @@
 import { Box, Button, IconButton, InputAdornment, Link, TextField, Typography } from '@mui/material';
 import { DEMO_SIGN_IN, demoSignInRequested } from '@utils/demoAccount';
-import { SIGN_IN_ACTION, recaptchaToken } from '@utils/recaptcha';
+import { RECAPTCHA_SITE_KEY, SIGN_IN_ACTION, recaptchaToken } from '@utils/recaptcha';
 import { safeRedirectPath } from '@utils/safeRedirect';
 import { SIGN_UP_ENABLED } from '@utils/signUp';
 import { EVALUATION_SERVICE } from '@utils/serviceNotice';
@@ -194,6 +194,19 @@ const SignInPage = () => {
                             Sign In
                         </Button>
                     </Box>
+                    {RECAPTCHA_SITE_KEY !== '' && (
+                        <Typography variant="caption" color="text.secondary" textAlign="center">
+                            This site is protected by reCAPTCHA and the Google{' '}
+                            <Link href="https://policies.google.com/privacy" target="_blank" rel="noopener">
+                                Privacy Policy
+                            </Link>{' '}
+                            and{' '}
+                            <Link href="https://policies.google.com/terms" target="_blank" rel="noopener">
+                                Terms of Service
+                            </Link>{' '}
+                            apply.
+                        </Typography>
+                    )}
                     {EVALUATION_SERVICE && <EvaluationNotice />}
                     {SIGN_UP_ENABLED && (
                         <Box display={'flex'}>
