@@ -8,7 +8,7 @@ import {
 } from '@utils/httpError';
 import { refreshSession } from '@utils/tokenRefresh';
 import { reportServiceOk, reportServiceProblem } from '@utils/notices';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { getApiUrl } from '@utils/apiUrl';
 
 interface FetchOptions {
@@ -36,8 +36,13 @@ const useFetch = <FetchResponse = any>(
 
     const { session, setSession } = useSession();
     const apiUrl = getApiUrl();
+    // Each call gets a number; only the latest call may change the state. Without it a slow answer for the
+    // parcel chosen before overwrote the answer for the parcel on screen.
+    const latestCall = useRef(0);
 
     const fetchData = async (dynamicOptions: Partial<FetchOptions> = {}) => {
+        const thisCall = ++latestCall.current;
+        const isLatest = () => thisCall === latestCall.current;
         setLoading(true);
         setResponse(undefined);
         setError(null);
@@ -137,23 +142,25 @@ const useFetch = <FetchResponse = any>(
                 throw new HttpError(message, response.status);
             }
             reportServiceOk(currentOptions.url ?? url);
+            let result: FetchResponse;
             if (response.status === 202) {
-                setResponse('202' as FetchResponse);
+                result = '202' as FetchResponse;
             } else if (response.status === 204) {
-                setResponse(true as FetchResponse);
+                result = true as FetchResponse;
             } else if (currentOptions.responseType === 'blob') {
-                const blobResult = await response.blob();
-                setResponse(blobResult as FetchResponse);
+                result = (await response.blob()) as FetchResponse;
             } else {
-                const jsonResult: FetchResponse = await response.json();
-                setResponse(jsonResult);
+                result = (await response.json()) as FetchResponse;
             }
+            if (!isLatest()) return;
+            setResponse(result);
             setError(null);
         } catch (err) {
+            if (!isLatest()) return;
             setResponse(undefined);
             setError(err as Error);
         } finally {
-            setLoading(false);
+            if (isLatest()) setLoading(false);
         }
     };
 

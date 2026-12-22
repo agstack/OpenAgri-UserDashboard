@@ -63,7 +63,7 @@ export default defineConfig({
                 // before. The page is handled by the network-first rule below instead. The cost: offline,
                 // only pages opened before answer; one never opened does not fall back to the start page.
                 navigateFallback: undefined,
-                // NEVER cache the runtime env file
+                // The runtime env file is never precached; it has its own network-first rule below.
                 runtimeCaching: [
                     {
                         // The page itself from the network while online, so a change to the headers it is served
@@ -80,8 +80,16 @@ export default defineConfig({
                         },
                     },
                     {
+                        // The settings file, from the network whenever there is one (a changed GateKeeper address
+                        // applies on the next load); offline, the last copy. It used to be network-only, and the
+                        // app refuses to start without it, so an installed copy could never open without signal.
                         urlPattern: /\/env-config\.js$/,
-                        handler: 'NetworkOnly', // or 'NetworkFirst' with low cache
+                        handler: 'NetworkFirst',
+                        options: {
+                            cacheName: 'oa-env',
+                            networkTimeoutSeconds: 3,
+                            expiration: { maxEntries: 1 },
+                        },
                     },
                     {
                         urlPattern: /^\/examples\//,

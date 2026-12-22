@@ -118,6 +118,7 @@ The service worker also caches API responses to keep the dashboard usable on poo
 | `oa-user-semi` | NetworkFirst (10s timeout) | 7 days | User-scoped semi-static (Farm, FarmParcels, FarmCrops, FarmAnimals, AgriculturalMachines, Pesticides, Fertilizers, `me/`) |
 | `oa-user-live` | NetworkFirst (10s timeout) | 7 days | User-scoped live data (FarmCalendarActivities, Observations, Alerts, CompostOperations, IrrigationOperations, irrigation datasets/calculations) |
 | `oa-forecast-v2` | NetworkFirst (10s timeout) | 7 days | Weather forecasts (5-day, spray, drone flights) and risk forecasts |
+| `oa-env` | NetworkFirst (3s timeout) | – | The settings file `/env-config.js` the app needs to start; the last copy answers when there is no network |
 
 All of these caches are wiped on sign-out, or when the session ends, to prevent cross-user data leak on the same device. Only the app's own files stay, so the dashboard still opens offline.
 
