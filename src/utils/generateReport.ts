@@ -1,5 +1,6 @@
 import { messageForStatus, messageFromErrorBody } from './httpError';
 import { getApiUrl } from './apiUrl';
+import { fetchWithSession } from './sessionFetch';
 export interface QualityCertification {
     cert_type?: string | null;
     cert_number?: string | null;
@@ -49,13 +50,14 @@ export const generateFieldNotebook = async (
     certification?: QualityCertification | null,
 ): Promise<void> => {
     const apiUrl = getApiUrl();
-    const authHeader = { Authorization: `Bearer ${token}` };
+    const session = { access: token };
 
-    const postRes = await fetch(
+    const postRes = await fetchWithSession(
         `${apiUrl}proxy/reporting/api/v1/openagri-report/field-notebook/${buildQuery(params)}`,
+        session,
         {
             method: 'POST',
-            headers: { ...authHeader, 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(certification ?? null),
             cache: 'no-store',
         },
@@ -75,9 +77,8 @@ export const generateFieldNotebook = async (
 
     for (let tries = 0; tries < MAX_POLL_TRIES; tries++) {
         await new Promise((r) => setTimeout(r, POLL_INTERVAL_MS));
-        const pollRes = await fetch(`${apiUrl}proxy/reporting/api/v1/openagri-report/${uuid}/`, {
+        const pollRes = await fetchWithSession(`${apiUrl}proxy/reporting/api/v1/openagri-report/${uuid}/`, session, {
             method: 'GET',
-            headers: authHeader,
             cache: 'no-store',
         });
         // Reporting records why a report failed and answers 422 or 500 with the reason; other

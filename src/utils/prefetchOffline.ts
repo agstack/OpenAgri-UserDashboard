@@ -1,6 +1,7 @@
 import dayjs from 'dayjs';
 import { monthRanges, parcelMonthURL } from '@utils/calendarMonths';
 import { getApiUrl } from '@utils/apiUrl';
+import { fetchWithSession } from '@utils/sessionFetch';
 
 /**
  * Lists the offline pages read, downloaded whole. The fertiliser and pesticide catalogues are left
@@ -58,10 +59,7 @@ interface PrefetchResult {
 const fetchOne = async (url: string, token: string): Promise<PrefetchResult> => {
     const apiUrl = getApiUrl();
     try {
-        const res = await fetch(apiUrl + url, {
-            method: 'GET',
-            headers: { Authorization: `Bearer ${token}` },
-        });
+        const res = await fetchWithSession(apiUrl + url, { access: token }, { method: 'GET' });
         return { url, ok: res.ok, status: res.status };
     } catch {
         return { url, ok: false, status: 0 };

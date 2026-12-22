@@ -22,6 +22,8 @@ export interface SessionTokens {
 
 const STORAGE_KEY = 'session';
 const LOCK_NAME = 'openagri-token-refresh';
+/** Sent on window, with the new tokens as detail, when this tab has renewed the stored session; App applies them. */
+export const SESSION_RENEWED_EVENT = 'openagri-session-renewed';
 
 interface StoredSession {
     user?: { token?: string; refresh_token?: string };
@@ -47,6 +49,8 @@ const writeStoredTokens = (tokens: SessionTokens) => {
     if (!stored) return; // Signed out meanwhile: do not bring the session back.
     stored.user = { ...stored.user, token: tokens.access, refresh_token: tokens.refresh };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(stored));
+    // A storage event only reaches the other tabs; this one's signed-in state learns of it here.
+    window.dispatchEvent(new CustomEvent<SessionTokens>(SESSION_RENEWED_EVENT, { detail: tokens }));
 };
 
 /** Runs `task` while holding a lock shared by all tabs of this site (or directly, if the browser has no Web Locks). */

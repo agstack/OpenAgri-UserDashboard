@@ -1,10 +1,9 @@
-import { Outlet, useLocation, useNavigate } from 'react-router';
+import { Navigate, Outlet, useLocation, useNavigate } from 'react-router';
 import { DashboardLayout, DashboardSidebarPageItem } from '@toolpad/core/DashboardLayout';
 import type { NavigationPageItem } from '@toolpad/core/AppProvider';
 import { Breadcrumb, PageContainer } from '@toolpad/core/PageContainer';
 import ToolbarActions from '@components/dashboard/ToolbarActions/ToolbarActions';
 import { useSession } from '@contexts/SessionContext';
-import Redirect from '@components/shared/Redirect/Redirect';
 import { jwtDecode } from 'jwt-decode';
 import Footer from '@components/shared/Footer';
 import { useEffect, useState, useCallback, useMemo } from 'react';
@@ -122,7 +121,7 @@ export default function DashLayout() {
     const callbackURL = `?callbackURL=${encodeURIComponent(location.pathname)}`;
 
     if (!session || !session.user || !session.user.token) {
-        return <Redirect to={'/sign-in' + callbackURL} />;
+        return <Navigate to={'/sign-in' + callbackURL} replace />;
     } else {
         try {
             // Decode the token to get its payload
@@ -130,12 +129,12 @@ export default function DashLayout() {
 
             if ((decodedToken.exp ?? 0) < Date.now() / 1000) {
                 if (navigator.onLine) {
-                    return <Redirect to={'/session-refresh' + callbackURL} />;
+                    return <Navigate to={'/session-refresh' + callbackURL} replace />;
                 }
             }
         } catch (error) {
             // Token is invalid; redirect to sign-in
-            return <Redirect to={'/sign-in' + callbackURL} />;
+            return <Navigate to={'/sign-in' + callbackURL} replace />;
         }
     }
 

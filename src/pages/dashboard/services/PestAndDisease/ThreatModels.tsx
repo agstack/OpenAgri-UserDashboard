@@ -19,7 +19,7 @@ import { Crop } from '@models/Crop';
 import { ThreatModel } from '@models/ThreatModel';
 import { MAX_UPLOAD_MB, fileSizeProblem, fileTypeProblem } from '@utils/formValidation';
 import { SESSION_EXPIRED_MESSAGE, messageForStatus, messageFromErrorBody } from '@utils/httpError';
-import { refreshSession } from '@utils/tokenRefresh';
+import { fetchWithSession } from '@utils/sessionFetch';
 import { getApiUrl } from '@utils/apiUrl';
 import {
     EMPTY_MODEL_SOURCE,
@@ -95,7 +95,7 @@ const ThreatModelsPage = () => {
     const [importSource, setImportSource] = useState<ModelSourceForm>({ ...EMPTY_MODEL_SOURCE });
     const [importShowErrors, setImportShowErrors] = useState(false);
 
-    const { session, setSession } = useSession();
+    const { session } = useSession();
 
     const { showSnackbar } = useSnackbar();
     const { dialogProps, showDialog } = useDialog();
@@ -185,37 +185,21 @@ const ThreatModelsPage = () => {
     };
 
     /**
-     * Sends the file with fetch rather than useFetch, which keeps only one flattened message,
-     * so the problems listed in a refusal can be shown. Renews the session once on a 401, like useFetch.
+     * Sends the file with fetchWithSession rather than useFetch, which keeps only one flattened message,
+     * so the problems listed in a refusal can be shown. An expired session is renewed once, as everywhere.
      */
-    const uploadExcel = async (file: File) => {
-        const apiUrl = getApiUrl();
-        const send = (token?: string) => {
-            const body = new FormData();
-            body.append('file', file);
-            Object.entries(modelSourceBody(importSource)).forEach(([key, value]) => {
-                if (value) body.append(key, value);
-            });
-            return fetch(`${apiUrl}proxy/pdm/api/v1/threat-model/import-excel/`, {
-                method: 'POST',
-                body,
-                headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-            });
-        };
+    const uploadExcel = (file: File) => {
+        const body = new FormData();
+        body.append('file', file);
+        Object.entries(modelSourceBody(importSource)).forEach(([key, value]) => {
+            if (value) body.append(key, value);
+        });
         const token = session?.user?.token;
-        let res = await send(token);
-        if (res.status === 401 && token) {
-            const tokens = await refreshSession(apiUrl, { access: token, refresh: session?.user?.refresh_token });
-            if (tokens) {
-                setSession((prev) =>
-                    prev
-                        ? { ...prev, user: { ...prev.user, token: tokens.access, refresh_token: tokens.refresh } }
-                        : null,
-                );
-                res = await send(tokens.access);
-            }
-        }
-        return res;
+        return fetchWithSession(
+            `${getApiUrl()}proxy/pdm/api/v1/threat-model/import-excel/`,
+            token ? { access: token, refresh: session?.user?.refresh_token } : undefined,
+            { method: 'POST', body },
+        );
     };
 
     const handleSubmit = async () => {

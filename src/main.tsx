@@ -2,9 +2,8 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { clearRetries, nextRetry, showStartupNotice, startupState } from '@utils/startupSettings';
 import App from './App.tsx';
-import { createBrowserRouter, RouterProvider, useParams } from 'react-router';
+import { createBrowserRouter, Navigate, RouterProvider, useParams } from 'react-router';
 
-import Redirect from '@components/shared/Redirect/Redirect.tsx';
 import { SIGN_UP_ENABLED } from '@utils/signUp';
 import { NotFoundPage, RouteErrorPage } from '@pages/errors/ErrorPages.tsx';
 
@@ -54,7 +53,7 @@ const router = createBrowserRouter([
                 children: [
                     {
                         index: true,
-                        element: <Redirect to="/today" />,
+                        element: <Navigate to="/today" replace />,
                     },
                     {
                         path: 'today',
@@ -189,7 +188,7 @@ const router = createBrowserRouter([
                                 children: [
                                     {
                                         index: true,
-                                        element: <Redirect to="/farm-locations/farms" />,
+                                        element: <Navigate to="/farm-locations/farms" replace />,
                                     },
                                     {
                                         path: 'farms',
@@ -232,7 +231,7 @@ const router = createBrowserRouter([
                                 children: [
                                     {
                                         index: true,
-                                        element: <Redirect to="/reporting-service/compost-operations" />,
+                                        element: <Navigate to="/reporting-service/compost-operations" replace />,
                                     },
                                     {
                                         path: 'compost-operations',
@@ -347,7 +346,7 @@ const router = createBrowserRouter([
                           }
                         : {
                               path: 'sign-up',
-                              element: <Redirect to="/sign-in" />,
+                              element: <Navigate to="/sign-in" replace />,
                           },
                     {
                         // Public: readable without signing in (shown where VITE_EVALUATION_NOTICE is on).

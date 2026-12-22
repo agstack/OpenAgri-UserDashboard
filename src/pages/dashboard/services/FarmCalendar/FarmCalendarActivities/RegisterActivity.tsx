@@ -134,7 +134,6 @@ const RegisterCalendarActivityPage = () => {
     }, [selectedActivityType, activityTypes]);
 
     const handlePost = (activityToSave: BaseActivityModel) => {
-        console.log({ body: activityToSave });
         fetchData({ body: activityToSave });
     };
 

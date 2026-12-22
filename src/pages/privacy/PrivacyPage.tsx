@@ -1,8 +1,7 @@
 import { Box, Button, Link, Stack, Typography } from '@mui/material';
 import type { ReactNode } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Navigate, useNavigate } from 'react-router-dom';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
-import Redirect from '@components/shared/Redirect/Redirect';
 import { useSession } from '@contexts/SessionContext';
 import { EVALUATION_SERVICE, INSTALLATION_URL } from '@utils/serviceNotice';
 import { useSatelliteAllowed, withdrawSatellite } from '@utils/satelliteConsent';
@@ -117,7 +116,7 @@ const AnalyticsChoiceControl = () => {
  * services as they are (sign-in records, blocked addresses, cookies, withdrawing the satellite consent, ...).
  */
 const PrivacyPage = () => {
-    if (!EVALUATION_SERVICE) return <Redirect to="/" />;
+    if (!EVALUATION_SERVICE) return <Navigate to="/" replace />;
 
     return (
         <Stack spacing={3} sx={{ maxWidth: 760, width: '100%' }}>

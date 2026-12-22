@@ -1,5 +1,6 @@
 import dayjs, { Dayjs } from 'dayjs';
 import { getApiUrl } from './apiUrl';
+import { fetchWithSession } from './sessionFetch';
 
 /**
  * Checks before a report is generated, so nobody downloads an empty PDF.
@@ -59,10 +60,11 @@ export const countRecords = async (
     if (fromDate) qs.set('fromDate', fromDate);
     if (to && to.isValid()) qs.set('toDate', farmCalendarToDate(to));
     try {
-        const res = await fetch(`${getApiUrl()}proxy/farmcalendar/api/v1/${section.path}/?${qs}`, {
-            headers: { Authorization: `Bearer ${token}` },
-            cache: 'no-store',
-        });
+        const res = await fetchWithSession(
+            `${getApiUrl()}proxy/farmcalendar/api/v1/${section.path}/?${qs}`,
+            { access: token },
+            { cache: 'no-store' },
+        );
         if (!res.ok) return null;
         const body = await res.json();
         if (Array.isArray(body)) return body.length;

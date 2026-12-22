@@ -47,9 +47,6 @@ const SignInPage = () => {
     };
 
     const { fetchData, loading, response, error } = useFetch<{ access: string; refresh: string }>('login/', {
-        headers: {
-            'Content-Type': 'application/x-www-form-urlencoded',
-        },
         method: 'POST',
         body: {
             ...credentials,

@@ -47,7 +47,7 @@ const REFRESH_THRESHOLD_SECONDS = 5 * 60;
 const CONCURRENCY = 6;
 
 const PrepareOfflineModal: React.FC<PrepareOfflineModalProps> = ({ open, onClose }) => {
-    const { session, setSession } = useSession();
+    const { session } = useSession();
     const navigate = useNavigate();
     // What was prepared last (still usable), shown at the top; read again each time the window opens.
     const [prepared, setPrepared] = useState<OfflinePrepared | null>(null);
@@ -114,13 +114,10 @@ const PrepareOfflineModal: React.FC<PrepareOfflineModalProps> = ({ open, onClose
     const refreshAccessToken = async (access: string, refresh: string): Promise<string | null> => {
         const apiUrl = getApiUrl();
         try {
-            // The shared refresh: one at a time across tabs, and a rotated refresh token is kept.
+            // The shared refresh: one at a time across tabs, a rotated refresh token kept, and the new
+            // tokens reach the signed-in state through App.
             const tokens = await refreshSession(apiUrl, { access, refresh });
-            if (!tokens) return null;
-            setSession((prev) =>
-                prev ? { ...prev, user: { ...prev.user, token: tokens.access, refresh_token: tokens.refresh } } : null,
-            );
-            return tokens.access;
+            return tokens ? tokens.access : null;
         } catch (error) {
             // Treated like an expired session by the caller; the reason is kept for whoever looks at the console.
             console.warn('Could not renew the session before preparing for offline use.', error);

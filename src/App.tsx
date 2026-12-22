@@ -8,6 +8,7 @@ import AppUpdateNotice from '@components/shared/AppUpdateNotice/AppUpdateNotice'
 import AnalyticsConsent from '@components/shared/AnalyticsConsent/AnalyticsConsent';
 import { buildNavigation } from './navigation';
 import { readSavedSession } from '@utils/savedSession';
+import { SESSION_RENEWED_EVENT, SessionTokens } from '@utils/tokenRefresh';
 
 const BRANDING = {
     logo: <img className="" src="/logo-color.png" alt="OpenAgri" />,
@@ -38,6 +39,18 @@ export default function App() {
         };
         window.addEventListener('storage', onStorage);
         return () => window.removeEventListener('storage', onStorage);
+    }, []);
+
+    // A request that renewed the sign-in (see fetchWithSession) hands the new tokens to the signed-in state here.
+    useEffect(() => {
+        const onRenewed = (event: Event) => {
+            const tokens = (event as CustomEvent<SessionTokens>).detail;
+            setSession((prev) =>
+                prev ? { ...prev, user: { ...prev.user, token: tokens.access, refresh_token: tokens.refresh } } : null,
+            );
+        };
+        window.addEventListener(SESSION_RENEWED_EVENT, onRenewed);
+        return () => window.removeEventListener(SESSION_RENEWED_EVENT, onRenewed);
     }, []);
 
     // Only the menu entries this account can use are shown (see navigation.tsx).

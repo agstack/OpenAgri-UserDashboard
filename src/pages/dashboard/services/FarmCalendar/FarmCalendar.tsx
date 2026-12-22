@@ -14,6 +14,7 @@ import { FarmCalendarActivityTypeModel } from '@models/FarmCalendarActivityType'
 import { ServiceContextType } from '@layouts/services/FarmCalendarLayout';
 import { monthRanges, parcelMonthURL } from '@utils/calendarMonths';
 import { getApiUrl } from '@utils/apiUrl';
+import { fetchWithSession } from '@utils/sessionFetch';
 
 const FarmCalendarPage = () => {
     const theme = useTheme();
@@ -45,8 +46,9 @@ const FarmCalendarPage = () => {
         try {
             const responses = await Promise.all(
                 months.map((m) =>
-                    fetch(`${apiUrl}${parcelMonthURL(parcelId, m)}`, {
-                        headers: { Authorization: `Bearer ${session.user.token}` },
+                    fetchWithSession(`${apiUrl}${parcelMonthURL(parcelId, m)}`, {
+                        access: session.user.token!,
+                        refresh: session.user.refresh_token,
                     }).then((r) =>
                         r.ok
                             ? (r.json() as Promise<FarmCalendarActivityModel[]>)
