@@ -1,4 +1,5 @@
 import ContentGuard from '@components/shared/ContentGuard/ContentGuard';
+import { modelBehind, rowKey } from '@utils/modelsBehind';
 import { useSession } from '@contexts/SessionContext';
 import useFetch from '@hooks/useFetch';
 import {
@@ -176,11 +177,9 @@ const RiskForecastPage = () => {
 
         forecastResponse.forEach((row) => {
             dateSet.add(row.date);
-            // Match row back to selected threat model by common_name (response has no id).
-            const matchingModel = threatModels.find(
-                (tm) => tm.common_name === row.common_name && tm.scientific_name === row.scientific_name,
-            );
-            const key = matchingModel?.id ?? `${row.scientific_name}::${row.common_name}`;
+            // The model behind the row: by model_uuid, or by name for older services (see modelsBehind).
+            const matchingModel = modelBehind(row, threatModels);
+            const key = matchingModel?.id ?? rowKey(row);
             const label = row.common_name || row.scientific_name;
             labelById.set(key, label);
             scientificById.set(key, row.scientific_name);

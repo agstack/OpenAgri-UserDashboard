@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { rowKey } from '@utils/modelsBehind';
 import {
     Box,
     Stack,
@@ -18,6 +19,8 @@ import { RISK_RANK as RANK, RISK_STATUS as LEVEL } from '@utils/riskClasses';
 interface ThreatRow {
     name: string;
     scientific: string;
+    /** The model's own key (see rowKey): two models for one pest are two rows. */
+    key: string;
     byDate: Record<string, string>;
     worst: number;
 }
@@ -33,9 +36,9 @@ const RiskByDayTable = ({ rows }: { rows: FuzzyRiskForecastResponse }) => {
         for (const row of rows) {
             dateSet.add(row.date);
             const name = row.common_name || row.scientific_name;
-            const key = `${row.scientific_name}::${row.common_name}`;
+            const key = rowKey(row);
             const scientific = row.common_name && row.common_name !== row.scientific_name ? row.scientific_name : '';
-            const threat = byThreat.get(key) ?? { name, scientific, byDate: {}, worst: 0 };
+            const threat = byThreat.get(key) ?? { name, scientific, key, byDate: {}, worst: 0 };
             threat.byDate[row.date] = row.risk_class;
             threat.worst = Math.max(threat.worst, RANK[row.risk_class] ?? 0);
             byThreat.set(key, threat);
@@ -99,7 +102,7 @@ const RiskByDayTable = ({ rows }: { rows: FuzzyRiskForecastResponse }) => {
                         </TableHead>
                         <TableBody>
                             {threats.map((threat) => (
-                                <TableRow key={`${threat.name}-${threat.scientific}`}>
+                                <TableRow key={threat.key}>
                                     <TableCell
                                         component="th"
                                         scope="row"

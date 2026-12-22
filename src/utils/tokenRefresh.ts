@@ -24,6 +24,8 @@ const STORAGE_KEY = 'session';
 const LOCK_NAME = 'openagri-token-refresh';
 /** Sent on window, with the new tokens as detail, when this tab has renewed the stored session; App applies them. */
 export const SESSION_RENEWED_EVENT = 'openagri-session-renewed';
+/** Sent on window when GateKeeper refused the refresh token: the session is over, and App signs the person out. */
+export const SESSION_ENDED_EVENT = 'openagri-session-ended';
 
 interface StoredSession {
     user?: { token?: string; refresh_token?: string };

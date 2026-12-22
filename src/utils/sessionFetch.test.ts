@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const refreshSession = vi.fn();
-vi.mock('./tokenRefresh', () => ({ refreshSession: (...args: unknown[]) => refreshSession(...args) }));
+vi.mock('./tokenRefresh', () => ({
+    refreshSession: (...args: unknown[]) => refreshSession(...args),
+    SESSION_ENDED_EVENT: 'openagri-session-ended',
+}));
 vi.mock('./apiUrl', () => ({ getApiUrl: () => 'https://gk.example/api/' }));
 
 import { fetchWithSession } from './sessionFetch';
@@ -40,12 +43,16 @@ describe('fetchWithSession', () => {
         expect((fetchMock.mock.calls[1][1] as RequestInit).method).toBe('POST');
     });
 
-    it('hands back the 401 when GateKeeper refuses the refresh token', async () => {
+    it('hands back the 401 when GateKeeper refuses the refresh token, and says the session is over', async () => {
+        const dispatchEvent = vi.fn();
+        vi.stubGlobal('window', { dispatchEvent });
         fetchMock.mockResolvedValueOnce(answer(401));
         refreshSession.mockResolvedValueOnce(null);
         const res = await fetchWithSession('https://gk.example/api/me/', { access: 'old' });
         expect(res.status).toBe(401);
         expect(fetchMock).toHaveBeenCalledTimes(1);
+        expect(dispatchEvent).toHaveBeenCalledTimes(1);
+        expect((dispatchEvent.mock.calls[0][0] as Event).type).toBe('openagri-session-ended');
     });
 
     it('never renews without a token: a 401 at sign-in is a wrong password', async () => {

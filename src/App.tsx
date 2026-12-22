@@ -9,7 +9,8 @@ import AppUpdateNotice from '@components/shared/AppUpdateNotice/AppUpdateNotice'
 import AnalyticsConsent from '@components/shared/AnalyticsConsent/AnalyticsConsent';
 import { buildNavigation } from './navigation';
 import { readSavedSession } from '@utils/savedSession';
-import { SESSION_RENEWED_EVENT, SessionTokens } from '@utils/tokenRefresh';
+import { SESSION_ENDED_EVENT, SESSION_RENEWED_EVENT, SessionTokens } from '@utils/tokenRefresh';
+import { clearUserCaches } from '@utils/pwaCache';
 import { BADGE_ATTRIBUTE } from '@utils/recaptcha';
 
 // Google's reCAPTCHA badge only while the sign-in page is open (see src/utils/recaptcha.ts).
@@ -54,8 +55,17 @@ export default function App() {
                 prev ? { ...prev, user: { ...prev.user, token: tokens.access, refresh_token: tokens.refresh } } : null,
             );
         };
+        // A refused refresh means the session is over: sign out (with the offline data, as signing out does)
+        // instead of leaving a signed-in screen whose every request fails; the layout then opens sign-in.
+        const onEnded = () => {
+            clearUserCaches().finally(() => setSession(null));
+        };
         window.addEventListener(SESSION_RENEWED_EVENT, onRenewed);
-        return () => window.removeEventListener(SESSION_RENEWED_EVENT, onRenewed);
+        window.addEventListener(SESSION_ENDED_EVENT, onEnded);
+        return () => {
+            window.removeEventListener(SESSION_RENEWED_EVENT, onRenewed);
+            window.removeEventListener(SESSION_ENDED_EVENT, onEnded);
+        };
     }, []);
 
     // Only the menu entries this account can use are shown (see navigation.tsx).
