@@ -7,6 +7,7 @@ import { useSession } from '@contexts/SessionContext';
 import { EVALUATION_SERVICE, INSTALLATION_URL } from '@utils/serviceNotice';
 import { useSatelliteAllowed, withdrawSatellite } from '@utils/satelliteConsent';
 import { ANALYTICS_ENABLED, CHOICE_MONTHS, chooseAnalytics, useAnalyticsChoice } from '@utils/analytics';
+import { RECAPTCHA_SITE_KEY } from '@utils/recaptcha';
 
 import logo from '/logo-color.png';
 
@@ -16,6 +17,10 @@ const GITHUB_PRIVACY_URL = 'https://docs.github.com/en/site-policy/privacy-polic
 const GOOGLE_ANALYTICS_PRIVACY_URL = 'https://support.google.com/analytics/answer/6004245';
 /** How long Google Analytics keeps the statistics: the property's data retention setting (Admin, Data retention). */
 const ANALYTICS_RETENTION = '2 months';
+const GOOGLE_PRIVACY_URL = 'https://policies.google.com/privacy';
+const GOOGLE_TERMS_URL = 'https://policies.google.com/terms';
+/** The sign-in page asks Google for a score only where a site key is set; see src/utils/recaptcha.ts. */
+const RECAPTCHA_ENABLED = RECAPTCHA_SITE_KEY !== '';
 const HELLENIC_DPA_URL = 'https://www.dpa.gr';
 const PRIVACY_EMAIL = 'privacy@greensupplychain.eu';
 const CONTACT_EMAIL = 'info@greensupplychain.eu';
@@ -278,6 +283,25 @@ const PrivacyPage = () => {
                         <AnalyticsChoiceControl />
                     </Typography>
                 )}
+                {RECAPTCHA_ENABLED && (
+                    <Typography gutterBottom>
+                        <strong>Protection against automated sign-ins</strong> comes from{' '}
+                        <strong>Google reCAPTCHA v3</strong> (Google Ireland Limited), on the sign-in page only. Nothing
+                        is sent to Google while you read that page: reCAPTCHA is loaded the moment you press "Sign In".
+                        From then until you leave the page it receives your internet address, information about your
+                        browser and device, and how you interacted with the page (mouse movement, keystrokes, touches
+                        and time spent), which it uses to judge whether the request comes from a person. It also sets a
+                        cookie (_GRECAPTCHA) for google.com. In return we receive only a score and whether the check
+                        passed, nothing else about you; a sign-in that scores too low is refused before the password is
+                        checked. We use it because this sign-in page is reachable from the whole internet and would
+                        otherwise be a target for automated password guessing. Google LLC (USA), which may receive the
+                        data, is certified under the EU-U.S. Data Privacy Framework. You can look around the
+                        demonstration without any of this: the "Enter as a reviewer" button on the sign-in page uses no
+                        reCAPTCHA. Further information in{' '}
+                        <External href={GOOGLE_PRIVACY_URL}>Google's privacy policy</External> and{' '}
+                        <External href={GOOGLE_TERMS_URL}>terms of service</External>.
+                    </Typography>
+                )}
                 <Typography gutterBottom>
                     From our server, with no information about you: weather and elevation services (Open-Meteo,
                     OpenWeatherMap, opentopodata.org) receive only the locations of the parcels; OpenStreetMap receives
@@ -329,6 +353,15 @@ const PrivacyPage = () => {
                                   </>,
                               ]
                             : []),
+                        ...(RECAPTCHA_ENABLED
+                            ? [
+                                  <>
+                                      <strong>Protection of the sign-in with reCAPTCHA:</strong> the data controller's
+                                      legitimate interest in keeping the demonstration instance and its accounts secure
+                                      (Article 6(1)(f) GDPR). It runs only when you press "Sign In", on that page alone.
+                                  </>,
+                              ]
+                            : []),
                         <>
                             <strong>Your sign-in and offline copy in your browser:</strong> strictly necessary for what
                             you asked for, so no consent is needed. Any associated processing of personal data remains
@@ -371,7 +404,11 @@ const PrivacyPage = () => {
             </Section>
 
             <Typography variant="body2" color="text.secondary">
-                {ANALYTICS_ENABLED ? 'Version: 1.1, 11/12/2026' : 'Version: 1.0, 10/12/2026'}
+                {RECAPTCHA_ENABLED
+                    ? 'Version: 1.2, 22/12/2026'
+                    : ANALYTICS_ENABLED
+                      ? 'Version: 1.1, 11/12/2026'
+                      : 'Version: 1.0, 10/12/2026'}
             </Typography>
             <BackLink />
         </Stack>
