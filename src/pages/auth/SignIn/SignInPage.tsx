@@ -1,6 +1,6 @@
 import { Box, Button, IconButton, InputAdornment, Link, TextField, Typography } from '@mui/material';
 import { DEMO_SIGN_IN, demoSignInRequested } from '@utils/demoAccount';
-import { RECAPTCHA_SITE_KEY, SIGN_IN_ACTION, recaptchaToken } from '@utils/recaptcha';
+import { RECAPTCHA_SITE_KEY, SIGN_IN_ACTION, recaptchaToken, showBadgeWhileOpen } from '@utils/recaptcha';
 import { safeRedirectPath } from '@utils/safeRedirect';
 import { SIGN_UP_ENABLED } from '@utils/signUp';
 import { EVALUATION_SERVICE } from '@utils/serviceNotice';
@@ -94,6 +94,9 @@ const SignInPage = () => {
     }, [demoLink, demoLinkUsed]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const { showSnackbar } = useSnackbar();
+
+    // Google's reCAPTCHA badge is shown only while this page is open (see src/utils/recaptcha.ts).
+    useEffect(() => showBadgeWhileOpen(), []);
 
     const { setSession } = useSession();
     const navigate = useNavigate();

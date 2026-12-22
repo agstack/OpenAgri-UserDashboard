@@ -1,4 +1,5 @@
 import { ReactRouterAppProvider } from '@toolpad/core/react-router';
+import { GlobalStyles } from '@mui/material';
 import { Outlet } from 'react-router';
 import { themes } from '@theme/theme';
 import { useEffect, useState, useMemo } from 'react';
@@ -9,6 +10,10 @@ import AnalyticsConsent from '@components/shared/AnalyticsConsent/AnalyticsConse
 import { buildNavigation } from './navigation';
 import { readSavedSession } from '@utils/savedSession';
 import { SESSION_RENEWED_EVENT, SessionTokens } from '@utils/tokenRefresh';
+import { BADGE_ATTRIBUTE } from '@utils/recaptcha';
+
+// Google's reCAPTCHA badge only while the sign-in page is open (see src/utils/recaptcha.ts).
+const BADGE_OUTSIDE_SIGN_IN = { [`body:not([${BADGE_ATTRIBUTE}]) .grecaptcha-badge`]: { visibility: 'hidden' } };
 
 const BRANDING = {
     logo: <img className="" src="/logo-color.png" alt="OpenAgri" />,
@@ -59,6 +64,7 @@ export default function App() {
     return (
         <ReactRouterAppProvider theme={themes} navigation={navigation} branding={BRANDING}>
             <SessionContext.Provider value={{ session, setSession }}>
+                <GlobalStyles styles={BADGE_OUTSIDE_SIGN_IN} />
                 <NotificationProvider>
                     <Outlet />
                     <AppUpdateNotice />

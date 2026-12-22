@@ -20,6 +20,20 @@ export const RECAPTCHA_SITE_KEY = runtimeKey();
 
 let googleScript: Promise<void> | undefined;
 
+/**
+ * Google's script draws its badge in a corner of the page and keeps it for the life of this single-page app,
+ * so it would follow a signed-in person everywhere. The badge is shown only while the sign-in page is open:
+ * that page sets this attribute on body, and a global style hides the badge without it. Google allows hiding
+ * the badge where the reCAPTCHA notice line is shown, as the sign-in page does.
+ */
+export const BADGE_ATTRIBUTE = 'data-recaptcha-badge';
+
+/** Marks the sign-in page as open; the returned function undoes it when the page closes. */
+export const showBadgeWhileOpen = (): (() => void) => {
+    document.body.setAttribute(BADGE_ATTRIBUTE, 'shown');
+    return () => document.body.removeAttribute(BADGE_ATTRIBUTE);
+};
+
 const loadGoogle = () =>
     (googleScript ??= new Promise<void>((resolve, reject) => {
         const tag = document.createElement('script');
