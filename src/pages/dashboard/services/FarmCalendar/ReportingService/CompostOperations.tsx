@@ -10,6 +10,8 @@ import { CompostOperationModel } from '@models/CompostOperation';
 import { Alert, Box, Button, Typography } from '@mui/material';
 import { dateRangeProblem } from '@utils/dateRangeValidation';
 import { failureMessage } from '@utils/formValidation';
+import { compostRecords, downloadJson, jsonFileName } from '@utils/exportRecords';
+import ReportFormatSelect, { ReportFormat } from '@components/shared/ReportFormat/ReportFormat';
 import { eventDays, TO_DATE_NOTE } from '@utils/reportPrecheck';
 import { DateRangeIncomplete } from '@components/shared/DateRangeSelect/DateRangeSelect.types';
 import { useEffect, useMemo, useState } from 'react';
@@ -42,6 +44,7 @@ const CompostOperationsReportPage = () => {
     const [dateIncomplete, setDateIncomplete] = useState<DateRangeIncomplete>({ from: false, to: false });
 
     const [activeEventInfo, setActiveEventInfo] = useState<EventClickArg | null>(null);
+    const [format, setFormat] = useState<ReportFormat>('pdf');
 
     const { fetchData: fetchDataCompostActivities, response: responseCompostActivities } = useFetch<
         CompostOperationModel[]
@@ -154,21 +157,46 @@ const CompostOperationsReportPage = () => {
         if (!Array.isArray(responseCompostActivities)) {
             return [];
         }
-        return responseCompostActivities.map((event): EventInput => ({
-            id: event['@id'],
-            title: event.title,
-            start: event.hasStartDatetime,
-            end: event.hasEndDatetime,
-            extendedProps: {
-                details: event.details,
-                activityType: event.activityType,
-            },
-        }));
+        return responseCompostActivities.map(
+            (event): EventInput => ({
+                id: event['@id'],
+                title: event.title,
+                start: event.hasStartDatetime,
+                end: event.hasEndDatetime,
+                extendedProps: {
+                    details: event.details,
+                    activityType: event.activityType,
+                },
+            }),
+        );
     }, [responseCompostActivities]);
+
+    /** The records themselves, as Farm Calendar gives them: no PDF, nothing asked of the reporting service. */
+    const downloadRecords = async (operationId: string) => {
+        const token = session?.user?.token;
+        const parcel = session?.farm_parcel;
+        if (!token || !parcel) return;
+        setLoadingReport(true);
+        try {
+            downloadJson(
+                await compostRecords(token, parcel, operationId, fromDate, toDate),
+                jsonFileName('compost', parcel, fromDate, toDate),
+            );
+            showSnackbar('success', 'Records downloaded as JSON.');
+        } catch (e) {
+            showSnackbar('error', e instanceof Error ? e.message : "Couldn't download the records.");
+        } finally {
+            setLoadingReport(false);
+        }
+    };
 
     const handleGenerateReport = (reportHelper: ReportHelper) => {
         // The dates only narrow the operation's observations and materials; they are optional but must make sense.
         if (dateRangeProblem(fromDate, toDate, {}, dateIncomplete)) return;
+        if (format === 'json') {
+            void downloadRecords(reportHelper.compostOperationID);
+            return;
+        }
         setReportHelper(reportHelper);
     };
 
@@ -223,6 +251,7 @@ const CompostOperationsReportPage = () => {
                                 onIncompleteChange={setDateIncomplete}
                                 helperText={`Leave To empty to include everything since From. ${TO_DATE_NOTE}`}
                             ></DateRangeSelect>
+                            <ReportFormatSelect value={format} onChange={setFormat} />
                             <Button
                                 variant="contained"
                                 startIcon={<InsertDriveFileIcon />}
@@ -237,7 +266,7 @@ const CompostOperationsReportPage = () => {
                                 disabled={Boolean(dateRangeProblem(fromDate, toDate, {}, dateIncomplete))}
                                 loading={loadingReport}
                             >
-                                Generate report
+                                {format === 'json' ? 'Download records (JSON)' : 'Generate report'}
                             </Button>
                         </Box>
                     </>

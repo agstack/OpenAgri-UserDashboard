@@ -27,7 +27,7 @@ The menu follows a farmer's day:
 - **Weather**: the forecast, the best hours to spray, and when the farm's drones can fly.
 - **Irrigation**: how much water the crops need, and soil moisture readings (which can be uploaded).
 - **Crop protection**: the risk of diseases and pests, for the coming days or a past period, and how far pests have developed.
-- **Reports**: the field notebook and other records to download and print.
+- **Reports**: the field notebook and other records to download and print, as a PDF or, for other tools, as JSON (the Farm Calendar records the report is made from).
 - **Settings**: one-off setup, such as activity types, soil types, pests and risk models.
 - **Help**: what each part of the dashboard does and what its terms mean, in plain language, with a search.
 

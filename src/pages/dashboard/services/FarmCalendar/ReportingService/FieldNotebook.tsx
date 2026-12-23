@@ -20,6 +20,8 @@ import { useState } from 'react';
 import InsertDriveFileIcon from '@mui/icons-material/InsertDriveFile';
 import dayjs, { Dayjs } from 'dayjs';
 import { generateFieldNotebook, QualityCertification } from '@utils/generateReport';
+import { downloadJson, fieldNotebookRecords, jsonFileName } from '@utils/exportRecords';
+import ReportFormatSelect, { ReportFormat } from '@components/shared/ReportFormat/ReportFormat';
 import {
     countRecords,
     describeCounts,
@@ -68,6 +70,7 @@ const FieldNotebookReportPage = () => {
 
     const [attachCert, setAttachCert] = useState<boolean>(false);
     const [cert, setCert] = useState<QualityCertification>({ ...emptyCert });
+    const [format, setFormat] = useState<ReportFormat>('pdf');
 
     const [loading, setLoading] = useState<boolean>(false);
     const [checking, setChecking] = useState<boolean>(false);
@@ -95,7 +98,7 @@ const FieldNotebookReportPage = () => {
 
     const dateProblem = dateRangeProblem(fromDate, toDate, DATE_RULES, dateIncomplete);
     const sectionProblem = sections.length === 0 ? 'Tick at least one section to include.' : null;
-    const certErrors = attachCert ? certProblems(cert) : {};
+    const certErrors = attachCert && format === 'pdf' ? certProblems(cert) : {};
     const certProblem = Object.keys(certErrors).length
         ? 'Complete the certificate details, or untick "Attach quality certification".'
         : null;
@@ -130,6 +133,27 @@ const FieldNotebookReportPage = () => {
         }
 
         setLoading(true);
+        if (format === 'json') {
+            // The records themselves, as Farm Calendar gives them: no PDF, nothing asked of the reporting service.
+            try {
+                const parcel = session.farm_parcel!;
+                downloadJson(
+                    await fieldNotebookRecords(token, parcel, sections, fromDate, toDate),
+                    jsonFileName('field-notebook', parcel, fromDate, toDate),
+                );
+                setOutcome({
+                    severity: 'success',
+                    text: allCounted
+                        ? `Records downloaded as JSON: ${describeCounts(known)}${period ? ` ${period}` : ''}.`
+                        : 'Records downloaded as JSON.',
+                });
+            } catch (e) {
+                showSnackbar('error', e instanceof Error ? e.message : "Couldn't download the records.");
+            } finally {
+                setLoading(false);
+            }
+            return;
+        }
         try {
             await generateFieldNotebook(
                 token,
@@ -223,13 +247,16 @@ const FieldNotebookReportPage = () => {
                                 </FormHelperText>
                             )}
                             <Divider />
+                            <ReportFormatSelect value={format} onChange={setFormat} />
+                            <Divider />
                             <FormControlLabel
                                 control={
                                     <Checkbox checked={attachCert} onChange={(e) => setAttachCert(e.target.checked)} />
                                 }
                                 label="Attach quality certification"
+                                disabled={format === 'json'}
                             />
-                            {attachCert && (
+                            {attachCert && format === 'pdf' && (
                                 <Stack direction={'column'} spacing={2}>
                                     <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
                                         <TextField
@@ -319,8 +346,12 @@ const FieldNotebookReportPage = () => {
                                     {checking
                                         ? 'Checking records…'
                                         : loading
-                                          ? 'Making the notebook…'
-                                          : 'Generate field notebook'}
+                                          ? format === 'json'
+                                              ? 'Downloading the records…'
+                                              : 'Making the notebook…'
+                                          : format === 'json'
+                                            ? 'Download records (JSON)'
+                                            : 'Generate field notebook'}
                                 </Button>
                             </Box>
                         </CardContent>

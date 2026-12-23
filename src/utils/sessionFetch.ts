@@ -20,7 +20,10 @@ export const fetchWithSession = async (
     init: Init = {},
 ): Promise<Response> => {
     const send = (access?: string) =>
-        fetch(url, { ...init, headers: access ? { ...init.headers, Authorization: `Bearer ${access}` } : init.headers });
+        fetch(url, {
+            ...init,
+            headers: access ? { ...init.headers, Authorization: `Bearer ${access}` } : init.headers,
+        });
     const response = await send(tokens?.access);
     if (response.status !== 401 || !tokens?.access) return response;
     const renewed = await refreshSession(getApiUrl(), tokens);

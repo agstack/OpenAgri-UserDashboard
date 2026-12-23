@@ -25,7 +25,11 @@ afterEach(() => {
 describe('fetchWithSession', () => {
     it('sends the token and keeps the other headers', async () => {
         fetchMock.mockResolvedValueOnce(answer(200));
-        const res = await fetchWithSession('https://gk.example/api/me/', { access: 'old' }, { headers: { Accept: 'application/json' } });
+        const res = await fetchWithSession(
+            'https://gk.example/api/me/',
+            { access: 'old' },
+            { headers: { Accept: 'application/json' } },
+        );
         expect(res.status).toBe(200);
         expect(fetchMock).toHaveBeenCalledTimes(1);
         expect(sentHeaders(0)).toEqual({ Accept: 'application/json', Authorization: 'Bearer old' });
@@ -35,7 +39,11 @@ describe('fetchWithSession', () => {
     it('renews the session once on a 401 and sends the request again with the new token', async () => {
         fetchMock.mockResolvedValueOnce(answer(401)).mockResolvedValueOnce(answer(200));
         refreshSession.mockResolvedValueOnce({ access: 'new', refresh: 'r2' });
-        const res = await fetchWithSession('https://gk.example/api/me/', { access: 'old', refresh: 'r1' }, { method: 'POST' });
+        const res = await fetchWithSession(
+            'https://gk.example/api/me/',
+            { access: 'old', refresh: 'r1' },
+            { method: 'POST' },
+        );
         expect(res.status).toBe(200);
         expect(refreshSession).toHaveBeenCalledWith('https://gk.example/api/', { access: 'old', refresh: 'r1' });
         expect(fetchMock).toHaveBeenCalledTimes(2);
@@ -73,6 +81,8 @@ describe('fetchWithSession', () => {
     it('passes a failing refresh on, as the callers show its message', async () => {
         fetchMock.mockResolvedValueOnce(answer(401));
         refreshSession.mockRejectedValueOnce(new Error('GateKeeper is busy'));
-        await expect(fetchWithSession('https://gk.example/api/me/', { access: 'old' })).rejects.toThrow('GateKeeper is busy');
+        await expect(fetchWithSession('https://gk.example/api/me/', { access: 'old' })).rejects.toThrow(
+            'GateKeeper is busy',
+        );
     });
 });

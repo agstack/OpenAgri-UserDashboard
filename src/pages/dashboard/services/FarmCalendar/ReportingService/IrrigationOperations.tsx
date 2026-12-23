@@ -18,6 +18,8 @@ import {
     TO_DATE_NOTE,
 } from '@utils/reportPrecheck';
 import { failureMessage } from '@utils/formValidation';
+import { downloadJson, irrigationRecords, jsonFileName } from '@utils/exportRecords';
+import ReportFormatSelect, { ReportFormat } from '@components/shared/ReportFormat/ReportFormat';
 
 import { useEffect, useMemo, useState } from 'react';
 import InsertDriveFileIcon from '@mui/icons-material/InsertDriveFile';
@@ -58,6 +60,7 @@ const IrrigationOperationsReportPage = () => {
     const [dateIncomplete, setDateIncomplete] = useState<DateRangeIncomplete>({ from: false, to: false });
 
     const [activeEventInfo, setActiveEventInfo] = useState<EventClickArg | null>(null);
+    const [format, setFormat] = useState<ReportFormat>('pdf');
 
     const { fetchData: fetchDataIrrigationActivities, response: responseIrrigationActivities } = useFetch<
         IrrigationOperationModel[]
@@ -171,17 +174,39 @@ const IrrigationOperationsReportPage = () => {
         if (!Array.isArray(responseIrrigationActivities)) {
             return [];
         }
-        return responseIrrigationActivities.map((event): EventInput => ({
-            id: event['@id'],
-            title: event.title,
-            start: event.hasStartDatetime,
-            end: event.hasEndDatetime,
-            extendedProps: {
-                details: event.details,
-                activityType: event.activityType,
-            },
-        }));
+        return responseIrrigationActivities.map(
+            (event): EventInput => ({
+                id: event['@id'],
+                title: event.title,
+                start: event.hasStartDatetime,
+                end: event.hasEndDatetime,
+                extendedProps: {
+                    details: event.details,
+                    activityType: event.activityType,
+                },
+            }),
+        );
     }, [responseIrrigationActivities]);
+
+    /** The records themselves, as Farm Calendar gives them: no PDF, nothing asked of the reporting service. */
+    const downloadRecords = async (operationId?: string) => {
+        const token = session?.user?.token;
+        const parcel = session?.farm_parcel;
+        if (!token || !parcel) return;
+        setLoadingReport(true);
+        try {
+            const kind = operationId ? 'irrigation' : 'irrigations';
+            downloadJson(
+                await irrigationRecords(token, parcel, fromDate, toDate, operationId),
+                jsonFileName(kind, parcel, operationId ? null : fromDate, operationId ? null : toDate),
+            );
+            showSnackbar('success', 'Records downloaded as JSON.');
+        } catch (e) {
+            showSnackbar('error', e instanceof Error ? e.message : "Couldn't download the records.");
+        } finally {
+            setLoadingReport(false);
+        }
+    };
 
     const handleGenerateReport = async (reportHelper: ReportHelper) => {
         setNotice(null);
@@ -202,6 +227,10 @@ const IrrigationOperationsReportPage = () => {
                     return;
                 }
             }
+        }
+        if (format === 'json') {
+            await downloadRecords(reportHelper.irrigationOperationID);
+            return;
         }
         setReportHelper(reportHelper);
     };
@@ -236,6 +265,7 @@ const IrrigationOperationsReportPage = () => {
                                 showErrors={showErrors}
                                 helperText={TO_DATE_NOTE}
                             ></DateRangeSelect>
+                            <ReportFormatSelect value={format} onChange={setFormat} />
                             {notice && !dialogProps.open && <Alert severity="info">{notice}</Alert>}
                             <Button
                                 loading={loadingReport || checking}
@@ -250,7 +280,11 @@ const IrrigationOperationsReportPage = () => {
                                 }
                                 variant="contained"
                             >
-                                {checking ? 'Checking records…' : 'Generate report'}
+                                {checking
+                                    ? 'Checking records…'
+                                    : format === 'json'
+                                      ? 'Download records (JSON)'
+                                      : 'Generate report'}
                             </Button>
                         </CardContent>
                     </Card>
@@ -294,6 +328,7 @@ const IrrigationOperationsReportPage = () => {
                         {/* Problems with the selected days are shown here, not only on the page behind the dialog. */}
                         {rangeProblem && <Alert severity="error">{rangeProblem}</Alert>}
                         {notice && <Alert severity="info">{notice}</Alert>}
+                        <ReportFormatSelect value={format} onChange={setFormat} />
                         <Button
                             variant="contained"
                             startIcon={<InsertDriveFileIcon />}
@@ -308,7 +343,11 @@ const IrrigationOperationsReportPage = () => {
                             loading={loadingReport || checking}
                             disabled={Boolean(rangeProblem)}
                         >
-                            {checking ? 'Checking records…' : 'Generate report'}
+                            {checking
+                                ? 'Checking records…'
+                                : format === 'json'
+                                  ? 'Download records (JSON)'
+                                  : 'Generate report'}
                         </Button>
                     </Box>
                 </>

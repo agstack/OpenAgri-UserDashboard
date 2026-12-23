@@ -7,6 +7,8 @@ import useSnackbar from '@hooks/useSnackbar';
 import { Alert, Box, Button, Card, CardContent, Typography } from '@mui/material';
 import { dateRangeProblem } from '@utils/dateRangeValidation';
 import { failureMessage } from '@utils/formValidation';
+import { animalRecords, downloadJson, jsonFileName } from '@utils/exportRecords';
+import ReportFormatSelect, { ReportFormat } from '@components/shared/ReportFormat/ReportFormat';
 import { describeDays, TO_DATE_NOTE } from '@utils/reportPrecheck';
 import { DateRangeIncomplete } from '@components/shared/DateRangeSelect/DateRangeSelect.types';
 import { useEffect, useState } from 'react';
@@ -43,6 +45,7 @@ const FarmAnimalsReportPage = () => {
     const [tries, setTries] = useState<number>(0);
 
     const [activeAnimal, setActiveAnimal] = useState<AnimalRow | null>(null);
+    const [format, setFormat] = useState<ReportFormat>('pdf');
 
     const parcelId = session?.farm_parcel?.['@id'].split(':')[3];
 
@@ -182,7 +185,30 @@ const FarmAnimalsReportPage = () => {
     const [showErrors, setShowErrors] = useState<boolean>(false);
     const noAnimals = Array.isArray(responseFarmAnimals) && responseFarmAnimals.length === 0;
 
+    /** The records themselves, as Farm Calendar gives them: no PDF, nothing asked of the reporting service. */
+    const downloadRecords = async (animalId?: string) => {
+        const token = session?.user?.token;
+        const parcel = session?.farm_parcel;
+        if (!token || !parcel) return;
+        setLoadingReport(true);
+        try {
+            downloadJson(
+                await animalRecords(token, parcel, fromDate, toDate, animalId),
+                jsonFileName(animalId ? 'animal' : 'animals', parcel, fromDate, toDate),
+            );
+            showSnackbar('success', 'Records downloaded as JSON.');
+        } catch (e) {
+            showSnackbar('error', e instanceof Error ? e.message : "Couldn't download the records.");
+        } finally {
+            setLoadingReport(false);
+        }
+    };
+
     const handleGenerateReport = (reportHelper: ReportHelper) => {
+        if (format === 'json') {
+            void downloadRecords(reportHelper.animalID);
+            return;
+        }
         setReportHelper(reportHelper);
     };
 
@@ -295,6 +321,7 @@ const FarmAnimalsReportPage = () => {
                         {fromDate && toDate && (
                             <Typography variant="body1">{describeDays(fromDate, toDate)}</Typography>
                         )}
+                        <ReportFormatSelect value={format} onChange={setFormat} />
                         <Button
                             variant="contained"
                             startIcon={<InsertDriveFileIcon />}
@@ -308,7 +335,7 @@ const FarmAnimalsReportPage = () => {
                             }
                             loading={loadingReport}
                         >
-                            Generate report
+                            {format === 'json' ? 'Download records (JSON)' : 'Generate report'}
                         </Button>
                     </Box>
                 </>

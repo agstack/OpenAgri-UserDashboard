@@ -5,8 +5,13 @@ import { ThreatModel } from '@models/ThreatModel';
 import { modelBehind, modelsBehind, rowKey } from './modelsBehind';
 
 const row = (changes: Partial<FuzzyRiskForecastRow>): FuzzyRiskForecastRow => ({
-    date: '2026-06-01', scientific_name: 'Plasmopara viticola', common_name: 'Downy mildew',
-    risk_score: 0.4, risk_class: 'Moderate', detail: '', ...changes,
+    date: '2026-06-01',
+    scientific_name: 'Plasmopara viticola',
+    common_name: 'Downy mildew',
+    risk_score: 0.4,
+    risk_class: 'Moderate',
+    detail: '',
+    ...changes,
 });
 const model = (id: string, changes: Partial<ThreatModel>): ThreatModel =>
     ({ id, scientific_name: 'Plasmopara viticola', common_name: 'Downy mildew', ...changes }) as ThreatModel;
@@ -27,7 +32,9 @@ describe('modelBehind', () => {
 
     it('finds the model by its uuid, so two models with one name are told apart', () => {
         expect(modelBehind(row({ model_uuid: 'uuid-b' }), models)?.id).toBe('m2');
-        expect(modelsBehind([row({ model_uuid: 'uuid-a' }), row({ model_uuid: 'uuid-b' })], models).map((m) => m.id)).toEqual(['m1', 'm2']);
+        expect(
+            modelsBehind([row({ model_uuid: 'uuid-a' }), row({ model_uuid: 'uuid-b' })], models).map((m) => m.id),
+        ).toEqual(['m1', 'm2']);
     });
 
     it('falls back to the names for rows without a uuid', () => {
