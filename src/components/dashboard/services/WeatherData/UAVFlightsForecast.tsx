@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo } from 'react';
 import { Box, Card, CardContent, Skeleton, Stack, Typography } from '@mui/material';
 import dayjs, { Dayjs } from 'dayjs';
 import ContentGuard from '@components/shared/ContentGuard/ContentGuard';
@@ -6,9 +6,7 @@ import LoadError from '@components/shared/LoadError/LoadError';
 import StatusChip, { StatusLevel } from '@components/shared/StatusChip/StatusChip';
 import { useSession } from '@contexts/SessionContext';
 import useFetch from '@hooks/useFetch';
-import { AgriculturalMachine } from '@models/AgriculturalMachine';
 import { UAVFlightForecastModel, UAVStatus } from '@models/UAVFlightForecast';
-import { DRONE_TYPE, UNSPECIFIED_TYPE } from '@utils/machineTypes';
 import { forecastLocalTime, windMsToKmh } from '@utils/weatherFormat';
 import { byDay, goodWindows, windowText } from '@utils/forecastSlots';
 
@@ -107,12 +105,8 @@ const DayCard = ({ day, steps, models }: { day: string; steps: FlightStep[]; mod
 /** The ID part of a Farm Calendar URN (after the last colon). */
 const idOf = (urn?: string) => urn?.split(':').pop() ?? '';
 
-/** A drone model name without case or extra spaces. */
-const normaliseModel = (name: string) => name.split(/\s+/).filter(Boolean).join(' ').toLowerCase();
-
 const UAVFlightsForecast = () => {
     const { session } = useSession();
-    const [farmModels, setFarmModels] = useState<string[]>([]);
 
     const {
         fetchData: fetchForecast,
@@ -120,49 +114,20 @@ const UAVFlightsForecast = () => {
         response: forecastResponse,
         error: forecastError,
     } = useFetch<UAVFlightForecastModel[]>(
-        // No uavmodels filter: older Weather services reject the whole request (404) if any named model
-        // is not a drone they know. We ask for every known drone and keep this parcel's own below.
-        `proxy/weather_data/api/data/flight-forecast5/?lat=${session?.farm_parcel?.location.lat}&lon=${session?.farm_parcel?.location.long}`,
+        // With parcel_id the Weather service answers for this parcel's own drones, as Farm Calendar lists them
+        // (it reads the machines every five minutes), so the page needs no machine list of its own. An older
+        // Weather service ignores the parameter and answers for every drone it knows.
+        `proxy/weather_data/api/data/flight-forecast5/?lat=${session?.farm_parcel?.location.lat}&lon=${session?.farm_parcel?.location.long}&parcel_id=${idOf(session?.farm_parcel?.['@id'])}`,
         { method: 'GET' },
     );
-    const {
-        fetchData: fetchMachines,
-        loading: machinesLoading,
-        response: machinesResponse,
-        error: machinesError,
-    } = useFetch<AgriculturalMachine[]>('proxy/farmcalendar/api/v1/AgriculturalMachines/?format=json', {
-        method: 'GET',
-    });
 
     useEffect(() => {
-        if (session?.farm_parcel) fetchMachines();
+        if (session?.farm_parcel) fetchForecast();
     }, [session?.farm_parcel]);
 
-    useEffect(() => {
-        if (Array.isArray(machinesResponse)) {
-            const parcelId = idOf(session?.farm_parcel?.['@id']);
-            // Machines marked as something other than a drone are left out. Those without a type
-            // (saved before Farm Calendar had types) still count, so existing drones keep their forecast.
-            // Only this parcel's machines count, plus machines not tied to any parcel.
-            const drones = machinesResponse.filter(
-                (m) =>
-                    (!m.machine_type || m.machine_type === DRONE_TYPE || m.machine_type === UNSPECIFIED_TYPE) &&
-                    (!m.hasAgriParcel?.['@id'] || idOf(m.hasAgriParcel['@id']) === parcelId),
-            );
-            setFarmModels([...new Set(drones.map((m) => m.model).filter(Boolean))].sort((a, b) => a.localeCompare(b)));
-        }
-    }, [machinesResponse, session?.farm_parcel]);
-
-    useEffect(() => {
-        if (farmModels.length) fetchForecast();
-    }, [farmModels]);
-
     const { days, models } = useMemo(() => {
-        // Names match regardless of case and extra spaces, as in the Weather service: "mavic pro" is "Mavic Pro".
-        const own = new Set(farmModels.map(normaliseModel));
         const steps = new Map<string, FlightStep>();
         for (const item of Array.isArray(forecastResponse) ? forecastResponse : []) {
-            if (!own.has(normaliseModel(item.uav_model))) continue;
             const step = steps.get(item.timestamp) ?? {
                 time: forecastLocalTime(item.timestamp),
                 status: {},
@@ -175,40 +140,23 @@ const UAVFlightsForecast = () => {
         const seen = new Set<string>();
         sorted.forEach((s) => Object.keys(s.status).forEach((m) => seen.add(m)));
         return { days: byDay(sorted), models: [...seen].sort((a, b) => a.localeCompare(b)) };
-    }, [forecastResponse, farmModels]);
+    }, [forecastResponse]);
 
-    const loading = machinesLoading || forecastLoading;
-    const error = machinesError ?? forecastError;
-    const noMachines = Array.isArray(machinesResponse) && machinesResponse.length === 0;
-    // There are machines, but none on this parcel (or without a parcel) that could be a drone.
-    const noDrones = Array.isArray(machinesResponse) && machinesResponse.length > 0 && farmModels.length === 0;
+    const loading = forecastLoading;
+    const error = forecastError;
+    // The Weather service knows no drone on this parcel: none registered, none with this parcel, or none of a model it knows.
+    const noDrones = Array.isArray(forecastResponse) && forecastResponse.length === 0;
 
     return (
         <ContentGuard condition={session?.farm_parcel}>
             {loading && <Skeleton variant="rectangular" height={240} />}
             {!loading && error && (
-                <LoadError
-                    what={machinesError ? 'the machinery list' : 'the drone flight forecast'}
-                    error={error}
-                    onRetry={() => fetchMachines()}
-                />
-            )}
-            {!loading && !error && noMachines && (
-                <Typography color="text.secondary">
-                    No machines are registered, so there are no drone flight forecasts. Add your drone under My farm ›
-                    Machinery.
-                </Typography>
+                <LoadError what="the drone flight forecast" error={error} onRetry={() => fetchForecast()} />
             )}
             {!loading && !error && noDrones && (
                 <Typography color="text.secondary">
-                    There is no drone on this parcel. To see flight forecasts, add the drone under My farm › Machinery
-                    with this parcel and the type Drone.
-                </Typography>
-            )}
-            {!loading && !error && forecastResponse && models.length === 0 && !noMachines && !noDrones && (
-                <Typography color="text.secondary">
-                    The flight forecast doesn't know this parcel's {farmModels.length > 1 ? 'machines' : 'machine'} (
-                    {farmModels.join(', ')}) as a drone model, so there is nothing to show.
+                    There is no drone flight forecast for this parcel. To see one, add the drone under My farm ›
+                    Machinery with this parcel and the type Drone, with a model the Weather service knows.
                 </Typography>
             )}
             {!loading && !error && models.length > 0 && (

@@ -43,7 +43,7 @@ export const buildPrefetchURLs = (parcels: PrefetchParcel[], from: dayjs.Dayjs, 
             urls.push(
                 `proxy/weather_data/api/data/forecast5/?lat=${p.lat}&lon=${p.lon}`,
                 `proxy/weather_data/api/data/spray-forecast/?lat=${p.lat}&lon=${p.lon}`,
-                `proxy/weather_data/api/data/flight-forecast5/?lat=${p.lat}&lon=${p.lon}`,
+                `proxy/weather_data/api/data/flight-forecast5/?lat=${p.lat}&lon=${p.lon}&parcel_id=${p.id}`,
             );
         }
     }
