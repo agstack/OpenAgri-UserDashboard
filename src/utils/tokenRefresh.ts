@@ -56,9 +56,16 @@ const writeStoredTokens = (tokens: SessionTokens) => {
 };
 
 /** Runs `task` while holding a lock shared by all tabs of this site (or directly, if the browser has no Web Locks). */
-const withTabLock = <T>(task: () => Promise<T>): Promise<T> => {
+const withTabLock = async <T>(task: () => Promise<T>): Promise<T> => {
     const locks = (navigator as Navigator & { locks?: LockManager }).locks;
-    return locks ? locks.request(LOCK_NAME, task) : task();
+    if (!locks) return task();
+    // The result is kept aside rather than returned through request(): the newer browser typings infer its
+    // callback's result as a nested promise and refuse the plain return.
+    let result!: T;
+    await locks.request(LOCK_NAME, async () => {
+        result = await task();
+    });
+    return result;
 };
 
 const doRefresh = async (apiUrl: string, current: SessionTokens): Promise<SessionTokens | null> => {
